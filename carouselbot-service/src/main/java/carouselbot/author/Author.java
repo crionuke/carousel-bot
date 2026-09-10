@@ -33,6 +33,8 @@ public class Author {
 
     private String lastName;
 
+    private String languageCode;
+
     @Column(nullable = false)
     private Instant createdAt;
 
@@ -51,10 +53,12 @@ public class Author {
     boolean refreshProfile(final User from) {
         final var changed = !Objects.equals(username, from.username())
                 || !Objects.equals(firstName, from.firstName())
-                || !Objects.equals(lastName, from.lastName());
+                || !Objects.equals(lastName, from.lastName())
+                || !Objects.equals(languageCode, from.languageCode());
         username = from.username();
         firstName = from.firstName();
         lastName = from.lastName();
+        languageCode = from.languageCode();
         return changed;
     }
 

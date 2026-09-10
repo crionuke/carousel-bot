@@ -123,7 +123,7 @@ class TaskApiTest {
     private long createTask(final String text) {
         return QuarkusTransaction.requiringNew().call(() -> {
             final var author = authors.findByTelegramId(TELEGRAM_ID).orElseGet(() -> {
-                final var created = new Author(new User(TELEGRAM_ID, null, null, null), TELEGRAM_ID);
+                final var created = new Author(new User(TELEGRAM_ID, null, null, null, null), TELEGRAM_ID);
                 authors.persist(created);
                 return created;
             });

@@ -37,11 +37,13 @@ class StartTest {
 
     @Test
     void adminStartIsInvited() {
-        sendUpdate(message(BotApiMock.ADMIN_TELEGRAM_ID, "/start", "{\"id\":1,\"username\":\"admin\"}"));
+        sendUpdate(message(BotApiMock.ADMIN_TELEGRAM_ID, "/start",
+                "{\"id\":1,\"username\":\"admin\",\"language_code\":\"en-US\"}"));
 
         final var author = awaitAuthor(BotApiMock.ADMIN_TELEGRAM_ID);
         assertEquals(BotApiMock.ADMIN_TELEGRAM_ID, author.getChatId());
         assertEquals("admin", author.getUsername());
+        assertEquals("en-US", author.getLanguageCode());
         awaitReplies(BotApiMock.ADMIN_TELEGRAM_ID, AuthorService.INVITATION, 1);
         awaitReplies(BotApiMock.ADMIN_TELEGRAM_ID, AuthorService.CLOSED, 0);
         awaitMessages(author, "/start");
@@ -62,11 +64,13 @@ class StartTest {
 
     @Test
     void repeatedStartRefreshesProfileWithoutSecondAuthor() {
-        sendUpdate(message(110, "/start", "{\"id\":110,\"username\":\"bob\",\"first_name\":\"Bob\"}"));
+        final var bob = "{\"id\":110,\"username\":\"bob\",\"first_name\":\"Bob\",\"language_code\":\"ru\"}";
+        sendUpdate(message(110, "/start", bob));
         final var started = awaitAuthor(110);
+        assertEquals("ru", started.getLanguageCode());
         awaitReplies(110, AuthorService.CLOSED, 1);
 
-        sendUpdate(message(110, "/start", "{\"id\":110,\"username\":\"bob\",\"first_name\":\"Bob\"}"));
+        sendUpdate(message(110, "/start", bob));
         awaitReplies(110, AuthorService.CLOSED, 2);
         assertEquals(started.getUpdatedAt(), awaitAuthor(110).getUpdatedAt());
 
@@ -75,6 +79,7 @@ class StartTest {
         final var refreshed = awaitAuthor(110);
         assertEquals(started.getId(), refreshed.getId());
         assertNull(refreshed.getUsername());
+        assertNull(refreshed.getLanguageCode());
         assertTrue(refreshed.getUpdatedAt().isAfter(started.getUpdatedAt()));
         assertEquals(1, authorCount(110));
         awaitMessages(refreshed, "/start", "/start", "/start");
