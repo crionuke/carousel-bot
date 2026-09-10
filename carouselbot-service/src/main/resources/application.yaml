@@ -1,0 +1,49 @@
+quarkus:
+  application:
+    name: carouselbot-service
+
+  log:
+    console:
+      format: "%d{yyyy-MM-dd HH:mm:ss} %-5p [%X{traceId}] [%X{telegramId}] [%c{2.}] (%t) %s%e%n"
+
+  datasource:
+    db-kind: postgresql
+
+  hibernate-orm:
+    physical-naming-strategy: org.hibernate.boot.model.naming.CamelCaseToUnderscoresNamingStrategy
+    schema-management:
+      strategy: none
+    mapping:
+      format:
+        global: ignore
+
+  flyway:
+    migrate-at-start: true
+    locations: db/migration
+
+  jackson:
+    fail-on-unknown-properties: true
+
+  rest-client:
+    telegram:
+      url: https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}
+      read-timeout: 40000
+
+  container-image:
+    registry: ghcr.io
+    group: crionuke
+    name: carouselbot-service
+    tag: latest
+    additional-tags: ${quarkus.application.version}
+    build: true
+
+  http:
+    limits:
+      max-body-size: 20M
+
+author:
+  telegram-ids: ${ADMIN_TELEGRAM_IDS:}
+
+telegram:
+  poll-timeout: 30
+  bot-token: ${TELEGRAM_BOT_TOKEN}

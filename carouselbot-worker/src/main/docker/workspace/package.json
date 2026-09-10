@@ -1,0 +1,12 @@
+{
+  "name": "carouselbot-worker",
+  "private": true,
+  "type": "module",
+  "description": "Renders the Slides of a Carousel from carousel.html.",
+  "scripts": {
+    "render": "node render.mjs"
+  },
+  "dependencies": {
+    "playwright": "1.63.0"
+  }
+}

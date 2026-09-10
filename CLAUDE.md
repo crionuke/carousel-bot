@@ -1,0 +1,38 @@
+# CAROUSELBOT
+
+## Layout
+
+Where a file of each kind lives and what it is called. A skill or a rule names the kind — Slide, Task — and
+takes the path from here.
+
+| Kind               | Path                                                                    |
+|--------------------|-------------------------------------------------------------------------|
+| Worker workspace   | `carouselbot-worker/src/main/docker/workspace/`                         |
+| Worker skill       | `carouselbot-worker/src/main/docker/workspace/.claude/skills/<name>/`   |
+| Worker poll script | `carouselbot-worker/src/main/docker/poll.sh`                            |
+| Slide, in a Task   | `/home/worker/tasks/<task id>/out/<order>-<what>.png` inside the Worker |
+| SQL migration      | `carouselbot-service/src/main/resources/db/migration/V<n>__<what>.sql`  |
+
+- `<order>` is two digits from `01`; `<what>` is lowercase ASCII words joined with hyphens.
+
+## Issues
+
+Issues live in GitHub Issues for this repo. No milestones, no due dates.
+
+## Compatibility
+
+- Code changes in place — no deprecated paths, no transitional API shapes.
+- The server's data is live: SQL migrations carry existing rows over (see `.claude/rules/sql-migrations.md`).
+
+## Tests
+
+- Before opening a PR run `./mvnw verify`; the PR workflow runs it again with tests.
+
+## Deploy
+
+- The `build` workflow, after a merge to `main`, pushes `ghcr.io/crionuke/carouselbot-service` and
+  `ghcr.io/crionuke/carouselbot-worker`, each tagged `latest` and `main-SNAPSHOT` — ghcr answers the
+  `main-snapshot` dev-server pulls as well.
+- The stack runs on `k@example.com` out of the `dev-server` repo: its `compose.yaml` holds the three services
+  (`carouselbot_service`, `carouselbot_postgres`, `carouselbot_worker`) and its shared Envoy routes
+  `carousel.example.com` to the service. Nothing in this repo deploys; `README.md` carries the block dev-server needs.

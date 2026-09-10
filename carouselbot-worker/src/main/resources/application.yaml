@@ -1,0 +1,11 @@
+quarkus:
+  container-image:
+    registry: ghcr.io
+    group: crionuke
+    name: carouselbot-worker
+    tag: latest
+    additional-tags: ${quarkus.application.version}
+    build: true
+
+  docker:
+    dockerfile-jvm-path: src/main/docker/Dockerfile

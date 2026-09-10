@@ -51,3 +51,6 @@ nb-configuration.xml
 
 __pycache__/
 
+# the Worker's own skill, baked into its image
+!/carouselbot-worker/src/main/docker/workspace/.claude/
+/carouselbot-worker/src/main/docker/workspace/node_modules/

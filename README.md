@@ -1,3 +1,180 @@
 # Carouselbot
 
 A Telegram bot that turns a Text into a Carousel: a set of PNG Slides drawn by Claude Code.
+
+The domain language is defined in [CONTEXT.md](CONTEXT.md).
+
+## Architecture
+
+Two Maven modules, each an image:
+
+- **carouselbot-service** — Quarkus service: polls the Telegram Bot API for Texts from Authors, holds the Tasks
+  and the Slides in Postgres, hands Tasks to the Worker over its internal API and takes Carousels and Failures
+  back.
+- **carouselbot-worker** — the Worker: a Playwright image with Claude Code installed and a bash loop that asks the
+  service for a Task, runs Claude Code on it and posts the Slides back. Claude Code draws with the skill, the
+  template and the renderer baked into the image under `/home/worker/workspace`.
+
+Postgres and the edge proxy are not this repo's: on the server they come from the `dev-server` repo (see
+[Deploy](#deploy)). The internal API has no route there, so only the Worker and the deploy user reach it.
+
+The service is a skeleton today: the endpoints answer, the poller listens, nothing is stored yet.
+
+## API
+
+| Endpoint                   | Caller | Purpose                                                                       |
+|----------------------------|--------|-------------------------------------------------------------------------------|
+| `GET /tasks`               | Admin  | All Tasks, oldest first; on the server via `docker exec carouselbot_service`  |
+| `GET /tasks/next`          | Worker | The Task in work, else the oldest waiting Task taken into work; 204 when none |
+| `POST /tasks/{id}/result`  | Worker | The Slides of the Task as multipart `slides` parts, PNG each; 202             |
+| `POST /tasks/{id}/failure` | Worker | The Failure of the Task as JSON `{"reason": …}`; 202                          |
+| `GET /`                    | anyone | The page at `carousel.example.com`: a line naming the bot, nothing more            |
+
+On the server the internal API is reached through the service container alone:
+
+```bash
+docker exec carouselbot_service curl --fail-with-body --silent http://localhost:8080/tasks
+```
+
+## Configuration
+
+carouselbot-service, [application.yaml](carouselbot-service/src/main/resources/application.yaml):
+
+| Property                | Default                  | Meaning                                      |
+|-------------------------|--------------------------|----------------------------------------------|
+| `author.telegram-ids`   | `${ADMIN_TELEGRAM_IDS:}` | Telegram ids of the Authors, comma-separated |
+| `telegram.bot-token`    | `${TELEGRAM_BOT_TOKEN}`  | Telegram Bot API token                       |
+| `telegram.poll-timeout` | `30`                     | `getUpdates` long-poll timeout, seconds      |
+
+The datasource is filled by `DATASOURCE_JDBC_URL`, `DATASOURCE_USERNAME` and `DATASOURCE_PASSWORD`; a local run
+leaves them unset and gets a Dev Services Postgres.
+
+carouselbot-worker, [poll.sh](carouselbot-worker/src/main/docker/poll.sh):
+
+| Variable                  | Default                           | Meaning                                                   |
+|---------------------------|-----------------------------------|-----------------------------------------------------------|
+| `SERVICE_URL`             | `http://carouselbot_service:8080` | Where the service answers                                 |
+| `POLL_INTERVAL`           | `30`                              | Seconds between asks for a Task                           |
+| `ANTHROPIC_API_KEY`       |                                   | Claude API key; one of the two credentials must be set    |
+| `CLAUDE_CODE_OAUTH_TOKEN` |                                   | Token from `claude setup-token`; the API key wins if both |
+
+## Services
+
+| Service          | Credential                                       | Used for                           |
+|------------------|--------------------------------------------------|------------------------------------|
+| Telegram Bot API | `TELEGRAM_BOT_TOKEN` from @BotFather             | Receiving Texts, sending Carousels |
+| Claude           | `ANTHROPIC_API_KEY` or `CLAUDE_CODE_OAUTH_TOKEN` | Claude Code in the Worker          |
+
+## Development
+
+```bash
+./mvnw verify
+```
+
+## Local run
+
+Runs `carouselbot-service` alone; Dev Services start a throwaway Postgres in Docker. The service answers on
+`http://localhost:8080`, the internal API included.
+
+1. Create a dev bot via [@BotFather](https://t.me/BotFather). Never point a local run at the production bot token:
+   long polling would steal its updates.
+2. Copy `env.local.example` to `.env` and fill it in.
+
+```bash
+set -a && source .env && set +a
+./mvnw -pl carouselbot-service quarkus:dev
+```
+
+The Worker runs against it from its image, on the host network so `SERVICE_URL=http://localhost:8080` resolves:
+
+```bash
+./mvnw package -DskipTests -pl :carouselbot-worker
+docker run --rm --network host --env-file .env ghcr.io/crionuke/carouselbot-worker:latest
+```
+
+## Deploy
+
+The `build` workflow, after a merge to `main`, pushes both images to ghcr as `latest` and `main-SNAPSHOT`. The
+stack runs on `k@example.com` out of the `dev-server` repo, which pulls `main-snapshot` — ghcr matches the tag
+case-insensitively; nothing in this repo deploys.
+
+What dev-server carries for it — `compose.yaml`:
+
+```yaml
+  carouselbot_postgres:
+    image: postgres:18.1
+    container_name: carouselbot_postgres
+    restart: unless-stopped
+    mem_limit: 128m
+    networks:
+      - network
+    volumes:
+      - carouselbot_postgres:/var/lib/postgresql
+    environment:
+      POSTGRES_DB: carouselbot
+      POSTGRES_USER: carouselbot
+      POSTGRES_PASSWORD: "${CAROUSELBOT_DB_PASSWORD}"
+      PAGER: "cat"
+
+  carouselbot_service:
+    image: ghcr.io/crionuke/carouselbot-service:main-snapshot
+    container_name: carouselbot_service
+    restart: unless-stopped
+    mem_limit: 512m
+    depends_on:
+      - carouselbot_postgres
+    networks:
+      - network
+    environment:
+      DATASOURCE_JDBC_URL: jdbc:postgresql://carouselbot_postgres:5432/carouselbot
+      DATASOURCE_USERNAME: carouselbot
+      DATASOURCE_PASSWORD: "${CAROUSELBOT_DB_PASSWORD}"
+      TELEGRAM_BOT_TOKEN: "${CAROUSELBOT_TELEGRAM_BOT_TOKEN}"
+      ADMIN_TELEGRAM_IDS: "${CAROUSELBOT_ADMIN_TELEGRAM_IDS}"
+
+  carouselbot_worker:
+    image: ghcr.io/crionuke/carouselbot-worker:main-snapshot
+    container_name: carouselbot_worker
+    restart: unless-stopped
+    mem_limit: 2g
+    depends_on:
+      - carouselbot_service
+    networks:
+      - network
+    environment:
+      SERVICE_URL: http://carouselbot_service:8080
+      POLL_INTERVAL: 30
+      ANTHROPIC_API_KEY: "${CAROUSELBOT_ANTHROPIC_API_KEY}"
+      CLAUDE_CODE_OAUTH_TOKEN: "${CAROUSELBOT_CLAUDE_CODE_OAUTH_TOKEN}"
+```
+
+plus `carouselbot_postgres:` under `volumes:`, the five `CAROUSELBOT_*` variables in its `.env`, and in
+`envoy.yaml` a virtual host and a cluster:
+
+```yaml
+                    - name: carousel_example_com
+                      domains:
+                        - "carousel.example.com"
+                      routes:
+                        - match:
+                            path: "/"
+                          route:
+                            cluster: carouselbot_service
+```
+
+```yaml
+    - name: carouselbot_service
+      type: STRICT_DNS
+      lb_policy: ROUND_ROBIN
+      load_assignment:
+        cluster_name: carouselbot_service
+        endpoints:
+          - lb_endpoints:
+              - endpoint:
+                  address:
+                    socket_address:
+                      address: carouselbot_service
+                      port_value: 8080
+```
+
+The route is the exact path `/` alone: `/tasks` stays inside the compose network.
