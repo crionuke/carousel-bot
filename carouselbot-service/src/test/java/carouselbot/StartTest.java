@@ -45,20 +45,18 @@ class StartTest {
         assertEquals("admin", author.getUsername());
         assertEquals("en-US", author.getLanguageCode());
         awaitReplies(BotApiMock.ADMIN_TELEGRAM_ID, AuthorService.INVITATION, 1);
-        awaitReplies(BotApiMock.ADMIN_TELEGRAM_ID, AuthorService.CLOSED, 0);
         awaitMessages(author, "/start");
     }
 
     @Test
-    void authorStartIsDeclined() {
+    void authorStartIsInvited() {
         sendUpdate(message(100, "/start param", "{\"id\":100,\"first_name\":\"Alice\",\"last_name\":\"Liddell\"}"));
 
         final var author = awaitAuthor(100);
         assertEquals("Alice", author.getFirstName());
         assertEquals("Liddell", author.getLastName());
         assertNull(author.getUsername());
-        awaitReplies(100, AuthorService.CLOSED, 1);
-        awaitReplies(100, AuthorService.INVITATION, 0);
+        awaitReplies(100, AuthorService.INVITATION, 1);
         awaitMessages(author, "/start param");
     }
 
@@ -68,10 +66,10 @@ class StartTest {
         sendUpdate(message(110, "/start", bob));
         final var started = awaitAuthor(110);
         assertEquals("ru", started.getLanguageCode());
-        awaitReplies(110, AuthorService.CLOSED, 1);
+        awaitReplies(110, AuthorService.INVITATION, 1);
 
         sendUpdate(message(110, "/start", bob));
-        awaitReplies(110, AuthorService.CLOSED, 2);
+        awaitReplies(110, AuthorService.INVITATION, 2);
         assertEquals(started.getUpdatedAt(), awaitAuthor(110).getUpdatedAt());
 
         sendUpdate(message(110, "/start", "{\"id\":110,\"first_name\":\"Robert\"}"));
@@ -86,12 +84,12 @@ class StartTest {
     }
 
     @Test
-    void authorTextIsDeclined() {
+    void authorTextIsNoStartCommand() {
         sendUpdate(message(120, "hello", "{\"id\":120}"));
 
         final var author = awaitAuthor(120);
-        awaitReplies(120, AuthorService.CLOSED, 1);
         awaitMessages(author, "hello");
+        awaitReplies(120, AuthorService.INVITATION, 0);
     }
 
     @Test
@@ -103,7 +101,6 @@ class StartTest {
         final var author = awaitAuthor(admin);
         awaitMessages(author, "/startle", "a text");
         awaitReplies(admin, AuthorService.INVITATION, 0);
-        awaitReplies(admin, AuthorService.CLOSED, 0);
     }
 
     @Test
@@ -113,9 +110,9 @@ class StartTest {
         sendUpdate(message(131, "/start", "{\"id\":131}"));
 
         awaitAuthor(131);
-        awaitReplies(131, AuthorService.CLOSED, 1);
+        awaitReplies(131, AuthorService.INVITATION, 1);
         assertEquals(0, authorCount(130));
-        awaitReplies(-130, AuthorService.CLOSED, 0);
+        awaitReplies(-130, AuthorService.INVITATION, 0);
     }
 
     @Test

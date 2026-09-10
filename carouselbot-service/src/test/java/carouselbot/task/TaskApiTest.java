@@ -220,13 +220,13 @@ class TaskApiTest {
     private long createTask(final String text) {
         return QuarkusTransaction.requiringNew().call(() -> {
             final var author = authors.findByTelegramId(TELEGRAM_ID).orElseGet(() -> {
-                final var created = new Author(new User(TELEGRAM_ID, null, null, null, null), TELEGRAM_ID);
+                final var created = new Author(new User(TELEGRAM_ID, null, null, null, null), TELEGRAM_ID, 0);
                 authors.persist(created);
                 return created;
             });
             final var message = new Message(author.getId(), TELEGRAM_ID, 1L, text, "{}");
             messages.persist(message);
-            final var task = new Task(message);
+            final var task = new Task(message, false);
             tasks.persist(task);
             return task.getId();
         });

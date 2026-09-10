@@ -39,6 +39,9 @@ public class Task {
 
     private String reason;
 
+    @Column(nullable = false)
+    private boolean charged;
+
     private Instant takenAt;
 
     private Instant finishedAt;
@@ -52,9 +55,10 @@ public class Task {
     protected Task() {
     }
 
-    public Task(final Message message) {
+    public Task(final Message message, final boolean charged) {
         this.message = message;
         this.status = Status.WAITING;
+        this.charged = charged;
     }
 
     void take() {

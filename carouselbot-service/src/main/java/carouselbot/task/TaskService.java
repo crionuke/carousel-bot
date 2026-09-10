@@ -1,5 +1,6 @@
 package carouselbot.task;
 
+import carouselbot.balance.BalanceService;
 import carouselbot.message.Message;
 import carouselbot.slide.SlideService;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -18,13 +19,18 @@ public class TaskService {
 
     private final TaskRepository repository;
     private final SlideService slides;
+    private final BalanceService balances;
 
     @Transactional
-    public Task create(final Message message) {
-        final var task = new Task(message);
+    public Optional<Task> create(final Message message, final boolean charge) {
+        if (charge && !balances.charge(message.getAuthorId())) {
+            log.info("No task created from message {}: the balance is empty", message.getId());
+            return Optional.empty();
+        }
+        final var task = new Task(message, charge);
         repository.persist(task);
         log.info("Task {} created from message {}", task.getId(), message.getId());
-        return task;
+        return Optional.of(task);
     }
 
     @Transactional
@@ -65,8 +71,12 @@ public class TaskService {
 
     @Transactional
     public void fail(final long id, final String reason) {
-        getRequired(id).fail(reason);
+        final var task = getRequired(id);
+        task.fail(reason);
         log.warn("Task {} failed: {}", id, reason);
+        if (task.isCharged()) {
+            balances.refund(task.getMessage().getAuthorId());
+        }
     }
 
     private Task take(final Task task) {

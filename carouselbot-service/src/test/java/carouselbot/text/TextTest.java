@@ -3,7 +3,6 @@ package carouselbot.text;
 import carouselbot.BotApiMock;
 import carouselbot.author.Author;
 import carouselbot.author.AuthorRepository;
-import carouselbot.author.AuthorService;
 import carouselbot.message.Message;
 import carouselbot.message.MessageRepository;
 import carouselbot.task.Task;
@@ -104,22 +103,6 @@ class TextTest {
         awaitAnswer("q-twice", TextService.ALREADY_CREATED.formatted(task.getId()));
         assertEquals(task.getId(), taskOf(message).orElseThrow().getId());
         awaitButtonRemoved(ADMIN, removed + 2);
-    }
-
-    @Test
-    void pressByNoAdminCreatesNothing() {
-        sendText(STRANGER, "stranger text");
-        final var message = awaitMessage(STRANGER, "stranger text");
-        awaitReplies(STRANGER, AuthorService.CLOSED, 1);
-
-        final var removed = buttonRemovals(STRANGER);
-
-        sendPress("q-stranger", STRANGER, String.valueOf(message.getId()));
-
-        awaitAnswer("q-stranger", null);
-        awaitButtonRemoved(STRANGER, removed + 1);
-        assertTrue(taskOf(message).isEmpty());
-        awaitPressMessage(STRANGER);
     }
 
     @Test

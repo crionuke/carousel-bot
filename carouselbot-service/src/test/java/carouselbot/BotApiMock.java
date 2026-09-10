@@ -21,6 +21,8 @@ public class BotApiMock implements QuarkusTestResourceLifecycleManager {
     public static final long ADMIN_TELEGRAM_ID = 1;
     public static final long SECOND_ADMIN_TELEGRAM_ID = 2;
     public static final long THIRD_ADMIN_TELEGRAM_ID = 3;
+    public static final long FOURTH_ADMIN_TELEGRAM_ID = 4;
+    public static final String BALANCE_CONTACT = "@carouselbot_admin";
 
     public static final AtomicLong updateIds = new AtomicLong();
     public static final AtomicLong messageIds = new AtomicLong();
@@ -41,7 +43,9 @@ public class BotApiMock implements QuarkusTestResourceLifecycleManager {
         server.stubFor(post(urlPathEqualTo("/editMessageReplyMarkup"))
                 .willReturn(okJson("").withTransformers(SentMessage.NAME)));
         return Map.of("quarkus.rest-client.telegram.url", server.baseUrl(),
-                "admin.telegram-ids", ADMIN_TELEGRAM_ID + "," + SECOND_ADMIN_TELEGRAM_ID + "," + THIRD_ADMIN_TELEGRAM_ID);
+                "admin.telegram-ids", ADMIN_TELEGRAM_ID + "," + SECOND_ADMIN_TELEGRAM_ID + ","
+                        + THIRD_ADMIN_TELEGRAM_ID + "," + FOURTH_ADMIN_TELEGRAM_ID,
+                "balance.contact", BALANCE_CONTACT);
     }
 
     @Override

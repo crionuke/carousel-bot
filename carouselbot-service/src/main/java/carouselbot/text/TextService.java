@@ -1,7 +1,7 @@
 package carouselbot.text;
 
-import carouselbot.admin.Admins;
 import carouselbot.author.Author;
+import carouselbot.balance.BalanceService;
 import carouselbot.message.Message;
 import carouselbot.message.MessageService;
 import carouselbot.task.Task;
@@ -30,13 +30,17 @@ public class TextService {
     public static final String ALREADY_CREATED = "Уже запущено: задача №%d.";
     public static final String TEXT_ONLY = "Пришли текст — картинки, стикеры и файлы я не читаю.";
 
-    private final Admins admins;
+    private final BalanceService balances;
     private final MessageService messages;
     private final TaskService tasks;
     @RestClient
     private final TelegramApi telegramApi;
 
     public void confirm(final Author author, final Message message) {
+        if (balances.isEmpty(author)) {
+            balances.reportEmpty(author);
+            return;
+        }
         final var button = new InlineKeyboardButton(LAUNCH, String.valueOf(message.getId()));
         telegramApi.sendMessage(SendMessageRequest.reply(author.getChatId(), message.getTelegramMessageId(),
                 CONFIRMATION, button));
@@ -50,12 +54,6 @@ public class TextService {
     }
 
     public void launch(final Author author, final CallbackQuery query) {
-        if (!admins.includes(author.getTelegramId())) {
-            log.warn("Press by author {} ignored: not an admin", author.getId());
-            answer(query, null);
-            removeButton(query);
-            return;
-        }
         final var text = textOf(author, query.data());
         if (text.isEmpty()) {
             log.warn("Press by author {} ignored: no text for callback data {}", author.getId(), query.data());
@@ -70,10 +68,10 @@ public class TextService {
             removeButton(query);
             return;
         }
-        final var task = tasks.create(message);
+        final var task = tasks.create(message, !balances.unlimited(author));
         answer(query, null);
         removeButton(query);
-        report(author, message, task);
+        task.ifPresentOrElse(created -> report(author, message, created), () -> balances.reportEmpty(author));
     }
 
     private Optional<Message> textOf(final Author author, final String data) {
@@ -87,7 +85,7 @@ public class TextService {
     private void report(final Author author, final Message message, final Task task) {
         final var ahead = tasks.countAhead(task);
         telegramApi.sendMessage(SendMessageRequest.reply(author.getChatId(), message.getTelegramMessageId(),
-                CREATED.formatted(task.getId(), ahead)));
+                CREATED.formatted(task.getId(), ahead) + balances.remaining(author)));
         log.info("Task {} reported to author {}: {} ahead", task.getId(), author.getId(), ahead);
     }
 

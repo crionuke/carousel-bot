@@ -18,9 +18,30 @@ Two Maven modules, each an image:
 Postgres and the edge proxy are not this repo's: on the server they come from the `dev-server` repo (see
 [Deploy](#deploy)). The internal API has no route there, so only the Worker and the deploy user reach it.
 
-An Admin's Text is answered with a reply carrying one button; pressing it creates the Task and the Admin hears back
-its id and how many Tasks are ahead of it. The Slides the Worker returns are checked, stored and sent to the Admin
-as one album of photos in reply to the Text; a failed Task is answered with a reply naming it, without the reason.
+An Author's Text is answered with a reply carrying one button; pressing it creates the Task and the Author hears
+back its id and how many Tasks are ahead of it. The Slides the Worker returns are checked, stored and sent to the
+Author as one album of photos in reply to the Text; a failed Task is answered with a reply naming it, without the
+reason.
+
+## Balance
+
+Every Author has a Balance: how many Carousels they have left. A new one starts with `balance.initial`, the press
+that creates a Task takes one, and a Failure gives it back — so the Balance covers every Task of theirs in the
+queue. At zero the bot answers a Text with a refusal instead of the button and names `balance.contact` to ask.
+An Admin spends nothing and hears their Balance is unlimited.
+
+| Command    | Answer                                      |
+|------------|---------------------------------------------|
+| `/start`   | What the bot does, the same to every Author |
+| `/balance` | Carousels left, or unlimited for an Admin   |
+
+Both commands take the `@botname` suffix; the command list itself is filled by hand in
+[@BotFather](https://t.me/BotFather). Nothing in the bot refills a Balance — an Admin does it in the database:
+
+```bash
+docker exec carouselbot_postgres psql -U carouselbot -c \
+  "update author set balance = balance + 5 where telegram_id = 123456789"
+```
 
 ## API
 
@@ -61,6 +82,8 @@ carouselbot-service, [application.yaml](carouselbot-service/src/main/resources/a
 | Property                | Default                  | Meaning                                      |
 |-------------------------|--------------------------|----------------------------------------------|
 | `admin.telegram-ids`    | `${ADMIN_TELEGRAM_IDS:}` | Telegram ids of the Admins, comma-separated  |
+| `balance.initial`       | `${BALANCE_INITIAL:5}`   | Carousels a new Author starts with           |
+| `balance.contact`       | `${BALANCE_CONTACT:}`    | Whom an empty Balance is sent to             |
 | `telegram.bot-token`    | `${TELEGRAM_BOT_TOKEN}`  | Telegram Bot API token                       |
 | `telegram.poll-timeout` | `30`                     | `getUpdates` long-poll timeout, seconds      |
 
@@ -149,6 +172,7 @@ What dev-server carries for it — `compose.yaml`:
       DATASOURCE_PASSWORD: "${CAROUSELBOT_DB_PASSWORD}"
       TELEGRAM_BOT_TOKEN: "${CAROUSELBOT_TELEGRAM_BOT_TOKEN}"
       ADMIN_TELEGRAM_IDS: "${CAROUSELBOT_ADMIN_TELEGRAM_IDS}"
+      BALANCE_CONTACT: "${CAROUSELBOT_BALANCE_CONTACT}"
 
   carouselbot_worker:
     image: ghcr.io/crionuke/carouselbot-worker:main-snapshot
@@ -166,7 +190,7 @@ What dev-server carries for it — `compose.yaml`:
       CLAUDE_CODE_OAUTH_TOKEN: "${CAROUSELBOT_CLAUDE_CODE_OAUTH_TOKEN}"
 ```
 
-plus `carouselbot_postgres:` under `volumes:`, the five `CAROUSELBOT_*` variables in its `.env`, and in
+plus `carouselbot_postgres:` under `volumes:`, the six `CAROUSELBOT_*` variables in its `.env`, and in
 `envoy.yaml` a virtual host and a cluster:
 
 ```yaml

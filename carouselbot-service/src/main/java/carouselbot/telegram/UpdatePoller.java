@@ -1,7 +1,7 @@
 package carouselbot.telegram;
 
-import carouselbot.admin.Admins;
 import carouselbot.author.AuthorService;
+import carouselbot.balance.BalanceService;
 import carouselbot.log.Trace;
 import carouselbot.message.MessageService;
 import carouselbot.text.TextService;
@@ -21,12 +21,13 @@ import org.eclipse.microprofile.rest.client.inject.RestClient;
 public class UpdatePoller {
 
     static final String START = "/start";
+    static final String BALANCE = "/balance";
 
     @RestClient
     private final TelegramApi telegramApi;
     private final ObjectMapper objectMapper;
-    private final Admins admins;
     private final AuthorService authors;
+    private final BalanceService balances;
     private final MessageService messages;
     private final TextService texts;
     private final TelegramConfig config;
@@ -99,10 +100,10 @@ public class UpdatePoller {
         final var author = authors.record(message.from(), message.chat().id());
         final var recorded = messages.record(author, message, payload);
         final var text = message.text() == null ? "" : message.text();
-        if (isStart(text)) {
+        if (isCommand(text, START)) {
             authors.greet(author);
-        } else if (!admins.includes(author.getTelegramId())) {
-            authors.decline(author);
+        } else if (isCommand(text, BALANCE)) {
+            balances.report(author);
         } else if (text.isEmpty()) {
             texts.askForText(author);
         } else {
@@ -126,8 +127,9 @@ public class UpdatePoller {
         texts.launch(author, query);
     }
 
-    private boolean isStart(final String text) {
-        return text.equals(START) || text.startsWith(START + " ");
+    private boolean isCommand(final String text, final String command) {
+        final var head = text.split(" ", 2)[0];
+        return head.equals(command) || head.startsWith(command + "@");
     }
 
     private void pause() {

@@ -36,6 +36,9 @@ public class Author {
     private String languageCode;
 
     @Column(nullable = false)
+    private int balance;
+
+    @Column(nullable = false)
     private Instant createdAt;
 
     @Column(nullable = false)
@@ -44,9 +47,10 @@ public class Author {
     protected Author() {
     }
 
-    public Author(final User from, final long chatId) {
+    public Author(final User from, final long chatId, final int balance) {
         this.telegramId = from.id();
         this.chatId = chatId;
+        this.balance = balance;
         refreshProfile(from);
     }
 

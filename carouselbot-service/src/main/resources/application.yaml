@@ -53,6 +53,10 @@ quarkus:
 admin:
   telegram-ids: ${ADMIN_TELEGRAM_IDS:}
 
+balance:
+  initial: ${BALANCE_INITIAL:5}
+  contact: ${BALANCE_CONTACT:}
+
 telegram:
   poll-timeout: 30
   bot-token: ${TELEGRAM_BOT_TOKEN}

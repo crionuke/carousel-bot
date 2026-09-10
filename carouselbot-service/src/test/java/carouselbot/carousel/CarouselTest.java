@@ -147,13 +147,13 @@ class CarouselTest {
     private long createTask(final long chatId) {
         return QuarkusTransaction.requiringNew().call(() -> {
             final var author = authors.findByTelegramId(TELEGRAM_ID).orElseGet(() -> {
-                final var created = new Author(new User(TELEGRAM_ID, null, null, null, null), chatId);
+                final var created = new Author(new User(TELEGRAM_ID, null, null, null, null), chatId, 0);
                 authors.persist(created);
                 return created;
             });
             final var message = new Message(author.getId(), chatId, TEXT_MESSAGE_ID, "a text", "{}");
             messages.persist(message);
-            final var task = new Task(message);
+            final var task = new Task(message, false);
             tasks.persist(task);
             return task.getId();
         });

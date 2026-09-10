@@ -1,6 +1,6 @@
 package carouselbot.author;
 
-import carouselbot.admin.Admins;
+import carouselbot.balance.BalanceConfig;
 import carouselbot.telegram.SendMessageRequest;
 import carouselbot.telegram.TelegramApi;
 import carouselbot.telegram.User;
@@ -18,10 +18,9 @@ public class AuthorService {
     public static final String INVITATION = """
             Пришли текст — я соберу из него карусель: до десяти PNG-слайдов одним альбомом. \
             Это займёт несколько минут.""";
-    public static final String CLOSED = "Бот работает в закрытом режиме: доступ выдаётся вручную.";
 
     private final AuthorRepository repository;
-    private final Admins admins;
+    private final BalanceConfig balance;
     @RestClient
     private final TelegramApi telegramApi;
 
@@ -33,17 +32,30 @@ public class AuthorService {
     }
 
     public void greet(final Author author) {
-        if (admins.includes(author.getTelegramId())) {
-            send(author, INVITATION);
-            log.info("Invitation sent to author {}", author.getId());
-        } else {
-            decline(author);
-        }
+        telegramApi.sendMessage(new SendMessageRequest(author.getChatId(), INVITATION));
+        log.info("Invitation sent to author {}", author.getId());
     }
 
-    public void decline(final Author author) {
-        send(author, CLOSED);
-        log.info("Author {} declined", author.getId());
+    @Transactional
+    public int balanceOf(final long authorId) {
+        return repository.balanceOf(authorId);
+    }
+
+    @Transactional
+    public boolean charge(final long authorId) {
+        final var charged = repository.charge(authorId);
+        if (charged) {
+            log.info("Author {} charged one carousel", authorId);
+        } else {
+            log.info("Author {} has no carousel to spend", authorId);
+        }
+        return charged;
+    }
+
+    @Transactional
+    public void refund(final long authorId) {
+        repository.refund(authorId);
+        log.info("Author {} refunded one carousel", authorId);
     }
 
     private Author refresh(final Author author, final User from) {
@@ -54,13 +66,9 @@ public class AuthorService {
     }
 
     private Author create(final User from, final long chatId) {
-        final var author = new Author(from, chatId);
+        final var author = new Author(from, chatId, balance.initial());
         repository.persist(author);
-        log.info("Author {} recorded with chat {}", author.getId(), chatId);
+        log.info("Author {} recorded with chat {} and {} carousels", author.getId(), chatId, author.getBalance());
         return author;
-    }
-
-    private void send(final Author author, final String text) {
-        telegramApi.sendMessage(new SendMessageRequest(author.getChatId(), text));
     }
 }

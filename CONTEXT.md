@@ -7,9 +7,10 @@ A Telegram bot that turns a Text into a Carousel: a set of PNG Slides drawn by C
 ### Material
 
 **Text**:
-A Message with text an Admin sends the bot, kept whole: any text at all, in any language. The bot answers a Text
+A Message with text an Author sends the bot, kept whole: any text at all, in any language. The bot answers a Text
 with a reply carrying one button; pressing it makes the Task. One Text makes at most one Task; a second Message is
-a second Text, and a Text whose button is never pressed makes nothing.
+a second Text, and a Text whose button is never pressed makes nothing. A Text of an Author whose Balance is empty
+gets the refusal instead of the button.
 _Avoid_: Post, content, source, input
 
 **Message**:
@@ -18,7 +19,7 @@ a `/start`, a photo, a sticker, a button press. A Task refers to the Message its
 _Avoid_: Update, event, input, log
 
 **Carousel**:
-The set of Slides drawn from one Text, in order, handed to the Admin as one album. It holds at most ten Slides —
+The set of Slides drawn from one Text, in order, handed to the Author as one album. It holds at most ten Slides —
 what Telegram fits in one album — and the first is a title.
 _Avoid_: Album, set, images, deck
 
@@ -29,8 +30,8 @@ _Avoid_: Image, picture, page, frame
 ### Work
 
 **Task**:
-One request to draw a Carousel from one Text, made when the Admin presses the button under the bot's reply to
-that Text; the Admin hears back its id and how many Tasks are ahead of it. It waits, is in work, is done or is
+One request to draw a Carousel from one Text, made when the Author presses the button under the bot's reply to
+that Text; the Author hears back its id and how many Tasks are ahead of it. It waits, is in work, is done or is
 failed; the Worker takes the oldest waiting one. The Worker is one, so a Task in work is the Worker's own: after a
 restart the Worker gets that Task back, not the next waiting one.
 _Avoid_: Job, request, order, generation, lock, lease
@@ -49,13 +50,21 @@ _Avoid_: Error, exception, crash
 ### People
 
 **Author**:
-A Telegram user who writes the bot in a private chat, stored on the first contact: `/start` or any other Message.
-The bot answers an Author who is no Admin that it is closed. A group, a channel and an update carrying no message
-are ignored without an answer and without a Message.
+A Telegram user who writes the bot in a private chat, stored on the first contact: `/start` or any other Message,
+with a Balance of their own. They send a Text, press the button under the bot's reply and receive the Carousel or
+hear of the Failure; a Message of theirs without text is answered with a request for one. A group, a channel and
+an update carrying no message are ignored without an answer and without a Message.
 _Avoid_: User, learner, customer, client, member
 
 **Admin**:
-An Author whose id the bot was told, the only one a Carousel is drawn for: sends a Text, presses the button,
-receives the Carousel or hears of the Failure. A Message of theirs without text is answered with a request for
-one. Admins are listed in the configuration, never promoted from the bot.
+An Author whose id the bot was told, drawing Carousels without spending Balance: theirs is never charged, never
+refunded and never shown — the bot answers that it is unlimited. Admins are listed in the configuration, never
+promoted from the bot.
 _Avoid_: Owner, operator, allowlisted user, superuser
+
+**Balance**:
+How many Carousels an Author has left, theirs alone. A new Author starts with the configured number; the press
+that makes a Task takes one and a Failure gives it back, so the Balance covers every Task of theirs in the queue.
+At zero the bot makes no Task and says so, naming whom to ask; nothing in the bot refills it, an
+Admin does it by hand in the database.
+_Avoid_: Credit, quota, limit, generation, token
