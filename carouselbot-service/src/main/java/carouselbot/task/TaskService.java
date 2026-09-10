@@ -16,6 +16,7 @@ import java.util.Optional;
 public class TaskService {
 
     private final TaskRepository repository;
+    private final SlideRepository slides;
 
     @Transactional
     public Task create(final Message message) {
@@ -38,7 +39,9 @@ public class TaskService {
 
     @Transactional
     public List<TaskView> listAll() {
-        return repository.findAllOrderById().stream().map(TaskView::of).toList();
+        return repository.findAllOrderById().stream()
+                .map(task -> TaskView.of(task, slides.findNamesByTaskIdOrderByName(task.getId())))
+                .toList();
     }
 
     @Transactional
@@ -53,10 +56,19 @@ public class TaskService {
         return getRequired(id).getMessage().getText();
     }
 
-    @Transactional
-    public void complete(final long id, final int slides) {
-        getRequired(id).complete();
-        log.info("Task {} done: {} slides", id, slides);
+    @Transactional(dontRollbackOn = ResultRejectedException.class)
+    public void complete(final long id, final List<SlideSpec> result) {
+        final var task = getRequired(id);
+        try {
+            Carousel.require(result);
+        } catch (final ResultRejectedException e) {
+            task.fail(e.getMessage());
+            log.warn("Task {} failed: {}", id, e.getMessage());
+            throw e;
+        }
+        task.complete();
+        result.forEach(slide -> slides.persist(new Slide(task, slide)));
+        log.info("Task {} done: {} slides stored", id, result.size());
     }
 
     @Transactional

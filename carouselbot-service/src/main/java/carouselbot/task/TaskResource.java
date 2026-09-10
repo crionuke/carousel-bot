@@ -48,7 +48,7 @@ public class TaskResource {
     @Path("/{id}/result")
     @Consumes(MediaType.MULTIPART_FORM_DATA)
     public Response result(@PathParam("id") final long id, final ResultForm form) {
-        tasks.complete(id, form.slides == null ? 0 : form.slides.size());
+        tasks.complete(id, form.read());
         return Response.accepted().build();
     }
 
@@ -64,6 +64,11 @@ public class TaskResource {
     Response notFound(final NoSuchElementException e) {
         log.warn("Request rejected: {}", e.getMessage());
         return Response.status(Response.Status.NOT_FOUND).build();
+    }
+
+    @ServerExceptionMapper
+    Response rejected(final ResultRejectedException e) {
+        return Response.status(Response.Status.BAD_REQUEST).entity(new RejectionResponse(e.getMessage())).build();
     }
 
     @ServerExceptionMapper

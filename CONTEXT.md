@@ -42,8 +42,8 @@ answer.
 _Avoid_: Agent, generator, renderer, bot, runner
 
 **Failure**:
-The Worker's answer that no Carousel came out of a Task, with the reason in words. A Task answered with a Failure
-is failed and is not retried on its own.
+The Worker's answer that no Carousel came out of a Task, or the service's verdict that what the Worker returned is
+no Carousel, with the reason in words either way. A Task with a Failure is failed and is not retried on its own.
 _Avoid_: Error, exception, crash
 
 ### People

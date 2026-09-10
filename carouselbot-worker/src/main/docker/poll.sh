@@ -37,14 +37,22 @@ report() {
         for SLIDE in "${SLIDES[@]}"; do
             PARTS+=(-F "slides=@${SLIDE};type=image/png")
         done
-        curl --silent --show-error --fail-with-body "${PARTS[@]}" "${SERVICE_URL}/tasks/${TASK_ID}/result"
-        echo "Task ${TASK_ID} done: ${#SLIDES[@]} slides"
+        local REPLY
+        if REPLY=$(curl --silent --show-error --fail-with-body "${PARTS[@]}" \
+            "${SERVICE_URL}/tasks/${TASK_ID}/result"); then
+            echo "Task ${TASK_ID} done: ${#SLIDES[@]} slides"
+        else
+            echo "Task ${TASK_ID} rejected: ${REPLY}" >&2
+        fi
     else
-        local REASON
+        local REASON REPLY
         REASON=$(tail -n 20 "${TASK_DIR}/stderr.log" | sed 's/["\\]/\\&/g' | tr '\n' ' ')
-        curl --silent --show-error --fail-with-body -H 'content-type: application/json' \
-            --data "{\"reason\":\"${REASON:-no slides drawn}\"}" "${SERVICE_URL}/tasks/${TASK_ID}/failure"
-        echo "Task ${TASK_ID} failed: ${REASON:-no slides drawn}" >&2
+        if REPLY=$(curl --silent --show-error --fail-with-body -H 'content-type: application/json' \
+            --data "{\"reason\":\"${REASON:-no slides drawn}\"}" "${SERVICE_URL}/tasks/${TASK_ID}/failure"); then
+            echo "Task ${TASK_ID} failed: ${REASON:-no slides drawn}" >&2
+        else
+            echo "Task ${TASK_ID} failure rejected: ${REPLY}" >&2
+        fi
     fi
 }
 

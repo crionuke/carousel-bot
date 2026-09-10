@@ -9,20 +9,27 @@ import carouselbot.telegram.User;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.common.QuarkusTestResource;
 import io.quarkus.test.junit.QuarkusTest;
+import io.restassured.specification.RequestSpecification;
 import jakarta.inject.Inject;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.nio.ByteBuffer;
+
 import static io.restassured.RestAssured.given;
+import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.hamcrest.Matchers.nullValue;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 @QuarkusTest
 @QuarkusTestResource(BotApiMock.class)
 class TaskApiTest {
 
-    static final byte[] PNG = {(byte) 0x89, 'P', 'N', 'G'};
+    static final byte[] PNG = png(1080, 1350);
     static final long TELEGRAM_ID = 900;
 
     @Inject
@@ -34,9 +41,15 @@ class TaskApiTest {
     @Inject
     TaskRepository tasks;
 
+    @Inject
+    SlideRepository slides;
+
     @BeforeEach
     void removeTasks() {
-        QuarkusTransaction.requiringNew().run(() -> tasks.deleteAll());
+        QuarkusTransaction.requiringNew().run(() -> {
+            slides.deleteAll();
+            tasks.deleteAll();
+        });
     }
 
     @Test
@@ -55,27 +68,96 @@ class TaskApiTest {
         given().get("/tasks/next").then().statusCode(200).body("id", is((int) first));
         given().get("/tasks").then().statusCode(200).body("size()", is(2))
                 .body("[0].id", is((int) first)).body("[0].status", is("IN_WORK")).body("[0].createdAt", notNullValue())
-                .body("[1].id", is((int) second)).body("[1].status", is("WAITING")).body("[1].reason", nullValue());
+                .body("[1].id", is((int) second)).body("[1].status", is("WAITING")).body("[1].reason", nullValue())
+                .body("[0].slides", empty());
         given().get("/tasks/" + first + "/text").then().statusCode(200)
                 .contentType("text/plain").body(is("first\nline \"quoted\""));
     }
 
     @Test
-    void resultMakesTheTaskInWorkDone() {
+    void resultMakesTheTaskInWorkDoneAndKeepsTheSlides() {
         final var id = createTask("a text");
         given().get("/tasks/next").then().statusCode(200);
 
-        given().multiPart("slides", "01-title.png", PNG, "image/png")
-                .multiPart("slides", "02-text.png", PNG, "image/png")
+        given().multiPart("slides", "02-text.png", PNG, "image/png")
+                .multiPart("slides", "01-title.png", PNG, "image/png")
                 .post("/tasks/" + id + "/result")
                 .then().statusCode(202);
 
-        given().get("/tasks").then().body("[0].status", is("DONE")).body("[0].reason", nullValue());
+        given().get("/tasks").then().body("[0].status", is("DONE")).body("[0].reason", nullValue())
+                .body("[0].slides", contains("01-title.png", "02-text.png"));
+        final var stored = QuarkusTransaction.requiringNew().call(() -> slides.findByTaskIdOrderByName(id));
+        assertEquals(2, stored.size());
+        assertEquals("01-title.png", stored.getFirst().getName());
+        assertArrayEquals(PNG, stored.getFirst().getContent());
         given().get("/tasks/next").then().statusCode(204);
-        given().multiPart("slides", "01-title.png", PNG, "image/png").post("/tasks/" + id + "/result")
+        given().multiPart("slides", "01-title.png", PNG, "image/png")
+                .multiPart("slides", "02-text.png", PNG, "image/png")
+                .post("/tasks/" + id + "/result")
                 .then().statusCode(409);
         given().contentType("application/json").body("{\"reason\":\"late\"}").post("/tasks/" + id + "/failure")
                 .then().statusCode(409);
+    }
+
+    @Test
+    void resultWithOneSlideFailsTheTask() {
+        rejects("1 slides, not 2 to 10",
+                given().multiPart("slides", "01-title.png", PNG, "image/png"));
+    }
+
+    @Test
+    void resultWithElevenSlidesFailsTheTask() {
+        var request = given();
+        for (var order = 1; order <= 11; order++) {
+            request = request.multiPart("slides", "%02d-slide.png".formatted(order), PNG, "image/png");
+        }
+        rejects("11 slides, not 2 to 10", request);
+    }
+
+    @Test
+    void resultWithASlideOfAnotherSizeFailsTheTask() {
+        rejects("slide 02-text.png is 800×600, not 1080×1350",
+                given().multiPart("slides", "01-title.png", PNG, "image/png")
+                        .multiPart("slides", "02-text.png", png(800, 600), "image/png"));
+    }
+
+    @Test
+    void resultWithANonPngSlideFailsTheTask() {
+        rejects("slide 02-text.png is not a PNG",
+                given().multiPart("slides", "01-title.png", PNG, "image/png")
+                        .multiPart("slides", "02-text.png", "not a png".getBytes(), "image/png"));
+    }
+
+    @Test
+    void resultWithAMisnamedSlideFailsTheTask() {
+        rejects("slide Title.png is not named NN-what.png",
+                given().multiPart("slides", "Title.png", PNG, "image/png")
+                        .multiPart("slides", "02-text.png", PNG, "image/png"));
+    }
+
+    @Test
+    void resultWithSlidesOutOfOrderFailsTheTask() {
+        rejects("slides are 01, 03, not 01 to 02",
+                given().multiPart("slides", "01-title.png", PNG, "image/png")
+                        .multiPart("slides", "03-text.png", PNG, "image/png"));
+    }
+
+    @Test
+    void resultWithARepeatedOrderFailsTheTask() {
+        rejects("slides are 01, 01, not 01 to 02",
+                given().multiPart("slides", "01-title.png", PNG, "image/png")
+                        .multiPart("slides", "01-text.png", PNG, "image/png"));
+    }
+
+    private void rejects(final String reason, final RequestSpecification request) {
+        final var id = createTask("a text");
+        given().get("/tasks/next").then().statusCode(200);
+
+        request.post("/tasks/" + id + "/result").then().statusCode(400).body("reason", is(reason));
+
+        given().get("/tasks").then().body("[0].status", is("FAILED")).body("[0].reason", is(reason))
+                .body("[0].slides", empty());
+        given().get("/tasks/next").then().statusCode(204);
     }
 
     @Test
@@ -95,9 +177,13 @@ class TaskApiTest {
     void rejectsAnAnswerToAWaitingTask() {
         final var id = createTask("a text");
 
+        given().multiPart("slides", "01-title.png", PNG, "image/png")
+                .multiPart("slides", "02-text.png", PNG, "image/png")
+                .post("/tasks/" + id + "/result")
+                .then().statusCode(409);
         given().multiPart("slides", "01-title.png", PNG, "image/png").post("/tasks/" + id + "/result")
                 .then().statusCode(409);
-        given().get("/tasks").then().body("[0].status", is("WAITING"));
+        given().get("/tasks").then().body("[0].status", is("WAITING")).body("[0].reason", nullValue());
     }
 
     @Test
@@ -118,6 +204,16 @@ class TaskApiTest {
         given().contentType("application/json").body("{\"reason\":\"\"}")
                 .post("/tasks/" + id + "/failure")
                 .then().statusCode(400);
+    }
+
+    static byte[] png(final int width, final int height) {
+        return ByteBuffer.allocate(33)
+                .put(new byte[]{(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A})
+                .putInt(13).put("IHDR".getBytes())
+                .putInt(width).putInt(height)
+                .put(new byte[]{8, 6, 0, 0, 0})
+                .putInt(0)
+                .array();
     }
 
     private long createTask(final String text) {

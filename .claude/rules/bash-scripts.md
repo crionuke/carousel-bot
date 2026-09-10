@@ -16,6 +16,8 @@ paths:
   is failed with the tail of Claude Code's stderr as the reason. The script never reads Claude Code's own output.
 - The script stays silent while `GET /tasks/next` answers 204; a Task logs one line when taken and one when
   answered.
+- An answer is sent once: the service's rejection of a result or a Failure is logged with its body and never
+  retried — the service has already failed the Task or does not know it.
 - Claude Code runs as the `worker` user, never root — `--dangerously-skip-permissions` is refused otherwise — and
   is pinned by version in the `Dockerfile`, as is the Playwright base image.
 - The Task directory is removed after the answer, on success and on Failure alike.
