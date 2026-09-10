@@ -1,12 +1,12 @@
-package carouselbot.author;
+package carouselbot.admin;
 
 import io.smallrye.config.ConfigMapping;
 
 import java.util.List;
 import java.util.Optional;
 
-@ConfigMapping(prefix = "author")
-public interface AuthorConfig {
+@ConfigMapping(prefix = "admin")
+public interface AdminConfig {
 
     Optional<List<Long>> telegramIds();
 }

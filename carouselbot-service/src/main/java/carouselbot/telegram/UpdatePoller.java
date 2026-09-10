@@ -1,7 +1,11 @@
 package carouselbot.telegram;
 
-import carouselbot.author.Authors;
+import carouselbot.admin.Admins;
+import carouselbot.author.AuthorService;
 import carouselbot.log.Trace;
+import carouselbot.message.MessageService;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import io.quarkus.runtime.ShutdownEvent;
 import io.quarkus.runtime.StartupEvent;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -15,9 +19,14 @@ import org.eclipse.microprofile.rest.client.inject.RestClient;
 @Slf4j
 public class UpdatePoller {
 
+    static final String START = "/start";
+
     @RestClient
     private final TelegramApi telegramApi;
-    private final Authors authors;
+    private final ObjectMapper objectMapper;
+    private final Admins admins;
+    private final AuthorService authors;
+    private final MessageService messages;
     private final TelegramConfig config;
 
     private volatile boolean running;
@@ -43,9 +52,8 @@ public class UpdatePoller {
                     log.info("Polling recovered after {} failures", failures);
                     failures = 0;
                 }
-                updates.forEach(this::handle);
-                if (!updates.isEmpty()) {
-                    lastUpdateId = updates.getLast().updateId();
+                for (final var payload : updates) {
+                    lastUpdateId = handle(payload);
                 }
             } catch (final Exception e) {
                 if (!running) {
@@ -59,29 +67,45 @@ public class UpdatePoller {
         }
     }
 
-    private void handle(final Update update) {
+    private long handle(final JsonNode payload) {
+        final var updateId = payload.path("update_id").asLong();
         try (var ignored = Trace.start()) {
+            final var update = objectMapper.treeToValue(payload, Update.class);
             if (update.message() == null) {
-                log.info("Update {} ignored: no message", update.updateId());
+                log.info("Update {} ignored: no message", updateId);
             } else {
-                handleMessage(update.message());
+                handleMessage(update.message(), payload.toString());
             }
         } catch (final Exception e) {
-            log.error("Handling update {} failed: {}", update.updateId(), e.getMessage(), e);
+            log.error("Handling update {} failed: {}", updateId, e.getMessage(), e);
         }
+        return updateId;
     }
 
-    private void handleMessage(final Message message) {
+    private void handleMessage(final Message message, final String payload) {
         if (message.from() == null) {
             log.info("Message ignored: no sender");
             return;
         }
         Trace.telegramId(message.from().id());
-        if (!authors.includes(message.from().id())) {
-            log.info("Message ignored: not from an Author");
+        if (!message.chat().isPrivate()) {
+            log.info("Message ignored: not a private chat");
             return;
         }
-        log.info("Text received: {} characters", message.text() == null ? 0 : message.text().length());
+        final var author = authors.record(message.from(), message.chat().id());
+        messages.record(author, message, payload);
+        final var text = message.text() == null ? "" : message.text();
+        if (isStart(text)) {
+            authors.greet(author);
+        } else if (admins.includes(author.getTelegramId())) {
+            log.info("Text received: {} characters", text.length());
+        } else {
+            authors.decline(author);
+        }
+    }
+
+    private boolean isStart(final String text) {
+        return text.equals(START) || text.startsWith(START + " ");
     }
 
     private void pause() {

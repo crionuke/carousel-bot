@@ -41,7 +41,7 @@ quarkus:
     limits:
       max-body-size: 20M
 
-author:
+admin:
   telegram-ids: ${ADMIN_TELEGRAM_IDS:}
 
 telegram:

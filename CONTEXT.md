@@ -7,12 +7,17 @@ A Telegram bot that turns a Text into a Carousel: a set of PNG Slides drawn by C
 ### Material
 
 **Text**:
-What an Author sends the bot in one message, kept whole: any text at all, in any language. One Text yields one
-Carousel; a second message is a second Text.
-_Avoid_: Post, message, content, source, input
+A Message an Admin sends the bot for a Carousel, kept whole: any text at all, in any language. One Text yields
+one Carousel; a second Message is a second Text.
+_Avoid_: Post, content, source, input
+
+**Message**:
+Anything an Author sends the bot in a private chat, stored as Telegram delivered it, for later analysis: a Text,
+a `/start`, a photo, a sticker. A Task refers to the Message its Text came in.
+_Avoid_: Update, event, input, log
 
 **Carousel**:
-The set of Slides drawn from one Text, in order, handed to the Author as one album. It holds at most ten Slides —
+The set of Slides drawn from one Text, in order, handed to the Admin as one album. It holds at most ten Slides —
 what Telegram fits in one album — and the first is a title.
 _Avoid_: Album, set, images, deck
 
@@ -42,6 +47,12 @@ _Avoid_: Error, exception, crash
 ### People
 
 **Author**:
-A Telegram user whose id the bot was told, the only kind of user it listens to: sends a Text, receives the
-Carousel or hears of the Failure. Anyone else's message is ignored without an answer.
-_Avoid_: User, admin, learner, customer, client
+A Telegram user who writes the bot in a private chat, stored on the first contact: `/start` or any other Message.
+The bot answers an Author who is no Admin that it is closed. A group, a channel and an update carrying no message
+are ignored without an answer and without a Message.
+_Avoid_: User, learner, customer, client, member
+
+**Admin**:
+An Author whose id the bot was told, the only one a Carousel is drawn for: sends a Text, receives the Carousel or
+hears of the Failure. Admins are listed in the configuration, never promoted from the bot.
+_Avoid_: Owner, operator, allowlisted user, superuser

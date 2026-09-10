@@ -1,31 +1,68 @@
 package carouselbot;
 
 import com.github.tomakehurst.wiremock.WireMockServer;
+import com.github.tomakehurst.wiremock.client.ResponseDefinitionBuilder;
+import com.github.tomakehurst.wiremock.extension.ResponseDefinitionTransformerV2;
+import com.github.tomakehurst.wiremock.http.ResponseDefinition;
+import com.github.tomakehurst.wiremock.stubbing.ServeEvent;
 import io.quarkus.test.common.QuarkusTestResourceLifecycleManager;
 
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicLong;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.get;
 import static com.github.tomakehurst.wiremock.client.WireMock.okJson;
+import static com.github.tomakehurst.wiremock.client.WireMock.post;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.options;
 
 public class BotApiMock implements QuarkusTestResourceLifecycleManager {
 
+    public static final long ADMIN_TELEGRAM_ID = 1;
+    public static final long SECOND_ADMIN_TELEGRAM_ID = 2;
+
+    public static final AtomicLong updateIds = new AtomicLong();
+    public static final AtomicLong messageIds = new AtomicLong();
+
     public static WireMockServer server;
 
     @Override
     public Map<String, String> start() {
-        server = new WireMockServer(options().dynamicPort());
+        server = new WireMockServer(options().dynamicPort().extensions(new SentMessage()));
         server.start();
-        server.stubFor(get(urlPathEqualTo("/getUpdates"))
+        server.stubFor(get(urlPathEqualTo("/getUpdates")).atPriority(10)
                 .willReturn(okJson("{\"ok\":true,\"result\":[]}").withFixedDelay(200)));
-        return Map.of("quarkus.rest-client.telegram.url", server.baseUrl());
+        server.stubFor(post(urlPathEqualTo("/sendMessage"))
+                .willReturn(okJson("").withTransformers(SentMessage.NAME)));
+        return Map.of("quarkus.rest-client.telegram.url", server.baseUrl(),
+                "admin.telegram-ids", ADMIN_TELEGRAM_ID + "," + SECOND_ADMIN_TELEGRAM_ID);
     }
 
     @Override
     public void stop() {
         server.stop();
         server = null;
+    }
+
+    static class SentMessage implements ResponseDefinitionTransformerV2 {
+
+        static final String NAME = "sent-message";
+
+        @Override
+        public ResponseDefinition transform(final ServeEvent serveEvent) {
+            return ResponseDefinitionBuilder.like(serveEvent.getResponseDefinition())
+                    .withBody("{\"ok\":true,\"result\":{\"message_id\":%d}}".formatted(messageIds.incrementAndGet()))
+                    .build();
+        }
+
+        @Override
+        public String getName() {
+            return NAME;
+        }
+
+        @Override
+        public boolean applyGlobally() {
+            return false;
+        }
     }
 }

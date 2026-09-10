@@ -8,9 +8,9 @@ The domain language is defined in [CONTEXT.md](CONTEXT.md).
 
 Two Maven modules, each an image:
 
-- **carouselbot-service** — Quarkus service: polls the Telegram Bot API for Texts from Authors, holds the Tasks
-  and the Slides in Postgres, hands Tasks to the Worker over its internal API and takes Carousels and Failures
-  back.
+- **carouselbot-service** — Quarkus service: polls the Telegram Bot API for Messages from Authors, holds the
+  Authors, the Messages, the Tasks and the Slides in Postgres, hands Tasks to the Worker over its internal API and
+  takes Carousels and Failures back.
 - **carouselbot-worker** — the Worker: a Playwright image with Claude Code installed and a bash loop that asks the
   service for a Task, runs Claude Code on it and posts the Slides back. Claude Code draws with the skill, the
   template and the renderer baked into the image under `/home/worker/workspace`.
@@ -18,7 +18,8 @@ Two Maven modules, each an image:
 Postgres and the edge proxy are not this repo's: on the server they come from the `dev-server` repo (see
 [Deploy](#deploy)). The internal API has no route there, so only the Worker and the deploy user reach it.
 
-The service is a skeleton today: the endpoints answer, the poller listens, nothing is stored yet.
+The service stores Authors and Messages and answers `/start`; Tasks are not created yet, so the Task endpoints
+answer with nothing.
 
 ## API
 
@@ -42,7 +43,7 @@ carouselbot-service, [application.yaml](carouselbot-service/src/main/resources/a
 
 | Property                | Default                  | Meaning                                      |
 |-------------------------|--------------------------|----------------------------------------------|
-| `author.telegram-ids`   | `${ADMIN_TELEGRAM_IDS:}` | Telegram ids of the Authors, comma-separated |
+| `admin.telegram-ids`    | `${ADMIN_TELEGRAM_IDS:}` | Telegram ids of the Admins, comma-separated  |
 | `telegram.bot-token`    | `${TELEGRAM_BOT_TOKEN}`  | Telegram Bot API token                       |
 | `telegram.poll-timeout` | `30`                     | `getUpdates` long-poll timeout, seconds      |
 
@@ -60,10 +61,10 @@ carouselbot-worker, [poll.sh](carouselbot-worker/src/main/docker/poll.sh):
 
 ## Services
 
-| Service          | Credential                                       | Used for                           |
-|------------------|--------------------------------------------------|------------------------------------|
-| Telegram Bot API | `TELEGRAM_BOT_TOKEN` from @BotFather             | Receiving Texts, sending Carousels |
-| Claude           | `ANTHROPIC_API_KEY` or `CLAUDE_CODE_OAUTH_TOKEN` | Claude Code in the Worker          |
+| Service          | Credential                                       | Used for                              |
+|------------------|--------------------------------------------------|---------------------------------------|
+| Telegram Bot API | `TELEGRAM_BOT_TOKEN` from @BotFather             | Receiving Messages, sending Carousels |
+| Claude           | `ANTHROPIC_API_KEY` or `CLAUDE_CODE_OAUTH_TOKEN` | Claude Code in the Worker             |
 
 ## Development
 
