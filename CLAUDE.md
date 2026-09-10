@@ -27,7 +27,8 @@ Issues live in GitHub Issues for this repo. No milestones, no due dates.
 
 ## Tests
 
-- Before opening a PR run `./mvnw verify`; the PR workflow runs it again with tests.
+- Before opening a PR run `./mvnw verify -Dquarkus.container-image.build=false` — what the `verify` workflow runs
+  on the PR. Without the flag the run also builds both images, which no check looks at.
 
 ## Deploy
 

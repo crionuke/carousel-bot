@@ -2,15 +2,20 @@ FROM mcr.microsoft.com/playwright:v1.63.0-noble
 
 # Claude Code refuses --dangerously-skip-permissions as root, so the Worker runs as its own user.
 RUN useradd --create-home --shell /bin/bash worker \
-    && npm install -g @anthropic-ai/claude-code@2.1.267
+    && npm install -g @anthropic-ai/claude-code@2.1.267 \
+    && mkdir -p /home/worker/workspace /home/worker/tasks \
+    && chown worker:worker /home/worker/workspace /home/worker/tasks
 
-COPY --chown=worker:worker src/main/docker/workspace /home/worker/workspace
 COPY --chown=worker:worker --chmod=0755 src/main/docker/poll.sh /usr/local/bin/carouselbot-worker-poll.sh
 
 USER worker
 WORKDIR /home/worker/workspace
-RUN npm ci --omit=dev \
-    && mkdir -p /home/worker/tasks
+
+# The manifests alone first: an edit anywhere else in the workspace then leaves npm ci cached.
+COPY --chown=worker:worker src/main/docker/workspace/package.json src/main/docker/workspace/package-lock.json ./
+RUN npm ci --omit=dev
+
+COPY --chown=worker:worker src/main/docker/workspace /home/worker/workspace
 
 ENV SERVICE_URL=http://carouselbot_service:8080
 ENV POLL_INTERVAL=30

@@ -81,7 +81,7 @@ carouselbot-worker, [poll.sh](carouselbot-worker/src/main/docker/poll.sh):
 ## Development
 
 ```bash
-./mvnw verify
+./mvnw verify -Dquarkus.container-image.build=false
 ```
 
 ## Local run
