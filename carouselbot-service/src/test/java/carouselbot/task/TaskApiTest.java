@@ -51,7 +51,7 @@ class TaskApiTest {
         final var second = createTask("second");
 
         given().get("/tasks/next").then().statusCode(200)
-                .body("id", is((int) first)).body("status", is("IN_WORK")).body("text", is("first\nline \"quoted\""));
+                .body("id", is((int) first)).body("status", is("IN_WORK")).body("text", nullValue());
         given().get("/tasks/next").then().statusCode(200).body("id", is((int) first));
         given().get("/tasks").then().statusCode(200).body("size()", is(2))
                 .body("[0].id", is((int) first)).body("[0].status", is("IN_WORK")).body("[0].createdAt", notNullValue())

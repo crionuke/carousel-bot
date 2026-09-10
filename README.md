@@ -23,14 +23,14 @@ its id and how many Tasks are ahead of it. Slides are not stored and no album is
 
 ## API
 
-| Endpoint                   | Caller | Purpose                                                                       |
-|----------------------------|--------|-------------------------------------------------------------------------------|
-| `GET /tasks`               | Admin  | All Tasks, oldest first; on the server via `docker exec carouselbot_service`  |
-| `GET /tasks/next`          | Worker | The Task in work, else the oldest waiting Task taken into work; 204 when none |
-| `GET /tasks/{id}/text`     | Worker | The Text of the Task as `text/plain`; 404 when there is no such Task          |
-| `POST /tasks/{id}/result`  | Worker | The Slides of the Task as multipart `slides` parts, PNG each; 202             |
-| `POST /tasks/{id}/failure` | Worker | The Failure of the Task as JSON `{"reason": …}`; 202                          |
-| `GET /`                    | anyone | The page at `carousel.example.com`: a line naming the bot, nothing more            |
+| Endpoint                   | Caller | Purpose                                                                                 |
+|----------------------------|--------|-----------------------------------------------------------------------------------------|
+| `GET /tasks`               | Admin  | All Tasks, oldest first; on the server via `docker exec carouselbot_service`            |
+| `GET /tasks/next`          | Worker | The Task in work, else the oldest waiting Task taken into work, as `{id, status}`; 204 when none |
+| `GET /tasks/{id}/text`     | Worker | The Text of the Task as `text/plain`; 404 when there is no such Task                    |
+| `POST /tasks/{id}/result`  | Worker | The Slides of the Task as multipart `slides` parts, PNG each; 202                       |
+| `POST /tasks/{id}/failure` | Worker | The Failure of the Task as JSON `{"reason": …}`; 202                                    |
+| `GET /`                    | anyone | The page at `carousel.example.com`: a line naming the bot, nothing more                      |
 
 A Task is `{id, status, reason, createdAt, text}`; `status` is `WAITING`, `IN_WORK`, `DONE` or `FAILED`. `result`
 and `failure` answer 404 for a Task that does not exist and 409 for one not in work.

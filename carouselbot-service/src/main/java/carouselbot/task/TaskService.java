@@ -42,10 +42,10 @@ public class TaskService {
     }
 
     @Transactional
-    public Optional<TaskView> takeNext() {
+    public Optional<NextTaskView> takeNext() {
         return repository.findFirstByStatusOrderById(Task.Status.IN_WORK)
                 .or(() -> repository.findFirstByStatusOrderById(Task.Status.WAITING).map(this::take))
-                .map(TaskView::of);
+                .map(NextTaskView::of);
     }
 
     @Transactional
