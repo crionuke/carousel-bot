@@ -1,4 +1,6 @@
-package carouselbot.task;
+package carouselbot.carousel;
+
+import carouselbot.slide.SlideSpec;
 
 import java.nio.ByteBuffer;
 import java.util.Arrays;

@@ -1,5 +1,6 @@
 package carouselbot.task;
 
+import carouselbot.slide.SlideSpec;
 import org.jboss.resteasy.reactive.RestForm;
 import org.jboss.resteasy.reactive.multipart.FileUpload;
 

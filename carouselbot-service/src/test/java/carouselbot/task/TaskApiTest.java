@@ -5,6 +5,7 @@ import carouselbot.author.Author;
 import carouselbot.author.AuthorRepository;
 import carouselbot.message.Message;
 import carouselbot.message.MessageRepository;
+import carouselbot.slide.SlideRepository;
 import carouselbot.telegram.User;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.common.QuarkusTestResource;

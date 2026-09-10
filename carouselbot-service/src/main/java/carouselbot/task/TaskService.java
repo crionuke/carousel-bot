@@ -1,6 +1,7 @@
 package carouselbot.task;
 
 import carouselbot.message.Message;
+import carouselbot.slide.SlideService;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.transaction.Transactional;
 import lombok.AllArgsConstructor;
@@ -16,7 +17,7 @@ import java.util.Optional;
 public class TaskService {
 
     private final TaskRepository repository;
-    private final SlideRepository slides;
+    private final SlideService slides;
 
     @Transactional
     public Task create(final Message message) {
@@ -40,7 +41,7 @@ public class TaskService {
     @Transactional
     public List<TaskView> listAll() {
         return repository.findAllOrderById().stream()
-                .map(task -> TaskView.of(task, slides.findNamesByTaskIdOrderByName(task.getId())))
+                .map(task -> TaskView.of(task, slides.listNamesOfTask(task.getId())))
                 .toList();
     }
 
@@ -57,24 +58,9 @@ public class TaskService {
     }
 
     @Transactional
-    public Optional<String> complete(final long id, final List<SlideSpec> result) {
-        final var task = getRequired(id);
-        try {
-            Carousel.require(result);
-        } catch (final ResultRejectedException e) {
-            task.fail(e.getMessage());
-            log.warn("Task {} failed: {}", id, e.getMessage());
-            return Optional.of(e.getMessage());
-        }
-        task.complete();
-        result.forEach(slide -> slides.persist(new Slide(task, slide)));
-        log.info("Task {} done: {} slides stored", id, result.size());
-        return Optional.empty();
-    }
-
-    @Transactional
-    public List<Slide> listSlides(final long id) {
-        return slides.findByTaskIdOrderByName(id);
+    public void complete(final long id) {
+        getRequired(id).complete();
+        log.info("Task {} done", id);
     }
 
     @Transactional

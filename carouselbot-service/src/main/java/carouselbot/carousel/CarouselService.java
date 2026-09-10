@@ -1,7 +1,9 @@
 package carouselbot.carousel;
 
 import carouselbot.message.Message;
-import carouselbot.task.Slide;
+import carouselbot.slide.Slide;
+import carouselbot.slide.SlideService;
+import carouselbot.slide.SlideSpec;
 import carouselbot.task.TaskService;
 import carouselbot.telegram.InputFile;
 import carouselbot.telegram.InputMediaPhoto;
@@ -17,6 +19,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.eclipse.microprofile.rest.client.inject.RestClient;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.IntStream;
 
 @ApplicationScoped
@@ -28,14 +31,28 @@ public class CarouselService {
     public static final String FAILED = "Задача №%d не выполнена.";
 
     private final TaskService tasks;
+    private final SlideService slides;
     private final ObjectMapper objectMapper;
     @RestClient
     private final TelegramApi telegramApi;
 
     @Transactional
+    public Optional<String> accept(final long taskId, final List<SlideSpec> result) {
+        try {
+            Carousel.require(result);
+        } catch (final ResultRejectedException e) {
+            tasks.fail(taskId, e.getMessage());
+            return Optional.of(e.getMessage());
+        }
+        tasks.complete(taskId);
+        slides.store(taskId, result);
+        return Optional.empty();
+    }
+
+    @Transactional
     public void deliver(final long taskId) {
         final var message = tasks.getRequired(taskId).getMessage();
-        final var files = tasks.listSlides(taskId).stream().map(CarouselService::fileOf).toList();
+        final var files = slides.listOfTask(taskId).stream().map(CarouselService::fileOf).toList();
         final var caption = DELIVERED.formatted(taskId, files.size());
         final var media = IntStream.range(0, files.size())
                 .mapToObj(i -> InputMediaPhoto.of(files.get(i), i == 0 ? caption : null))
