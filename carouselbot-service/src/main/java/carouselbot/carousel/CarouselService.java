@@ -1,0 +1,71 @@
+package carouselbot.carousel;
+
+import carouselbot.message.Message;
+import carouselbot.task.Slide;
+import carouselbot.task.TaskService;
+import carouselbot.telegram.InputFile;
+import carouselbot.telegram.InputMediaPhoto;
+import carouselbot.telegram.ReplyParameters;
+import carouselbot.telegram.SendMediaGroupRequest;
+import carouselbot.telegram.SendMessageRequest;
+import carouselbot.telegram.TelegramApi;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.transaction.Transactional;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.eclipse.microprofile.rest.client.inject.RestClient;
+
+import java.util.List;
+import java.util.stream.IntStream;
+
+@ApplicationScoped
+@RequiredArgsConstructor
+@Slf4j
+public class CarouselService {
+
+    public static final String DELIVERED = "Задача №%d: карусель из %d слайдов.";
+    public static final String FAILED = "Задача №%d не выполнена.";
+
+    private final TaskService tasks;
+    private final ObjectMapper objectMapper;
+    @RestClient
+    private final TelegramApi telegramApi;
+
+    @Transactional
+    public void deliver(final long taskId) {
+        final var message = tasks.getRequired(taskId).getMessage();
+        final var files = tasks.listSlides(taskId).stream().map(CarouselService::fileOf).toList();
+        final var caption = DELIVERED.formatted(taskId, files.size());
+        final var media = IntStream.range(0, files.size())
+                .mapToObj(i -> InputMediaPhoto.of(files.get(i), i == 0 ? caption : null))
+                .toList();
+        try {
+            telegramApi.sendMediaGroup(new SendMediaGroupRequest(message.getChatId(), replyTo(message), media, files)
+                    .toForm(objectMapper));
+            log.info("Task {} album sent: {} slides", taskId, files.size());
+        } catch (final Exception e) {
+            log.error("Task {} album not sent: {}", taskId, e.getMessage(), e);
+        }
+    }
+
+    @Transactional
+    public void reportFailure(final long taskId) {
+        final var message = tasks.getRequired(taskId).getMessage();
+        try {
+            telegramApi.sendMessage(SendMessageRequest.reply(message.getChatId(), message.getTelegramMessageId(),
+                    FAILED.formatted(taskId)));
+            log.info("Task {} failure reported", taskId);
+        } catch (final Exception e) {
+            log.error("Task {} failure not reported: {}", taskId, e.getMessage(), e);
+        }
+    }
+
+    private static InputFile fileOf(final Slide slide) {
+        return new InputFile(slide.getName(), slide.getContent());
+    }
+
+    private static ReplyParameters replyTo(final Message message) {
+        return new ReplyParameters(message.getTelegramMessageId());
+    }
+}

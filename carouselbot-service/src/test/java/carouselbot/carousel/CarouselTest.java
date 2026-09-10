@@ -1,0 +1,161 @@
+package carouselbot.carousel;
+
+import carouselbot.BotApiMock;
+import carouselbot.author.Author;
+import carouselbot.author.AuthorRepository;
+import carouselbot.message.Message;
+import carouselbot.message.MessageRepository;
+import carouselbot.task.Task;
+import carouselbot.task.TaskRepository;
+import carouselbot.telegram.User;
+import com.github.tomakehurst.wiremock.matching.RequestPatternBuilder;
+import io.quarkus.narayana.jta.QuarkusTransaction;
+import io.quarkus.test.common.QuarkusTestResource;
+import io.quarkus.test.junit.QuarkusTest;
+import jakarta.inject.Inject;
+import org.junit.jupiter.api.Test;
+
+import java.nio.ByteBuffer;
+
+import static com.github.tomakehurst.wiremock.client.WireMock.aMultipart;
+import static com.github.tomakehurst.wiremock.client.WireMock.binaryEqualTo;
+import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
+import static com.github.tomakehurst.wiremock.client.WireMock.equalToJson;
+import static com.github.tomakehurst.wiremock.client.WireMock.matchingJsonPath;
+import static com.github.tomakehurst.wiremock.client.WireMock.post;
+import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
+import static com.github.tomakehurst.wiremock.client.WireMock.serverError;
+import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
+import static io.restassured.RestAssured.given;
+import static org.hamcrest.Matchers.is;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+@QuarkusTest
+@QuarkusTestResource(BotApiMock.class)
+class CarouselTest {
+
+    static final byte[] PNG = png(1080, 1350);
+    static final long TELEGRAM_ID = 950;
+    static final long CHAT_ID = 951;
+    static final long UNREACHABLE_CHAT_ID = 952;
+    static final long TEXT_MESSAGE_ID = 4242;
+
+    @Inject
+    AuthorRepository authors;
+
+    @Inject
+    MessageRepository messages;
+
+    @Inject
+    TaskRepository tasks;
+
+    @Test
+    void carouselIsSentAsAnAlbumInReplyToTheText() {
+        final var id = createTask(CHAT_ID);
+        given().get("/tasks/next").then().statusCode(200);
+        final var notices = notices();
+
+        given().multiPart("slides", "01-title.png", PNG, "image/png")
+                .multiPart("slides", "02-text.png", png(1080, 1350), "image/png")
+                .post("/tasks/" + id + "/result")
+                .then().statusCode(202);
+
+        BotApiMock.server.verify(1, album(CHAT_ID)
+                .withRequestBodyPart(aMultipart().withName("reply_parameters")
+                        .withBody(equalToJson("{\"message_id\":%d}".formatted(TEXT_MESSAGE_ID))).build())
+                .withRequestBodyPart(aMultipart().withName("media").withBody(equalToJson(("[{\"type\":\"photo\","
+                        + "\"media\":\"attach://01-title.png\",\"caption\":\"%s\"},"
+                        + "{\"type\":\"photo\",\"media\":\"attach://02-text.png\"}]")
+                        .formatted(CarouselService.DELIVERED.formatted(id, 2)))).build())
+                .withRequestBodyPart(aMultipart().withName("01-title.png").withBody(binaryEqualTo(PNG)).build())
+                .withRequestBodyPart(aMultipart().withName("02-text.png").withBody(binaryEqualTo(PNG)).build()));
+        assertEquals(notices, notices());
+    }
+
+    @Test
+    void albumTelegramRefusesLeavesTheTaskDone() {
+        BotApiMock.server.stubFor(post(urlPathEqualTo("/sendMediaGroup")).atPriority(1)
+                .withMultipartRequestBody(aMultipart().withName("chat_id")
+                        .withBody(equalTo(String.valueOf(UNREACHABLE_CHAT_ID))))
+                .willReturn(serverError()));
+        final var id = createTask(UNREACHABLE_CHAT_ID);
+        given().get("/tasks/next").then().statusCode(200);
+
+        given().multiPart("slides", "01-title.png", PNG, "image/png")
+                .multiPart("slides", "02-text.png", PNG, "image/png")
+                .post("/tasks/" + id + "/result")
+                .then().statusCode(202);
+
+        BotApiMock.server.verify(1, album(UNREACHABLE_CHAT_ID));
+        given().get("/tasks").then().body("find { it.id == %d }.status".formatted(id), is("DONE"));
+    }
+
+    @Test
+    void failureIsReportedInReplyToTheTextWithoutTheReason() {
+        final var id = createTask(CHAT_ID);
+        given().get("/tasks/next").then().statusCode(200);
+
+        given().contentType("application/json").body("{\"reason\":\"no slides drawn\"}")
+                .post("/tasks/" + id + "/failure")
+                .then().statusCode(202);
+
+        BotApiMock.server.verify(1, failureNotice(id));
+    }
+
+    @Test
+    void rejectedResultIsReportedAsAFailure() {
+        final var id = createTask(CHAT_ID);
+        given().get("/tasks/next").then().statusCode(200);
+
+        given().multiPart("slides", "01-title.png", PNG, "image/png")
+                .post("/tasks/" + id + "/result")
+                .then().statusCode(400);
+
+        BotApiMock.server.verify(1, failureNotice(id));
+        BotApiMock.server.verify(0, album(CHAT_ID).withRequestBodyPart(aMultipart().withName("media")
+                .withBody(matchingJsonPath("$[0].caption", equalTo(CarouselService.DELIVERED.formatted(id, 1))))
+                .build()));
+    }
+
+    private int notices() {
+        return BotApiMock.server.countRequestsMatching(postRequestedFor(urlPathEqualTo("/sendMessage"))
+                .withRequestBody(matchingJsonPath("$.chat_id", equalTo(String.valueOf(CHAT_ID))))
+                .build()).getCount();
+    }
+
+    private RequestPatternBuilder album(final long chatId) {
+        return postRequestedFor(urlPathEqualTo("/sendMediaGroup"))
+                .withRequestBodyPart(aMultipart().withName("chat_id").withBody(equalTo(String.valueOf(chatId))).build());
+    }
+
+    private RequestPatternBuilder failureNotice(final long id) {
+        return postRequestedFor(urlPathEqualTo("/sendMessage"))
+                .withRequestBody(equalToJson("{\"chat_id\":%d,\"text\":\"%s\",\"reply_parameters\":{\"message_id\":%d}}"
+                        .formatted(CHAT_ID, CarouselService.FAILED.formatted(id), TEXT_MESSAGE_ID)));
+    }
+
+    static byte[] png(final int width, final int height) {
+        return ByteBuffer.allocate(33)
+                .put(new byte[]{(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A})
+                .putInt(13).put("IHDR".getBytes())
+                .putInt(width).putInt(height)
+                .put(new byte[]{8, 6, 0, 0, 0})
+                .putInt(0)
+                .array();
+    }
+
+    private long createTask(final long chatId) {
+        return QuarkusTransaction.requiringNew().call(() -> {
+            final var author = authors.findByTelegramId(TELEGRAM_ID).orElseGet(() -> {
+                final var created = new Author(new User(TELEGRAM_ID, null, null, null, null), chatId);
+                authors.persist(created);
+                return created;
+            });
+            final var message = new Message(author.getId(), chatId, TEXT_MESSAGE_ID, "a text", "{}");
+            messages.persist(message);
+            final var task = new Task(message);
+            tasks.persist(task);
+            return task.getId();
+        });
+    }
+}

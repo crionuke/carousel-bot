@@ -1,10 +1,13 @@
 package carouselbot.telegram;
 
+import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
+import jakarta.ws.rs.core.MediaType;
 import org.eclipse.microprofile.rest.client.inject.RegisterRestClient;
 import org.jboss.resteasy.reactive.RestQuery;
+import org.jboss.resteasy.reactive.client.api.ClientMultipartForm;
 
 @Path("/")
 @RegisterRestClient(configKey = "telegram")
@@ -17,6 +20,11 @@ public interface TelegramApi {
     @POST
     @Path("/sendMessage")
     SendMessageResponse sendMessage(SendMessageRequest request);
+
+    @POST
+    @Path("/sendMediaGroup")
+    @Consumes(MediaType.MULTIPART_FORM_DATA)
+    OkResponse sendMediaGroup(ClientMultipartForm form);
 
     @POST
     @Path("/answerCallbackQuery")

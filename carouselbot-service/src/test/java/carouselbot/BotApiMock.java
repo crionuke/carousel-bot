@@ -35,6 +35,8 @@ public class BotApiMock implements QuarkusTestResourceLifecycleManager {
                 .willReturn(okJson("{\"ok\":true,\"result\":[]}").withFixedDelay(200)));
         server.stubFor(post(urlPathEqualTo("/sendMessage"))
                 .willReturn(okJson("").withTransformers(SentMessage.NAME)));
+        server.stubFor(post(urlPathEqualTo("/sendMediaGroup"))
+                .willReturn(okJson("{\"ok\":true,\"result\":[]}")));
         server.stubFor(post(urlPathEqualTo("/answerCallbackQuery")).willReturn(okJson("{\"ok\":true,\"result\":true}")));
         server.stubFor(post(urlPathEqualTo("/editMessageReplyMarkup"))
                 .willReturn(okJson("").withTransformers(SentMessage.NAME)));

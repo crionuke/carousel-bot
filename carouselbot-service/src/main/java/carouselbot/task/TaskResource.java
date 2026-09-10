@@ -1,5 +1,6 @@
 package carouselbot.task;
 
+import carouselbot.carousel.CarouselService;
 import jakarta.validation.Valid;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
@@ -23,6 +24,7 @@ import java.util.NoSuchElementException;
 public class TaskResource {
 
     private final TaskService tasks;
+    private final CarouselService carousels;
 
     @GET
     public List<TaskView> all() {
@@ -48,7 +50,12 @@ public class TaskResource {
     @Path("/{id}/result")
     @Consumes(MediaType.MULTIPART_FORM_DATA)
     public Response result(@PathParam("id") final long id, final ResultForm form) {
-        tasks.complete(id, form.read());
+        final var rejection = tasks.complete(id, form.read());
+        if (rejection.isPresent()) {
+            carousels.reportFailure(id);
+            return Response.status(Response.Status.BAD_REQUEST).entity(new RejectionResponse(rejection.get())).build();
+        }
+        carousels.deliver(id);
         return Response.accepted().build();
     }
 
@@ -57,6 +64,7 @@ public class TaskResource {
     @Consumes(MediaType.APPLICATION_JSON)
     public Response failure(@PathParam("id") final long id, @Valid final FailureRequest request) {
         tasks.fail(id, request.reason());
+        carousels.reportFailure(id);
         return Response.accepted().build();
     }
 
@@ -64,11 +72,6 @@ public class TaskResource {
     Response notFound(final NoSuchElementException e) {
         log.warn("Request rejected: {}", e.getMessage());
         return Response.status(Response.Status.NOT_FOUND).build();
-    }
-
-    @ServerExceptionMapper
-    Response rejected(final ResultRejectedException e) {
-        return Response.status(Response.Status.BAD_REQUEST).entity(new RejectionResponse(e.getMessage())).build();
     }
 
     @ServerExceptionMapper

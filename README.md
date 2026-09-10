@@ -19,8 +19,8 @@ Postgres and the edge proxy are not this repo's: on the server they come from th
 [Deploy](#deploy)). The internal API has no route there, so only the Worker and the deploy user reach it.
 
 An Admin's Text is answered with a reply carrying one button; pressing it creates the Task and the Admin hears back
-its id and how many Tasks are ahead of it. The Slides the Worker returns are checked and stored; no album is sent
-yet.
+its id and how many Tasks are ahead of it. The Slides the Worker returns are checked, stored and sent to the Admin
+as one album of photos in reply to the Text; a failed Task is answered with a reply naming it, without the reason.
 
 ## API
 
@@ -29,8 +29,8 @@ yet.
 | `GET /tasks`               | Admin  | All Tasks, oldest first; on the server via `docker exec carouselbot_service`            |
 | `GET /tasks/next`          | Worker | The Task in work, else the oldest waiting Task taken into work, as `{id, status}`; 204 when none |
 | `GET /tasks/{id}/text`     | Worker | The Text of the Task as `text/plain`; 404 when there is no such Task                    |
-| `POST /tasks/{id}/result`  | Worker | The Slides of the Task as multipart `slides` parts; 202, or 400 and the Task failed     |
-| `POST /tasks/{id}/failure` | Worker | The Failure of the Task as JSON `{"reason": …}`; 202                                    |
+| `POST /tasks/{id}/result`  | Worker | The Slides of the Task as multipart `slides` parts; 202 and the album sent, or 400 and the Task failed |
+| `POST /tasks/{id}/failure` | Worker | The Failure of the Task as JSON `{"reason": …}`; 202 and the Admin told                 |
 | `GET /`                    | anyone | The page at `carousel.example.com`: a line naming the bot, nothing more                      |
 
 A Task is `{id, status, reason, createdAt, text, slides}`; `status` is `WAITING`, `IN_WORK`, `DONE` or `FAILED`;

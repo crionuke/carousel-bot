@@ -56,19 +56,25 @@ public class TaskService {
         return getRequired(id).getMessage().getText();
     }
 
-    @Transactional(dontRollbackOn = ResultRejectedException.class)
-    public void complete(final long id, final List<SlideSpec> result) {
+    @Transactional
+    public Optional<String> complete(final long id, final List<SlideSpec> result) {
         final var task = getRequired(id);
         try {
             Carousel.require(result);
         } catch (final ResultRejectedException e) {
             task.fail(e.getMessage());
             log.warn("Task {} failed: {}", id, e.getMessage());
-            throw e;
+            return Optional.of(e.getMessage());
         }
         task.complete();
         result.forEach(slide -> slides.persist(new Slide(task, slide)));
         log.info("Task {} done: {} slides stored", id, result.size());
+        return Optional.empty();
+    }
+
+    @Transactional
+    public List<Slide> listSlides(final long id) {
+        return slides.findByTaskIdOrderByName(id);
     }
 
     @Transactional
@@ -83,7 +89,8 @@ public class TaskService {
         return task;
     }
 
-    private Task getRequired(final long id) {
+    @Transactional
+    public Task getRequired(final long id) {
         return repository.findByIdOptional(id)
                 .orElseThrow(() -> new NoSuchElementException("Task %d does not exist".formatted(id)));
     }
