@@ -17,4 +17,12 @@ public interface TelegramApi {
     @POST
     @Path("/sendMessage")
     SendMessageResponse sendMessage(SendMessageRequest request);
+
+    @POST
+    @Path("/answerCallbackQuery")
+    OkResponse answerCallbackQuery(AnswerCallbackQueryRequest request);
+
+    @POST
+    @Path("/editMessageReplyMarkup")
+    OkResponse editMessageReplyMarkup(EditMessageReplyMarkupRequest request);
 }

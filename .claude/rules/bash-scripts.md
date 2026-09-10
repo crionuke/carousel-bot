@@ -1,13 +1,17 @@
 ---
 paths:
+  - "*.sh"
   - "carouselbot-worker/src/main/docker/*.sh"
   - "carouselbot-worker/src/main/docker/Dockerfile"
 ---
 
-# Worker scripts
+# Bash scripts
 
 - Every `*.sh` starts with `#!/usr/bin/env bash` and `set -euo pipefail`; curl calls to the service pass
   `--fail-with-body`; scripts do not use `jq` — what they need of a JSON body they take with `sed`.
+- The root `task_*.sh` scripts call the Task API by hand: they read `SERVICE_URL` from the environment, source
+  nothing and print the response with its status code.
+- The Worker's `poll.sh` reads the Text from `GET /tasks/{id}/text`, never out of the JSON of `GET /tasks/next`.
 - A Task is done when `out/` holds at least one PNG after Claude Code returns, whatever its exit code; otherwise it
   is failed with the tail of Claude Code's stderr as the reason. The script never reads Claude Code's own output.
 - The script stays silent while `GET /tasks/next` answers 204; a Task logs one line when taken and one when

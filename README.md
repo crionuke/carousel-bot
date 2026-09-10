@@ -18,8 +18,8 @@ Two Maven modules, each an image:
 Postgres and the edge proxy are not this repo's: on the server they come from the `dev-server` repo (see
 [Deploy](#deploy)). The internal API has no route there, so only the Worker and the deploy user reach it.
 
-The service stores Authors and Messages and answers `/start`; Tasks are not created yet, so the Task endpoints
-answer with nothing.
+An Admin's Text is answered with a reply carrying one button; pressing it creates the Task and the Admin hears back
+its id and how many Tasks are ahead of it. Slides are not stored and no album is sent yet.
 
 ## API
 
@@ -27,9 +27,21 @@ answer with nothing.
 |----------------------------|--------|-------------------------------------------------------------------------------|
 | `GET /tasks`               | Admin  | All Tasks, oldest first; on the server via `docker exec carouselbot_service`  |
 | `GET /tasks/next`          | Worker | The Task in work, else the oldest waiting Task taken into work; 204 when none |
+| `GET /tasks/{id}/text`     | Worker | The Text of the Task as `text/plain`; 404 when there is no such Task          |
 | `POST /tasks/{id}/result`  | Worker | The Slides of the Task as multipart `slides` parts, PNG each; 202             |
 | `POST /tasks/{id}/failure` | Worker | The Failure of the Task as JSON `{"reason": …}`; 202                          |
 | `GET /`                    | anyone | The page at `carousel.example.com`: a line naming the bot, nothing more            |
+
+A Task is `{id, status, reason, createdAt, text}`; `status` is `WAITING`, `IN_WORK`, `DONE` or `FAILED`. `result`
+and `failure` answer 404 for a Task that does not exist and 409 for one not in work.
+
+The root scripts call the API by hand against `SERVICE_URL`: `task_list.sh`, `task_next.sh`,
+`task_result.sh <id> <slide.png>…` and `task_failure.sh <id> <reason>`:
+
+```bash
+set -a && source .env && set +a
+./task_list.sh
+```
 
 On the server the internal API is reached through the service container alone:
 

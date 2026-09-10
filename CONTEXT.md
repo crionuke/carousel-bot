@@ -7,13 +7,14 @@ A Telegram bot that turns a Text into a Carousel: a set of PNG Slides drawn by C
 ### Material
 
 **Text**:
-A Message an Admin sends the bot for a Carousel, kept whole: any text at all, in any language. One Text yields
-one Carousel; a second Message is a second Text.
+A Message with text an Admin sends the bot, kept whole: any text at all, in any language. The bot answers a Text
+with a reply carrying one button; pressing it makes the Task. One Text makes at most one Task; a second Message is
+a second Text, and a Text whose button is never pressed makes nothing.
 _Avoid_: Post, content, source, input
 
 **Message**:
 Anything an Author sends the bot in a private chat, stored as Telegram delivered it, for later analysis: a Text,
-a `/start`, a photo, a sticker. A Task refers to the Message its Text came in.
+a `/start`, a photo, a sticker, a button press. A Task refers to the Message its Text came in.
 _Avoid_: Update, event, input, log
 
 **Carousel**:
@@ -28,9 +29,10 @@ _Avoid_: Image, picture, page, frame
 ### Work
 
 **Task**:
-One request to draw a Carousel from one Text. It waits, is in work, is done or is failed; the Worker takes the
-oldest waiting one. The Worker is one, so a Task in work is the Worker's own: after a restart the Worker gets that
-Task back, not the next waiting one.
+One request to draw a Carousel from one Text, made when the Admin presses the button under the bot's reply to
+that Text; the Admin hears back its id and how many Tasks are ahead of it. It waits, is in work, is done or is
+failed; the Worker takes the oldest waiting one. The Worker is one, so a Task in work is the Worker's own: after a
+restart the Worker gets that Task back, not the next waiting one.
 _Avoid_: Job, request, order, generation, lock, lease
 
 **Worker**:
@@ -53,6 +55,7 @@ are ignored without an answer and without a Message.
 _Avoid_: User, learner, customer, client, member
 
 **Admin**:
-An Author whose id the bot was told, the only one a Carousel is drawn for: sends a Text, receives the Carousel or
-hears of the Failure. Admins are listed in the configuration, never promoted from the bot.
+An Author whose id the bot was told, the only one a Carousel is drawn for: sends a Text, presses the button,
+receives the Carousel or hears of the Failure. A Message of theirs without text is answered with a request for
+one. Admins are listed in the configuration, never promoted from the bot.
 _Avoid_: Owner, operator, allowlisted user, superuser

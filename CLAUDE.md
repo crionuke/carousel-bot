@@ -10,6 +10,7 @@ takes the path from here.
 | Worker workspace   | `carouselbot-worker/src/main/docker/workspace/`                         |
 | Worker skill       | `carouselbot-worker/src/main/docker/workspace/.claude/skills/<name>/`   |
 | Worker poll script | `carouselbot-worker/src/main/docker/poll.sh`                            |
+| Task API script    | `task_<what>.sh` at the root                                            |
 | Slide, in a Task   | `/home/worker/tasks/<task id>/out/<order>-<what>.png` inside the Worker |
 | SQL migration      | `carouselbot-service/src/main/resources/db/migration/V<n>__<what>.sql`  |
 

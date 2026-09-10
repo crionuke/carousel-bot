@@ -9,31 +9,46 @@ import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
+import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.jboss.resteasy.reactive.server.ServerExceptionMapper;
 
 import java.util.List;
+import java.util.NoSuchElementException;
 
 @Path("/tasks")
 @Produces(MediaType.APPLICATION_JSON)
+@AllArgsConstructor
 @Slf4j
 public class TaskResource {
 
+    private final TaskService tasks;
+
     @GET
     public List<TaskView> all() {
-        return List.of();
+        return tasks.listAll();
     }
 
     @GET
     @Path("/next")
     public Response next() {
-        return Response.noContent().build();
+        return tasks.takeNext()
+                .map(task -> Response.ok(task).build())
+                .orElseGet(() -> Response.noContent().build());
+    }
+
+    @GET
+    @Path("/{id}/text")
+    @Produces(MediaType.TEXT_PLAIN)
+    public String text(@PathParam("id") final long id) {
+        return tasks.getText(id);
     }
 
     @POST
     @Path("/{id}/result")
     @Consumes(MediaType.MULTIPART_FORM_DATA)
     public Response result(@PathParam("id") final long id, final ResultForm form) {
-        log.info("Task {} result received: {} slides", id, form.slides == null ? 0 : form.slides.size());
+        tasks.complete(id, form.slides == null ? 0 : form.slides.size());
         return Response.accepted().build();
     }
 
@@ -41,7 +56,19 @@ public class TaskResource {
     @Path("/{id}/failure")
     @Consumes(MediaType.APPLICATION_JSON)
     public Response failure(@PathParam("id") final long id, @Valid final FailureRequest request) {
-        log.warn("Task {} failed: {}", id, request.reason());
+        tasks.fail(id, request.reason());
         return Response.accepted().build();
+    }
+
+    @ServerExceptionMapper
+    Response notFound(final NoSuchElementException e) {
+        log.warn("Request rejected: {}", e.getMessage());
+        return Response.status(Response.Status.NOT_FOUND).build();
+    }
+
+    @ServerExceptionMapper
+    Response conflict(final IllegalStateException e) {
+        log.warn("Request rejected: {}", e.getMessage());
+        return Response.status(Response.Status.CONFLICT).build();
     }
 }

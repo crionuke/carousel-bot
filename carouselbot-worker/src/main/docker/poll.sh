@@ -20,7 +20,7 @@ task_id() {
 }
 
 task_text() {
-    sed -n 's/.*"text"[[:space:]]*:[[:space:]]*"\(.*\)".*/\1/p' <<<"${1}"
+    curl --silent --show-error --fail-with-body "${SERVICE_URL}/tasks/${1}/text"
 }
 
 draw() {
@@ -53,7 +53,7 @@ while true; do
         TASK_ID=$(task_id "${TASK}")
         TASK_DIR="${TASKS}/${TASK_ID}"
         mkdir -p "${TASK_DIR}/out"
-        task_text "${TASK}" >"${TASK_DIR}/text.md"
+        task_text "${TASK_ID}" >"${TASK_DIR}/text.md"
         echo "Task ${TASK_ID} taken"
         draw "${TASK_DIR}" || true
         report "${TASK_ID}" "${TASK_DIR}"

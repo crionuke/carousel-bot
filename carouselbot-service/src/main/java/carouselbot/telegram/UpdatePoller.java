@@ -4,6 +4,7 @@ import carouselbot.admin.Admins;
 import carouselbot.author.AuthorService;
 import carouselbot.log.Trace;
 import carouselbot.message.MessageService;
+import carouselbot.text.TextService;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.quarkus.runtime.ShutdownEvent;
@@ -27,6 +28,7 @@ public class UpdatePoller {
     private final Admins admins;
     private final AuthorService authors;
     private final MessageService messages;
+    private final TextService texts;
     private final TelegramConfig config;
 
     private volatile boolean running;
@@ -71,10 +73,12 @@ public class UpdatePoller {
         final var updateId = payload.path("update_id").asLong();
         try (var ignored = Trace.start()) {
             final var update = objectMapper.treeToValue(payload, Update.class);
-            if (update.message() == null) {
-                log.info("Update {} ignored: no message", updateId);
-            } else {
+            if (update.callbackQuery() != null) {
+                handlePress(update.callbackQuery(), payload.toString());
+            } else if (update.message() != null) {
                 handleMessage(update.message(), payload.toString());
+            } else {
+                log.info("Update {} ignored: no message", updateId);
             }
         } catch (final Exception e) {
             log.error("Handling update {} failed: {}", updateId, e.getMessage(), e);
@@ -93,15 +97,33 @@ public class UpdatePoller {
             return;
         }
         final var author = authors.record(message.from(), message.chat().id());
-        messages.record(author, message, payload);
+        final var recorded = messages.record(author, message, payload);
         final var text = message.text() == null ? "" : message.text();
         if (isStart(text)) {
             authors.greet(author);
-        } else if (admins.includes(author.getTelegramId())) {
-            log.info("Text received: {} characters", text.length());
-        } else {
+        } else if (!admins.includes(author.getTelegramId())) {
             authors.decline(author);
+        } else if (text.isEmpty()) {
+            texts.askForText(author);
+        } else {
+            texts.confirm(author, recorded);
         }
+    }
+
+    private void handlePress(final CallbackQuery query, final String payload) {
+        if (query.from() == null) {
+            log.info("Press ignored: no sender");
+            return;
+        }
+        Trace.telegramId(query.from().id());
+        if (query.message() == null || !query.message().chat().isPrivate()) {
+            log.info("Press ignored: no message or not a private chat");
+            return;
+        }
+        final var chatId = query.message().chat().id();
+        final var author = authors.record(query.from(), chatId);
+        messages.recordPress(author, chatId, payload);
+        texts.launch(author, query);
     }
 
     private boolean isStart(final String text) {
