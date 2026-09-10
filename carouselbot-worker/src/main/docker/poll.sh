@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Asks the service for a Task every POLL_INTERVAL seconds and hands each one to Claude Code.
 set -euo pipefail
 
 : "${SERVICE_URL:?}"
@@ -9,59 +8,56 @@ if [[ -z "${ANTHROPIC_API_KEY:-}" && -z "${CLAUDE_CODE_OAUTH_TOKEN:-}" ]]; then
     exit 1
 fi
 
-workspace=/home/worker/workspace
-tasks=/home/worker/tasks
+WORKSPACE=/home/worker/workspace
+TASKS=/home/worker/tasks
 
-# Prints the Task as the service gave it, or nothing when no Task waits.
 next_task() {
     curl --silent --show-error --fail-with-body "${SERVICE_URL}/tasks/next"
 }
 
-# The Task body is JSON of {id, text}; the fields are taken without jq, one per line.
 task_id() {
-    sed -n 's/.*"id"[[:space:]]*:[[:space:]]*\([0-9][0-9]*\).*/\1/p' <<<"$1"
+    sed -n 's/.*"id"[[:space:]]*:[[:space:]]*\([0-9][0-9]*\).*/\1/p' <<<"${1}"
 }
 
 task_text() {
-    # TODO: unescape the JSON string; the text goes to text.md as the Author wrote it.
-    sed -n 's/.*"text"[[:space:]]*:[[:space:]]*"\(.*\)".*/\1/p' <<<"$1"
+    sed -n 's/.*"text"[[:space:]]*:[[:space:]]*"\(.*\)".*/\1/p' <<<"${1}"
 }
 
 draw() {
-    local dir="$1"
-    # TODO: the prompt names the Task directory; the skill reads text.md and leaves the Slides in out/.
-    (cd "$workspace" && claude -p "/generate-carousel ${dir}" --dangerously-skip-permissions 2>"${dir}/stderr.log")
+    local TASK_DIR="${1}"
+    (cd "${WORKSPACE}" && claude -p "/generate-carousel ${TASK_DIR}" --dangerously-skip-permissions 2>"${TASK_DIR}/stderr.log")
 }
 
 report() {
-    local id="$1" dir="$2"
-    local slides=("$dir"/out/*.png)
-    if [[ -e "${slides[0]}" ]]; then
-        local parts=()
-        for slide in "${slides[@]}"; do
-            parts+=(-F "slides=@${slide};type=image/png")
+    local TASK_ID="${1}" TASK_DIR="${2}"
+    local SLIDES=("${TASK_DIR}"/out/*.png)
+    if [[ -e "${SLIDES[0]}" ]]; then
+        local PARTS=()
+        local SLIDE
+        for SLIDE in "${SLIDES[@]}"; do
+            PARTS+=(-F "slides=@${SLIDE};type=image/png")
         done
-        curl --silent --show-error --fail-with-body "${parts[@]}" "${SERVICE_URL}/tasks/${id}/result"
-        echo "Task ${id} done: ${#slides[@]} slides"
+        curl --silent --show-error --fail-with-body "${PARTS[@]}" "${SERVICE_URL}/tasks/${TASK_ID}/result"
+        echo "Task ${TASK_ID} done: ${#SLIDES[@]} slides"
     else
-        local reason
-        reason=$(tail -n 20 "${dir}/stderr.log" | sed 's/["\\]/\\&/g' | tr '\n' ' ')
+        local REASON
+        REASON=$(tail -n 20 "${TASK_DIR}/stderr.log" | sed 's/["\\]/\\&/g' | tr '\n' ' ')
         curl --silent --show-error --fail-with-body -H 'content-type: application/json' \
-            --data "{\"reason\":\"${reason:-no slides drawn}\"}" "${SERVICE_URL}/tasks/${id}/failure"
-        echo "Task ${id} failed: ${reason:-no slides drawn}" >&2
+            --data "{\"reason\":\"${REASON:-no slides drawn}\"}" "${SERVICE_URL}/tasks/${TASK_ID}/failure"
+        echo "Task ${TASK_ID} failed: ${REASON:-no slides drawn}" >&2
     fi
 }
 
 while true; do
-    if task=$(next_task) && [[ -n "$task" ]]; then
-        id=$(task_id "$task")
-        dir="${tasks}/${id}"
-        mkdir -p "${dir}/out"
-        task_text "$task" >"${dir}/text.md"
-        echo "Task ${id} taken"
-        draw "$dir" || true
-        report "$id" "$dir"
-        rm -rf "$dir"
+    if TASK=$(next_task) && [[ -n "${TASK}" ]]; then
+        TASK_ID=$(task_id "${TASK}")
+        TASK_DIR="${TASKS}/${TASK_ID}"
+        mkdir -p "${TASK_DIR}/out"
+        task_text "${TASK}" >"${TASK_DIR}/text.md"
+        echo "Task ${TASK_ID} taken"
+        draw "${TASK_DIR}" || true
+        report "${TASK_ID}" "${TASK_DIR}"
+        rm -rf "${TASK_DIR}"
     fi
-    sleep "$POLL_INTERVAL"
+    sleep "${POLL_INTERVAL}"
 done

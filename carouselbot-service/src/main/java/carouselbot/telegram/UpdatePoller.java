@@ -81,7 +81,6 @@ public class UpdatePoller {
             log.info("Message ignored: not from an Author");
             return;
         }
-        // TODO: a Text from an Author becomes a Task; the Carousel comes back as one album.
         log.info("Text received: {} characters", message.text() == null ? 0 : message.text().length());
     }
 

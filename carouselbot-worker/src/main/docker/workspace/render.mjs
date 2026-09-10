@@ -1,4 +1,3 @@
-// Snaps every .slide of carousel.html as a 1080×1350 PNG into the directory given as the first argument.
 import {createServer} from "node:http";
 import {createReadStream} from "node:fs";
 import {mkdir, readFile, stat} from "node:fs/promises";
@@ -16,7 +15,6 @@ const types = {
     ".woff2": "font/woff2",
 };
 
-// The page is served over HTTP rather than file://, under which Chromium refuses to load fonts.
 const serve = () => new Promise(ready => {
     const server = createServer(async (request, response) => {
         const asked = normalize(decodeURIComponent(new URL(request.url, "http://x").pathname));

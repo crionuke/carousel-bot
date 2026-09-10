@@ -20,14 +20,12 @@ public class TaskResource {
 
     @GET
     public List<TaskView> all() {
-        // TODO: every Task, oldest first.
         return List.of();
     }
 
     @GET
     @Path("/next")
     public Response next() {
-        // TODO: the Task in work if there is one, else the oldest waiting Task taken into work; 204 when neither.
         return Response.noContent().build();
     }
 
@@ -35,7 +33,6 @@ public class TaskResource {
     @Path("/{id}/result")
     @Consumes(MediaType.MULTIPART_FORM_DATA)
     public Response result(@PathParam("id") final long id, final ResultForm form) {
-        // TODO: the Slides become the Carousel of the Task, the Task is done and the Author gets the album.
         log.info("Task {} result received: {} slides", id, form.slides == null ? 0 : form.slides.size());
         return Response.accepted().build();
     }
@@ -44,7 +41,6 @@ public class TaskResource {
     @Path("/{id}/failure")
     @Consumes(MediaType.APPLICATION_JSON)
     public Response failure(@PathParam("id") final long id, @Valid final FailureRequest request) {
-        // TODO: the Task is failed with the reason and the Author is told.
         log.warn("Task {} failed: {}", id, request.reason());
         return Response.accepted().build();
     }

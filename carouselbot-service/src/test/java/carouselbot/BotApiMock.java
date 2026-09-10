@@ -10,7 +10,6 @@ import static com.github.tomakehurst.wiremock.client.WireMock.okJson;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.options;
 
-/** Stands in for the Telegram Bot API so the poller has somewhere harmless to ask for updates. */
 public class BotApiMock implements QuarkusTestResourceLifecycleManager {
 
     public static WireMockServer server;
