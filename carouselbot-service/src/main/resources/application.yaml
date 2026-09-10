@@ -41,6 +41,15 @@ quarkus:
     limits:
       max-body-size: 20M
 
+# Dev and test leave the datasource to Dev Services; on the server it comes from the environment.
+"%prod":
+  quarkus:
+    datasource:
+      username: ${DATASOURCE_USERNAME}
+      password: ${DATASOURCE_PASSWORD}
+      jdbc:
+        url: ${DATASOURCE_JDBC_URL}
+
 admin:
   telegram-ids: ${ADMIN_TELEGRAM_IDS:}
 
