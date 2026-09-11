@@ -51,7 +51,7 @@ class StatusTest {
 
     @Test
     void statusListsTheQueueTheTaskInWorkAndTheThreeLastFinished() {
-        final var author = greet(BUSY);
+        final var author = recordAuthor(BUSY);
         final var inWork = task(author, LONG_TEXT, Task.Status.IN_WORK, minutesAgo(5), null);
         final var waiting = task(author, "Текст\nс переносом", Task.Status.WAITING, null, null);
         final var hours = task(author, "Давняя", Task.Status.DONE, minutesAgo(70), minutesAgo(65));
@@ -74,7 +74,7 @@ class StatusTest {
 
     @Test
     void statusNamesATaskByTheTitleTheWorkerGaveIt() {
-        final var author = greet(TITLED);
+        final var author = recordAuthor(TITLED);
         final var done = titled(task(author, LONG_TEXT, Task.Status.DONE, minutesAgo(5), minutesAgo(4)), "Привычки");
 
         sendText(TITLED, "/status");
@@ -85,7 +85,7 @@ class StatusTest {
 
     @Test
     void statusOfAnAuthorWithoutTasksSaysSo() {
-        greet(QUIET);
+        recordAuthor(QUIET);
 
         sendText(QUIET, "/status");
 
@@ -94,7 +94,7 @@ class StatusTest {
 
     @Test
     void refreshPressReRendersTheSameMessage() {
-        final var author = greet(REFRESHING);
+        final var author = recordAuthor(REFRESHING);
         sendText(REFRESHING, "/status");
         awaitSnapshot(REFRESHING, StatusService.EMPTY);
         final var waiting = task(author, "Появилась", Task.Status.WAITING, null, null);
@@ -148,8 +148,7 @@ class StatusTest {
                 .withRequestBody(matchingJsonPath("$.text", equalTo(text)));
     }
 
-    // The first contact records the Author, whose id the Tasks below are hung on.
-    private Author greet(final long telegramId) {
+    private Author recordAuthor(final long telegramId) {
         sendText(telegramId, "/start");
         return await().until(
                 () -> QuarkusTransaction.requiringNew().call(() -> authors.findByTelegramId(telegramId).orElse(null)),

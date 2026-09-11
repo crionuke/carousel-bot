@@ -45,13 +45,12 @@ class ContactTest {
 
     @Test
     void anUnsetOrBlankContactIsSaidPlainly() {
-        assertEquals(ContactService.NO_CONTACT, reply(null));
-        assertEquals(ContactService.NO_CONTACT, reply(" "));
+        assertEquals(ContactService.NO_CONTACT, replyConfiguredWith(null));
+        assertEquals(ContactService.NO_CONTACT, replyConfiguredWith(" "));
     }
 
-    // The configured contact comes from BotApiMock, so an unset one is built by hand; reply() sends nothing.
-    private String reply(final String configured) {
-        return new ContactService(() -> Optional.ofNullable(configured), null).reply();
+    private String replyConfiguredWith(final String text) {
+        return new ContactService(() -> Optional.ofNullable(text), null).reply();
     }
 
     private void sendText(final long telegramId, final String text) {

@@ -57,9 +57,8 @@ class BalanceTest {
 
     private final List<Long> created = new ArrayList<>();
 
-    // The Tasks of this test are never handed out; left waiting they would be taken by another test's Worker.
     @AfterEach
-    void removeCreatedTasks() {
+    void removeCreatedTasksSoNoWorkerTakesThem() {
         QuarkusTransaction.requiringNew().run(() -> created.forEach(tasks::deleteById));
         created.clear();
     }

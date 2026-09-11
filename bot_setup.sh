@@ -36,17 +36,25 @@ setup() {
         --data "{${FIELDS}${LANGUAGE:+,\"language_code\":\"${LANGUAGE}\"}}" "${API}/${METHOD}"
 }
 
+set_name() {
+    local LANGUAGE="${1}" NAME="${2}"
+    setup setMyName "${LANGUAGE}" "\"name\":\"${NAME}\"" \
+        || echo "setMyName ${LANGUAGE:-default} refused, Telegram limits how often the name changes" >&2
+}
+
+set_profile_photo() {
+    printf 'setMyProfilePhoto '
+    curl --silent --show-error --fail-with-body --write-out ' %{http_code}\n' \
+        -F 'photo={"type":"static","photo":"attach://icon"}' -F "icon=@${ICON};type=image/png" \
+        "${API}/setMyProfilePhoto"
+}
+
 setup setMyCommands '' "\"commands\":${COMMANDS_EN}"
 setup setMyCommands ru "\"commands\":${COMMANDS_RU}"
 setup setMyDescription '' "\"description\":\"${DESCRIPTION_EN}\""
 setup setMyDescription ru "\"description\":\"${DESCRIPTION_RU}\""
 setup setMyShortDescription '' "\"short_description\":\"${SHORT_DESCRIPTION_EN}\""
 setup setMyShortDescription ru "\"short_description\":\"${SHORT_DESCRIPTION_RU}\""
-# One photo for every language, and multipart rather than JSON, so `setup` does not fit.
-printf 'setMyProfilePhoto '
-curl --silent --show-error --fail-with-body --write-out ' %{http_code}\n' \
-    -F 'photo={"type":"static","photo":"attach://icon"}' -F "icon=@${ICON};type=image/png" \
-    "${API}/setMyProfilePhoto"
-# Telegram limits how often a bot's name changes, so a refusal here does not fail the setup.
-setup setMyName '' "\"name\":\"${NAME_EN}\"" || echo "setMyName default refused, the name stays" >&2
-setup setMyName ru "\"name\":\"${NAME_RU}\"" || echo "setMyName ru refused, the name stays" >&2
+set_profile_photo
+set_name '' "${NAME_EN}"
+set_name ru "${NAME_RU}"

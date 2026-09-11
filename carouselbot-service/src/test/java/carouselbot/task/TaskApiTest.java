@@ -42,6 +42,8 @@ class TaskApiTest {
     static final long TELEGRAM_ID = 900;
     static final String BOUNDARY = "----carouselbot";
     static final int TAR_BLOCK = 512;
+    static final int TAR_SIZE_AT = 124;
+    static final int TAR_SIZE_LENGTH = 12;
 
     @Inject
     AuthorRepository authors;
@@ -337,13 +339,13 @@ class TaskApiTest {
         body.writeBytes(part.getBytes(StandardCharsets.UTF_8));
     }
 
-    /** The files of a ustar archive by name: a 512-byte header, the size octal at 124, then the content padded. */
     static Map<String, byte[]> unpack(final byte[] archive) {
         final var files = new LinkedHashMap<String, byte[]>();
         var at = 0;
         while (at + TAR_BLOCK <= archive.length && archive[at] != 0) {
             final var header = new String(archive, at, TAR_BLOCK, StandardCharsets.UTF_8);
-            final var size = Integer.parseInt(header.substring(124, 136).replace("\0", "").trim(), 8);
+            final var size = Integer.parseInt(
+                    header.substring(TAR_SIZE_AT, TAR_SIZE_AT + TAR_SIZE_LENGTH).replace("\0", "").trim(), 8);
             at += TAR_BLOCK;
             files.put(header.substring(0, header.indexOf('\0')), Arrays.copyOfRange(archive, at, at + size));
             at += (size + TAR_BLOCK - 1) / TAR_BLOCK * TAR_BLOCK;

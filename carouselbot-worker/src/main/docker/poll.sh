@@ -30,7 +30,6 @@ template_key() {
     sed -n 's/.*"templateKey"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' <<<"${1}"
 }
 
-# The Template of a Task comes with it and stays in its drawing directory: nothing of it lives in the workspace.
 unpack_template() {
     local TASK_ID="${1}" DRAWING_DIR="${2}" ARCHIVE="${2}/template.tar" TAKEN=0
     curl --silent --show-error --fail-with-body --output "${ARCHIVE}" \

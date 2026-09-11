@@ -26,8 +26,7 @@ final class TemplateReader {
     private TemplateReader() {
     }
 
-    /** Every Template the classpath carries under {@code root}, however many places the root comes from. */
-    static Map<String, Template> read(final String root) {
+    static Map<String, Template> readClasspath(final String root) {
         final var templates = new LinkedHashMap<String, Template>();
         try {
             ClassPathUtils.consumeAsPaths(root, path -> read(path, templates));
@@ -37,8 +36,7 @@ final class TemplateReader {
         return templates;
     }
 
-    /** Every Template under one root on disk. */
-    static Map<String, Template> read(final Path root) {
+    static Map<String, Template> readDirectory(final Path root) {
         final var templates = new LinkedHashMap<String, Template>();
         read(root, templates);
         return templates;

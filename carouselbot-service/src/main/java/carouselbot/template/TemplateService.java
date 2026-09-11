@@ -19,7 +19,7 @@ public class TemplateService {
     private volatile Map<String, Template> templates = Map.of();
 
     void onStart(@Observes final StartupEvent event) {
-        templates = TemplateReader.read(config.root());
+        templates = TemplateReader.readClasspath(config.root());
         log.info("Templates read from {}: {}", config.root(), templates.keySet());
     }
 

@@ -8,7 +8,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 
-/** The ustar archive of a directory, uncompressed, every file a regular entry named by its path under the root. */
 final class Tar {
 
     private static final int BLOCK = 512;

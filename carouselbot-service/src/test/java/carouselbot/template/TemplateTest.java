@@ -24,7 +24,7 @@ class TemplateTest {
 
     @Test
     void readsTheTemplatesTheServiceShips() {
-        final var templates = TemplateReader.read("templates");
+        final var templates = TemplateReader.readClasspath("templates");
 
         assertEquals(Set.of("basic", "poster"), templates.keySet());
         assertEquals("Базовый", templates.get("basic").title());
@@ -38,7 +38,7 @@ class TemplateTest {
         write("common/basic", INDEX, RULES);
         write("authors/900/mine", INDEX, RULES);
 
-        final var templates = TemplateReader.read(root);
+        final var templates = TemplateReader.readDirectory(root);
 
         assertEquals(Set.of("basic", "mine"), templates.keySet());
         assertEquals("Базовый", templates.get("basic").title());
@@ -104,7 +104,6 @@ class TemplateTest {
                 .formatted(key), failure());
     }
 
-    /** A {@code null} content leaves the file out altogether; an empty one writes it empty. */
     private void write(final String directory, final String index, final String rules) {
         try {
             final var path = Files.createDirectories(root.resolve(directory));
@@ -120,6 +119,6 @@ class TemplateTest {
     }
 
     private String failure() {
-        return assertThrows(IllegalStateException.class, () -> TemplateReader.read(root)).getMessage();
+        return assertThrows(IllegalStateException.class, () -> TemplateReader.readDirectory(root)).getMessage();
     }
 }

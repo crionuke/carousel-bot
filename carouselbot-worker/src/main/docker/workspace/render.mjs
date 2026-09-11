@@ -39,10 +39,10 @@ const origin = `http://127.0.0.1:${server.address().port}`;
 
 const browser = await chromium.launch();
 const page = await browser.newPage({colorScheme: "light", deviceScaleFactor: 1});
-// A Template draws with its own files alone: everything else the page asks for never leaves the container.
-await page.route("**", route => route.request().url().startsWith(`${origin}/`)
+const blockEverythingButTheTemplate = route => route.request().url().startsWith(`${origin}/`)
     ? route.continue()
-    : route.abort());
+    : route.abort();
+await page.route("**", blockEverythingButTheTemplate);
 await page.goto(`${origin}/index.html`, {waitUntil: "networkidle"});
 await page.evaluate(() => document.fonts.ready);
 
