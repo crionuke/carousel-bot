@@ -39,6 +39,8 @@ public class BotApiMock implements QuarkusTestResourceLifecycleManager {
                 .willReturn(okJson("").withTransformers(SentMessage.NAME)));
         server.stubFor(post(urlPathEqualTo("/sendMediaGroup"))
                 .willReturn(okJson("{\"ok\":true,\"result\":[]}")));
+        server.stubFor(post(urlPathEqualTo("/editMessageText"))
+                .willReturn(okJson("").withTransformers(SentMessage.NAME)));
         server.stubFor(post(urlPathEqualTo("/answerCallbackQuery")).willReturn(okJson("{\"ok\":true,\"result\":true}")));
         server.stubFor(post(urlPathEqualTo("/deleteMessage")).willReturn(okJson("{\"ok\":true,\"result\":true}")));
         return Map.of("quarkus.rest-client.telegram.url", server.baseUrl(),

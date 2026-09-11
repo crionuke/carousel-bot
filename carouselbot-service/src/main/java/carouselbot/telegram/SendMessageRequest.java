@@ -12,6 +12,11 @@ public record SendMessageRequest(@JsonProperty("chat_id") long chatId, String te
         this(chatId, text, null, null);
     }
 
+    public static SendMessageRequest withButton(final long chatId, final String text,
+                                                final InlineKeyboardButton button) {
+        return new SendMessageRequest(chatId, text, null, InlineKeyboardMarkup.of(button));
+    }
+
     public static SendMessageRequest reply(final long chatId, final long messageId, final String text) {
         return new SendMessageRequest(chatId, text, new ReplyParameters(messageId), null);
     }

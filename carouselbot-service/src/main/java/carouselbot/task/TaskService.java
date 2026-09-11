@@ -11,11 +11,14 @@ import lombok.extern.slf4j.Slf4j;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 @ApplicationScoped
 @AllArgsConstructor
 @Slf4j
 public class TaskService {
+
+    private static final int FINISHED_LISTED = 3;
 
     private final TaskRepository repository;
     private final SlideService slides;
@@ -48,6 +51,14 @@ public class TaskService {
     public List<TaskView> listAll() {
         return repository.findAllOrderById().stream()
                 .map(task -> TaskView.of(task, slides.listNamesOfTask(task.getId())))
+                .toList();
+    }
+
+    @Transactional
+    public List<StatusView> listForAuthor(final long authorId) {
+        return Stream.concat(repository.findActiveByAuthorIdOrderById(authorId).stream(),
+                        repository.findLastFinishedByAuthorId(authorId, FINISHED_LISTED).stream())
+                .map(StatusView::of)
                 .toList();
     }
 

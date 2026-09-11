@@ -1,6 +1,7 @@
 package carouselbot.task;
 
 import io.quarkus.hibernate.orm.panache.PanacheRepository;
+import io.quarkus.panache.common.Page;
 import jakarta.enterprise.context.ApplicationScoped;
 
 import java.util.List;
@@ -15,6 +16,16 @@ public class TaskRepository implements PanacheRepository<Task> {
 
     public Optional<Task> findByMessageId(final long messageId) {
         return find("message.id", messageId).firstResultOptional();
+    }
+
+    public List<Task> findActiveByAuthorIdOrderById(final long authorId) {
+        return list("message.authorId = ?1 and status in ?2 order by id", authorId,
+                List.of(Task.Status.WAITING, Task.Status.IN_WORK));
+    }
+
+    public List<Task> findLastFinishedByAuthorId(final long authorId, final int limit) {
+        return find("message.authorId = ?1 and status in ?2 order by finishedAt desc", authorId,
+                List.of(Task.Status.DONE, Task.Status.FAILED)).page(Page.ofSize(limit)).list();
     }
 
     public Optional<Task> findFirstByStatusOrderById(final Task.Status status) {

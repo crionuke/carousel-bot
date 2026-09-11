@@ -5,6 +5,7 @@ import carouselbot.balance.BalanceService;
 import carouselbot.contact.ContactService;
 import carouselbot.log.Trace;
 import carouselbot.message.MessageService;
+import carouselbot.status.StatusService;
 import carouselbot.text.TextService;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -24,6 +25,7 @@ public class UpdatePoller {
     static final String START = "/start";
     static final String BALANCE = "/balance";
     static final String CONTACT = "/contact";
+    static final String STATUS = "/status";
 
     @RestClient
     private final TelegramApi telegramApi;
@@ -32,6 +34,7 @@ public class UpdatePoller {
     private final BalanceService balances;
     private final ContactService contacts;
     private final MessageService messages;
+    private final StatusService statuses;
     private final TextService texts;
     private final TelegramConfig config;
 
@@ -109,6 +112,8 @@ public class UpdatePoller {
             balances.report(author);
         } else if (isCommand(text, CONTACT)) {
             contacts.report(author);
+        } else if (isCommand(text, STATUS)) {
+            statuses.report(author);
         } else if (text.isEmpty()) {
             texts.askForText(author);
         } else {
@@ -129,7 +134,11 @@ public class UpdatePoller {
         final var chatId = query.message().chat().id();
         final var author = authors.record(query.from(), chatId);
         messages.recordPress(author, chatId, payload);
-        texts.launch(author, query);
+        if (StatusService.REFRESH_DATA.equals(query.data())) {
+            statuses.refresh(author, query);
+        } else {
+            texts.launch(author, query);
+        }
     }
 
     private boolean isCommand(final String text, final String command) {

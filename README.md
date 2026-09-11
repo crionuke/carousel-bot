@@ -35,6 +35,7 @@ An Admin spends nothing and hears their Balance is unlimited.
 | `/start`   | What the bot does, the same to every Author |
 | `/balance` | Carousels left, or unlimited for an Admin   |
 | `/contact` | `contact.text`, or that none is configured  |
+| `/status`  | The Author's Tasks, with a refresh button   |
 
 Every command takes the `@botname` suffix; the command list itself is filled by hand in
 [@BotFather](https://t.me/BotFather). Nothing in the bot refills a Balance — an Admin does it in the database:

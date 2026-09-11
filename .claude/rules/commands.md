@@ -4,6 +4,7 @@ paths:
   - "carouselbot-service/src/main/java/carouselbot/author/*.java"
   - "carouselbot-service/src/main/java/carouselbot/balance/*.java"
   - "carouselbot-service/src/main/java/carouselbot/contact/*.java"
+  - "carouselbot-service/src/main/java/carouselbot/status/*.java"
 ---
 
 # Commands
@@ -13,6 +14,9 @@ paths:
 - What follows the command is not read: nothing stores it, matches it or answers to it.
 - `/start` is answered with `AuthorService.INVITATION`, the same to every Author; `/balance` with the Author's
   Balance, or with `BalanceService.UNLIMITED` for an Admin; `/contact` with `contact.text`, or with
-  `ContactService.NO_CONTACT` when the key is unset or blank.
+  `ContactService.NO_CONTACT` when the key is unset or blank; `/status` with the Author's own Tasks — every
+  `WAITING` and `IN_WORK` one, then the three finished last — under one `StatusService.REFRESH` button.
+- The `/status` answer is a snapshot: the button re-renders that same message and nothing else ever edits it; a
+  Task with no title of its own is named by the head of its Text.
 - A command creates nothing an ordinary Message does not: the Author row comes from the contact itself, a repeated
   command re-creates and re-dates nothing.

@@ -27,6 +27,10 @@ public interface TelegramApi {
     OkResponse sendMediaGroup(ClientMultipartForm form);
 
     @POST
+    @Path("/editMessageText")
+    SendMessageResponse editMessageText(EditMessageTextRequest request);
+
+    @POST
     @Path("/answerCallbackQuery")
     OkResponse answerCallbackQuery(AnswerCallbackQueryRequest request);
 
