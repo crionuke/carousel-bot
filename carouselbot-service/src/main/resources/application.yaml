@@ -69,3 +69,4 @@ template:
 telegram:
   poll-timeout: 30
   bot-token: ${TELEGRAM_BOT_TOKEN}
+  service-message-ttl: 60s

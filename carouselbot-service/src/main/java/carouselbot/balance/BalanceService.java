@@ -4,12 +4,11 @@ import carouselbot.admin.Admins;
 import carouselbot.author.Author;
 import carouselbot.author.AuthorService;
 import carouselbot.contact.ContactService;
+import carouselbot.servicemessage.ServiceMessages;
 import carouselbot.telegram.SendMessageRequest;
-import carouselbot.telegram.TelegramApi;
 import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.eclipse.microprofile.rest.client.inject.RestClient;
 
 @ApplicationScoped
 @RequiredArgsConstructor
@@ -25,8 +24,7 @@ public class BalanceService {
     private final Admins admins;
     private final AuthorService authors;
     private final ContactService contacts;
-    @RestClient
-    private final TelegramApi telegramApi;
+    private final ServiceMessages serviceMessages;
 
     public static String carousels(final int count) {
         if (count % 100 >= 11 && count % 100 <= 14) {
@@ -83,6 +81,6 @@ public class BalanceService {
     }
 
     private void send(final Author author, final String text) {
-        telegramApi.sendMessage(new SendMessageRequest(author.getChatId(), text));
+        serviceMessages.send(new SendMessageRequest(author.getChatId(), text));
     }
 }

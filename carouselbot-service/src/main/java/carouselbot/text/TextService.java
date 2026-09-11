@@ -4,12 +4,12 @@ import carouselbot.author.Author;
 import carouselbot.balance.BalanceService;
 import carouselbot.message.Message;
 import carouselbot.message.MessageService;
+import carouselbot.servicemessage.ServiceMessages;
 import carouselbot.task.Task;
 import carouselbot.task.TaskService;
 import carouselbot.template.Template;
 import carouselbot.telegram.AnswerCallbackQueryRequest;
 import carouselbot.telegram.CallbackQuery;
-import carouselbot.telegram.DeleteMessageRequest;
 import carouselbot.telegram.InlineKeyboardButton;
 import carouselbot.telegram.SendMessageRequest;
 import carouselbot.telegram.TelegramApi;
@@ -33,6 +33,7 @@ public class TextService {
 
     private final BalanceService balances;
     private final MessageService messages;
+    private final ServiceMessages serviceMessages;
     private final TaskService tasks;
     @RestClient
     private final TelegramApi telegramApi;
@@ -43,14 +44,14 @@ public class TextService {
             return;
         }
         final var button = new InlineKeyboardButton(LAUNCH, String.valueOf(message.getId()));
-        telegramApi.sendMessage(SendMessageRequest.reply(author.getChatId(), message.getTelegramMessageId(),
+        serviceMessages.send(SendMessageRequest.reply(author.getChatId(), message.getTelegramMessageId(),
                 CONFIRMATION, button));
         log.info("Text received in message {}: {} characters, confirmation sent", message.getId(),
                 message.getText().length());
     }
 
     public void askForText(final Author author) {
-        telegramApi.sendMessage(new SendMessageRequest(author.getChatId(), TEXT_ONLY));
+        serviceMessages.send(new SendMessageRequest(author.getChatId(), TEXT_ONLY));
         log.info("Author {} asked for a text", author.getId());
     }
 
@@ -85,7 +86,7 @@ public class TextService {
 
     private void report(final Author author, final Message message, final Task task) {
         final var ahead = tasks.countAhead(task);
-        telegramApi.sendMessage(SendMessageRequest.reply(author.getChatId(), message.getTelegramMessageId(),
+        serviceMessages.send(SendMessageRequest.reply(author.getChatId(), message.getTelegramMessageId(),
                 CREATED.formatted(task.getId(), ahead) + balances.remaining(author)));
         log.info("Task {} reported to author {}: {} ahead", task.getId(), author.getId(), ahead);
     }
@@ -95,11 +96,6 @@ public class TextService {
     }
 
     private void deleteConfirmation(final CallbackQuery query) {
-        final var messageId = query.message().messageId();
-        try {
-            telegramApi.deleteMessage(new DeleteMessageRequest(query.message().chat().id(), messageId));
-        } catch (final Exception e) {
-            log.warn("Confirmation {} not deleted: {}", messageId, e.getMessage());
-        }
+        serviceMessages.delete(query.message().chat().id(), query.message().messageId());
     }
 }

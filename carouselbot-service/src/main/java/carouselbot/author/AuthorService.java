@@ -1,14 +1,13 @@
 package carouselbot.author;
 
 import carouselbot.balance.BalanceConfig;
+import carouselbot.servicemessage.ServiceMessages;
 import carouselbot.telegram.SendMessageRequest;
-import carouselbot.telegram.TelegramApi;
 import carouselbot.telegram.User;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.eclipse.microprofile.rest.client.inject.RestClient;
 
 @ApplicationScoped
 @RequiredArgsConstructor
@@ -21,8 +20,7 @@ public class AuthorService {
 
     private final AuthorRepository repository;
     private final BalanceConfig balance;
-    @RestClient
-    private final TelegramApi telegramApi;
+    private final ServiceMessages serviceMessages;
 
     @Transactional
     public Author record(final User from, final long chatId) {
@@ -32,7 +30,7 @@ public class AuthorService {
     }
 
     public void greet(final Author author) {
-        telegramApi.sendMessage(new SendMessageRequest(author.getChatId(), INVITATION));
+        serviceMessages.send(new SendMessageRequest(author.getChatId(), INVITATION));
         log.info("Invitation sent to author {}", author.getId());
     }
 

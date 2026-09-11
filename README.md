@@ -28,6 +28,10 @@ The Worker titles the Task too: a second, cheap Claude Code run over the Text, s
 in the album caption and in `/status`. A Task whose title is missing or blank is named by the head of its Text
 instead — nothing fails over a title.
 
+Every reply the bot writes about itself — the confirmation, the answer to a command, the notice that a Task was
+created — is a Service Message and is deleted `telegram.service-message-ttl` after it is sent, so the chat keeps
+the Author's Texts and their Carousels. The album and the notice of a Failure stay.
+
 ## Task files
 
 Every drawing gets a directory of its own, `/home/worker/tasks/<task id>/<UTC time it started>/`, and nothing
@@ -138,14 +142,15 @@ docker exec carouselbot_service curl --fail-with-body --silent http://localhost:
 
 carouselbot-service, [application.yaml](carouselbot-service/src/main/resources/application.yaml):
 
-| Property                | Default                  | Meaning                                      |
-|-------------------------|--------------------------|----------------------------------------------|
-| `admin.telegram-ids`    | `${ADMIN_TELEGRAM_IDS:}` | Telegram ids of the Admins, comma-separated  |
-| `balance.initial`       | `${BALANCE_INITIAL:5}`   | Carousels a new Author starts with           |
-| `contact.text`          | `${CONTACT_TEXT:}`       | How to reach the maintainer                  |
-| `template.root`         | `templates`              | Classpath directory the Templates are read from |
-| `telegram.bot-token`    | `${TELEGRAM_BOT_TOKEN}`  | Telegram Bot API token                       |
-| `telegram.poll-timeout` | `30`                     | `getUpdates` long-poll timeout, seconds      |
+| Property                       | Default                  | Meaning                                         |
+|--------------------------------|--------------------------|-------------------------------------------------|
+| `admin.telegram-ids`           | `${ADMIN_TELEGRAM_IDS:}` | Telegram ids of the Admins, comma-separated     |
+| `balance.initial`              | `${BALANCE_INITIAL:5}`   | Carousels a new Author starts with              |
+| `contact.text`                 | `${CONTACT_TEXT:}`       | How to reach the maintainer                     |
+| `template.root`                | `templates`              | Classpath directory the Templates are read from |
+| `telegram.bot-token`           | `${TELEGRAM_BOT_TOKEN}`  | Telegram Bot API token                          |
+| `telegram.poll-timeout`        | `30`                     | `getUpdates` long-poll timeout, seconds         |
+| `telegram.service-message-ttl` | `60s`                    | How long a Service Message stays in the chat    |
 
 The datasource is filled by `DATASOURCE_JDBC_URL`, `DATASOURCE_USERNAME` and `DATASOURCE_PASSWORD`; a local run
 leaves them unset and gets a Dev Services Postgres.

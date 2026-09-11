@@ -18,6 +18,14 @@ Anything an Author sends the bot in a private chat, stored as Telegram delivered
 a `/start`, a photo, a sticker, a button press. A Task refers to the Message its Text came in.
 _Avoid_: Update, event, input, log
 
+**Service Message**:
+A reply the bot writes about itself: the confirmation under a Text, `Задача №N создана`, the answer to `/start`,
+`/balance`, `/contact` and `/status`. It is deleted `telegram.service-message-ttl` after it is sent, so what stays
+in the chat is the Author's Texts and their Carousels; a delete Telegram refuses is nobody's failure. The delivered
+Carousel and the notice of a Failure are no Service Messages and are never deleted — an Author who loses the
+failure notice cannot tell why nothing came.
+_Avoid_: Notice, system message, bot reply, ephemeral
+
 **Carousel**:
 The set of Slides drawn from one Text with one Template, in order, handed to the Author as one album. It holds at
 most ten Slides — what Telegram fits in one album — and the first is its cover.

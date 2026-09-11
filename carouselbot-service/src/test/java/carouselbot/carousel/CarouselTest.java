@@ -5,6 +5,7 @@ import carouselbot.author.Author;
 import carouselbot.author.AuthorRepository;
 import carouselbot.message.Message;
 import carouselbot.message.MessageRepository;
+import carouselbot.servicemessage.ServiceMessageRepository;
 import carouselbot.task.Task;
 import carouselbot.task.TaskRepository;
 import carouselbot.template.Template;
@@ -51,11 +52,15 @@ class CarouselTest {
     @Inject
     TaskRepository tasks;
 
+    @Inject
+    ServiceMessageRepository serviceMessages;
+
     @Test
     void carouselIsSentAsAnAlbumInReplyToTheText() {
         final var id = createTask(CHAT_ID);
         given().get("/tasks/next").then().statusCode(200);
         final var notices = notices();
+        final var scheduled = scheduled();
 
         given().multiPart("title", TITLE)
                 .multiPart("slides", "01-title.png", PNG, "image/png")
@@ -73,6 +78,7 @@ class CarouselTest {
                 .withRequestBodyPart(aMultipart().withName("01-title.png").withBody(binaryEqualTo(PNG)).build())
                 .withRequestBodyPart(aMultipart().withName("02-text.png").withBody(binaryEqualTo(PNG)).build()));
         assertEquals(notices, notices());
+        assertEquals(scheduled, scheduled());
     }
 
     @Test
@@ -113,12 +119,14 @@ class CarouselTest {
     void failureIsReportedInReplyToTheTextWithoutTheReason() {
         final var id = createTask(CHAT_ID);
         given().get("/tasks/next").then().statusCode(200);
+        final var scheduled = scheduled();
 
         given().contentType("application/json").body("{\"reason\":\"no slides drawn\"}")
                 .post("/tasks/" + id + "/failure")
                 .then().statusCode(202);
 
         BotApiMock.server.verify(1, failureNotice(id));
+        assertEquals(scheduled, scheduled());
     }
 
     @Test
@@ -134,6 +142,10 @@ class CarouselTest {
         BotApiMock.server.verify(0, album(CHAT_ID).withRequestBodyPart(aMultipart().withName("media")
                 .withBody(matchingJsonPath("$[0].caption",
                         equalTo(CarouselService.DELIVERED.formatted(id, "a text", 1)))).build()));
+    }
+
+    private long scheduled() {
+        return QuarkusTransaction.requiringNew().call(() -> serviceMessages.count("chatId", CHAT_ID));
     }
 
     private int notices() {

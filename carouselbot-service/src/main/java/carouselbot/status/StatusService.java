@@ -1,6 +1,7 @@
 package carouselbot.status;
 
 import carouselbot.author.Author;
+import carouselbot.servicemessage.ServiceMessages;
 import carouselbot.task.StatusView;
 import carouselbot.task.Task;
 import carouselbot.task.TaskService;
@@ -39,11 +40,12 @@ public class StatusService {
     public static final String REFRESH_DATA = "status";
 
     private final TaskService tasks;
+    private final ServiceMessages serviceMessages;
     @RestClient
     private final TelegramApi telegramApi;
 
     public void report(final Author author) {
-        telegramApi.sendMessage(SendMessageRequest.withButton(author.getChatId(), snapshot(author), refreshButton()));
+        serviceMessages.send(SendMessageRequest.withButton(author.getChatId(), snapshot(author), refreshButton()));
         log.info("Status reported to author {}", author.getId());
     }
 
