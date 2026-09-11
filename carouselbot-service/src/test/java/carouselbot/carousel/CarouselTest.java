@@ -39,6 +39,7 @@ class CarouselTest {
     static final long CHAT_ID = 951;
     static final long UNREACHABLE_CHAT_ID = 952;
     static final long TEXT_MESSAGE_ID = 4242;
+    static final String TITLE = "a worker title";
 
     @Inject
     AuthorRepository authors;
@@ -55,7 +56,8 @@ class CarouselTest {
         given().get("/tasks/next").then().statusCode(200);
         final var notices = notices();
 
-        given().multiPart("slides", "01-title.png", PNG, "image/png")
+        given().multiPart("title", TITLE)
+                .multiPart("slides", "01-title.png", PNG, "image/png")
                 .multiPart("slides", "02-text.png", png(1080, 1350), "image/png")
                 .post("/tasks/" + id + "/result")
                 .then().statusCode(202);
@@ -66,10 +68,26 @@ class CarouselTest {
                 .withRequestBodyPart(aMultipart().withName("media").withBody(equalToJson(("[{\"type\":\"photo\","
                         + "\"media\":\"attach://01-title.png\",\"caption\":\"%s\"},"
                         + "{\"type\":\"photo\",\"media\":\"attach://02-text.png\"}]")
-                        .formatted(CarouselService.DELIVERED.formatted(id, 2)))).build())
+                        .formatted(CarouselService.DELIVERED.formatted(id, TITLE, 2)))).build())
                 .withRequestBodyPart(aMultipart().withName("01-title.png").withBody(binaryEqualTo(PNG)).build())
                 .withRequestBodyPart(aMultipart().withName("02-text.png").withBody(binaryEqualTo(PNG)).build()));
         assertEquals(notices, notices());
+    }
+
+    @Test
+    void aBlankTitleLeavesTheHeadOfTheTextInTheCaption() {
+        final var id = createTask(CHAT_ID);
+        given().get("/tasks/next").then().statusCode(200);
+
+        given().multiPart("title", " ")
+                .multiPart("slides", "01-title.png", PNG, "image/png")
+                .multiPart("slides", "02-text.png", PNG, "image/png")
+                .post("/tasks/" + id + "/result")
+                .then().statusCode(202);
+
+        BotApiMock.server.verify(1, album(CHAT_ID).withRequestBodyPart(aMultipart().withName("media")
+                .withBody(matchingJsonPath("$[0].caption",
+                        equalTo(CarouselService.DELIVERED.formatted(id, "a text", 2)))).build()));
     }
 
     @Test
@@ -113,8 +131,8 @@ class CarouselTest {
 
         BotApiMock.server.verify(1, failureNotice(id));
         BotApiMock.server.verify(0, album(CHAT_ID).withRequestBodyPart(aMultipart().withName("media")
-                .withBody(matchingJsonPath("$[0].caption", equalTo(CarouselService.DELIVERED.formatted(id, 1))))
-                .build()));
+                .withBody(matchingJsonPath("$[0].caption",
+                        equalTo(CarouselService.DELIVERED.formatted(id, "a text", 1)))).build()));
     }
 
     private int notices() {

@@ -13,6 +13,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
+import lombok.AccessLevel;
 import lombok.Getter;
 
 import java.time.Instant;
@@ -36,6 +37,9 @@ public class Task {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private Status status;
+
+    @Getter(AccessLevel.NONE)
+    private String title;
 
     private String reason;
 
@@ -61,13 +65,18 @@ public class Task {
         this.charged = charged;
     }
 
+    public String getTitle() {
+        return Title.of(title, message.getText());
+    }
+
     void take() {
         status = Status.IN_WORK;
         takenAt = Instant.now();
     }
 
-    void complete() {
+    void complete(final String title) {
         finish(Status.DONE, null);
+        this.title = title;
     }
 
     void fail(final String reason) {

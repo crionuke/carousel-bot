@@ -15,7 +15,10 @@ import jakarta.inject.Inject;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.io.ByteArrayOutputStream;
 import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.contains;
@@ -32,6 +35,7 @@ class TaskApiTest {
 
     static final byte[] PNG = png(1080, 1350);
     static final long TELEGRAM_ID = 900;
+    static final String BOUNDARY = "----carouselbot";
 
     @Inject
     AuthorRepository authors;
@@ -69,6 +73,7 @@ class TaskApiTest {
         given().get("/tasks/next").then().statusCode(200).body("id", is((int) first));
         given().get("/tasks").then().statusCode(200).body("size()", is(2))
                 .body("[0].id", is((int) first)).body("[0].status", is("IN_WORK")).body("[0].createdAt", notNullValue())
+                .body("[0].title", is("first line \"quoted\""))
                 .body("[1].id", is((int) second)).body("[1].status", is("WAITING")).body("[1].reason", nullValue())
                 .body("[0].slides", empty());
         given().get("/tasks/" + first + "/text").then().statusCode(200)
@@ -80,12 +85,14 @@ class TaskApiTest {
         final var id = createTask("a text");
         given().get("/tasks/next").then().statusCode(200);
 
-        given().multiPart("slides", "02-text.png", PNG, "image/png")
+        given().multiPart("title", "a worker title")
+                .multiPart("slides", "02-text.png", PNG, "image/png")
                 .multiPart("slides", "01-title.png", PNG, "image/png")
                 .post("/tasks/" + id + "/result")
                 .then().statusCode(202);
 
         given().get("/tasks").then().body("[0].status", is("DONE")).body("[0].reason", nullValue())
+                .body("[0].title", is("a worker title"))
                 .body("[0].slides", contains("01-title.png", "02-text.png"));
         final var stored = QuarkusTransaction.requiringNew().call(() -> slides.findByTaskIdOrderByName(id));
         assertEquals(2, stored.size());
@@ -98,6 +105,18 @@ class TaskApiTest {
                 .then().statusCode(409);
         given().contentType("application/json").body("{\"reason\":\"late\"}").post("/tasks/" + id + "/failure")
                 .then().statusCode(409);
+    }
+
+    @Test
+    void titleOfAResultIsReadAsUtf8() {
+        final var id = createTask("a text");
+        given().get("/tasks/next").then().statusCode(200);
+
+        given().contentType("multipart/form-data; boundary=" + BOUNDARY).body(resultBody("Пять привычек"))
+                .post("/tasks/" + id + "/result")
+                .then().statusCode(202);
+
+        given().get("/tasks").then().body("[0].title", is("Пять привычек"));
     }
 
     @Test
@@ -205,6 +224,23 @@ class TaskApiTest {
         given().contentType("application/json").body("{\"reason\":\"\"}")
                 .post("/tasks/" + id + "/failure")
                 .then().statusCode(400);
+    }
+
+    static byte[] resultBody(final String title) {
+        final var body = new ByteArrayOutputStream();
+        append(body, "--%s\r\nContent-Disposition: form-data; name=\"title\"\r\n\r\n%s\r\n".formatted(BOUNDARY, title));
+        for (final var name : List.of("01-title.png", "02-text.png")) {
+            append(body, ("--%s\r\nContent-Disposition: form-data; name=\"slides\"; filename=\"%s\"\r\n"
+                    + "Content-Type: image/png\r\n\r\n").formatted(BOUNDARY, name));
+            body.writeBytes(PNG);
+            append(body, "\r\n");
+        }
+        append(body, "--%s--\r\n".formatted(BOUNDARY));
+        return body.toByteArray();
+    }
+
+    static void append(final ByteArrayOutputStream body, final String part) {
+        body.writeBytes(part.getBytes(StandardCharsets.UTF_8));
     }
 
     static byte[] png(final int width, final int height) {

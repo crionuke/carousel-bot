@@ -11,6 +11,9 @@ import java.util.List;
 
 public class ResultForm {
 
+    @RestForm("title")
+    public String title;
+
     @RestForm("slides")
     public List<FileUpload> slides;
 

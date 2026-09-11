@@ -11,6 +11,8 @@ fi
 
 WORKSPACE=/home/worker/workspace
 TASKS=/home/worker/tasks
+TITLE_PROMPT="Title the text below in the language it is written in: one line, at most 60 characters, \
+no quotes, no trailing period. Answer with the title alone."
 
 next_task() {
     curl --silent --show-error --fail-with-body "${SERVICE_URL}/tasks/next"
@@ -30,11 +32,18 @@ draw() {
         --dangerously-skip-permissions 2>"${TASK_DIR}/stderr.log")
 }
 
+title() {
+    local TASK_DIR="${1}" TITLE
+    if TITLE=$(cd "${TASK_DIR}" && claude --model haiku -p "${TITLE_PROMPT}" <text.md 2>/dev/null); then
+        tr '\n' ' ' <<<"${TITLE}"
+    fi
+}
+
 report() {
     local TASK_ID="${1}" TASK_DIR="${2}"
     local SLIDES=("${TASK_DIR}"/out/*.png)
     if [[ -e "${SLIDES[0]}" ]]; then
-        local PARTS=()
+        local PARTS=(--form-string "title=$(title "${TASK_DIR}")")
         local SLIDE
         for SLIDE in "${SLIDES[@]}"; do
             PARTS+=(-F "slides=@${SLIDE};type=image/png")

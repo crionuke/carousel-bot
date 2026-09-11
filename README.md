@@ -23,6 +23,10 @@ back its id and how many Tasks are ahead of it. The Slides the Worker returns ar
 Author as one album of photos in reply to the Text; a failed Task is answered with a reply naming it, without the
 reason.
 
+The Worker titles the Task too: a second, cheap Claude Code run over the Text, sent back with the Slides and shown
+in the album caption and in `/status`. A Task whose title is missing or blank is named by the head of its Text
+instead — nothing fails over a title.
+
 ## Balance
 
 Every Author has a Balance: how many Carousels they have left. A new one starts with `balance.initial`, the press
@@ -52,13 +56,13 @@ docker exec carouselbot_postgres psql -U carouselbot -c \
 | `GET /tasks`               | Admin  | All Tasks, oldest first; on the server via `docker exec carouselbot_service`            |
 | `GET /tasks/next`          | Worker | The Task in work, else the oldest waiting Task taken into work, as `{id, status}`; 204 when none |
 | `GET /tasks/{id}/text`     | Worker | The Text of the Task as `text/plain`; 404 when there is no such Task                    |
-| `POST /tasks/{id}/result`  | Worker | The Slides of the Task as multipart `slides` parts; 202 and the album sent, or 400 and the Task failed |
+| `POST /tasks/{id}/result`  | Worker | The Slides of the Task as multipart `slides` parts and its title as `title`; 202 and the album sent, or 400 and the Task failed |
 | `POST /tasks/{id}/failure` | Worker | The Failure of the Task as JSON `{"reason": …}`; 202 and the Admin told                 |
 | `GET /`                    | anyone | The page at `carousel.example.com`: a line naming the bot, nothing more                      |
 
-A Task is `{id, status, reason, createdAt, text, slides}`; `status` is `WAITING`, `IN_WORK`, `DONE` or `FAILED`;
-`slides` lists the names of the stored Slides. `result` and `failure` answer 404 for a Task that does not exist and
-409 for one not in work.
+A Task is `{id, status, title, reason, createdAt, text, slides}`; `status` is `WAITING`, `IN_WORK`, `DONE` or
+`FAILED`; `title` is the Worker's, or the head of the Text while it has none; `slides` lists the names of the stored
+Slides. `result` and `failure` answer 404 for a Task that does not exist and 409 for one not in work.
 
 A result is a Carousel when it holds 2 to 10 PNG files of 1080×1350, named `NN-what.png` with `NN` running from
 `01` without a gap. Anything else fails the Task with the reason as `{"reason": …}` in the 400 and in the Task.
@@ -101,6 +105,8 @@ carouselbot-worker, [poll.sh](carouselbot-worker/src/main/docker/poll.sh):
 | `ANTHROPIC_MODEL`         | `sonnet`                          | Model Claude Code draws with; an alias or a full id       |
 | `ANTHROPIC_API_KEY`       |                                   | Claude API key; one of the two credentials must be set    |
 | `CLAUDE_CODE_OAUTH_TOKEN` |                                   | Token from `claude setup-token`; the API key wins if both |
+
+`ANTHROPIC_MODEL` covers the drawing alone: the title run is fixed to `haiku` in `poll.sh` and takes no variable.
 
 ## Services
 

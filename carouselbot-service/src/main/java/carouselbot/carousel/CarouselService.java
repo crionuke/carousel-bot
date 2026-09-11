@@ -27,7 +27,7 @@ import java.util.stream.IntStream;
 @Slf4j
 public class CarouselService {
 
-    public static final String DELIVERED = "Задача №%d: карусель из %d слайдов.";
+    public static final String DELIVERED = "Задача №%d «%s»: карусель из %d слайдов.";
     public static final String FAILED = "Задача №%d не выполнена.";
 
     private final TaskService tasks;
@@ -37,23 +37,24 @@ public class CarouselService {
     private final TelegramApi telegramApi;
 
     @Transactional
-    public Optional<String> accept(final long taskId, final List<SlideSpec> result) {
+    public Optional<String> accept(final long taskId, final String title, final List<SlideSpec> result) {
         try {
             Carousel.require(result);
         } catch (final ResultRejectedException e) {
             tasks.fail(taskId, e.getMessage());
             return Optional.of(e.getMessage());
         }
-        tasks.complete(taskId);
+        tasks.complete(taskId, title);
         slides.store(taskId, result);
         return Optional.empty();
     }
 
     @Transactional
     public void deliver(final long taskId) {
-        final var message = tasks.getRequired(taskId).getMessage();
+        final var task = tasks.getRequired(taskId);
+        final var message = task.getMessage();
         final var files = slides.listOfTask(taskId).stream().map(CarouselService::fileOf).toList();
-        final var caption = DELIVERED.formatted(taskId, files.size());
+        final var caption = DELIVERED.formatted(taskId, task.getTitle(), files.size());
         final var media = IntStream.range(0, files.size())
                 .mapToObj(i -> InputMediaPhoto.of(files.get(i), i == 0 ? caption : null))
                 .toList();

@@ -5,9 +5,9 @@ import carouselbot.author.Author;
 import carouselbot.author.AuthorRepository;
 import carouselbot.message.Message;
 import carouselbot.message.MessageRepository;
-import carouselbot.task.StatusView;
 import carouselbot.task.Task;
 import carouselbot.task.TaskRepository;
+import carouselbot.task.Title;
 import com.github.tomakehurst.wiremock.matching.RequestPatternBuilder;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.common.QuarkusTestResource;
@@ -35,6 +35,7 @@ class StatusTest {
     static final long BUSY = 600;
     static final long QUIET = 601;
     static final long REFRESHING = 602;
+    static final long TITLED = 603;
     static final long STATUS_MESSAGE_ID = 888;
     static final String LONG_TEXT = "Пять привычек, которые сделают день продуктивнее любой системы планирования";
 
@@ -60,7 +61,7 @@ class StatusTest {
         sendText(BUSY, "/status");
 
         awaitSnapshot(BUSY, String.join("\n",
-                line(inWork, LONG_TEXT.substring(0, StatusView.TITLE_LENGTH) + StatusView.CUT,
+                line(inWork, LONG_TEXT.substring(0, Title.LENGTH) + Title.CUT,
                         StatusService.STATUS_IN_WORK, taken(StatusService.MINUTES_AGO.formatted(5))),
                 line(waiting, "Текст с переносом", StatusService.STATUS_WAITING, ""),
                 line(justNow, "Свежая", StatusService.STATUS_FAILED, finished(StatusService.JUST_NOW)),
@@ -68,6 +69,17 @@ class StatusTest {
                         finished(StatusService.MINUTES_AGO.formatted(17))),
                 line(hours, "Давняя", StatusService.STATUS_DONE,
                         finished(StatusService.HOURS_AGO.formatted(1, 5)))));
+    }
+
+    @Test
+    void statusNamesATaskByTheTitleTheWorkerGaveIt() {
+        final var author = greet(TITLED);
+        final var done = titled(task(author, LONG_TEXT, Task.Status.DONE, minutesAgo(5), minutesAgo(4)), "Привычки");
+
+        sendText(TITLED, "/status");
+
+        awaitSnapshot(TITLED,
+                line(done, "Привычки", StatusService.STATUS_DONE, finished(StatusService.MINUTES_AGO.formatted(4))));
     }
 
     @Test
@@ -155,6 +167,11 @@ class StatusTest {
                     task.getId());
             return task;
         });
+    }
+
+    private Task titled(final Task task, final String title) {
+        QuarkusTransaction.requiringNew().run(() -> tasks.update("title = ?1 where id = ?2", title, task.getId()));
+        return task;
     }
 
     private void sendText(final long telegramId, final String text) {

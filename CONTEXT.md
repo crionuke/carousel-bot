@@ -32,8 +32,9 @@ _Avoid_: Image, picture, page, frame
 **Task**:
 One request to draw a Carousel from one Text, made when the Author presses the button under the bot's reply to
 that Text; the Author hears back its id and how many Tasks are ahead of it. It waits, is in work, is done or is
-failed; the Worker takes the oldest waiting one. The Worker is one, so a Task in work is the Worker's own: after a
-restart the Worker gets that Task back, not the next waiting one.
+failed; the Worker takes the oldest waiting one. The Worker titles it along with the Carousel — one line to call it
+by in `/status` and in the album caption; without one the head of its Text serves. The Worker is one, so a Task in
+work is the Worker's own: after a restart the Worker gets that Task back, not the next waiting one.
 _Avoid_: Job, request, order, generation, lock, lease
 
 **Worker**:

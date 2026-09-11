@@ -75,8 +75,8 @@ public class TaskService {
     }
 
     @Transactional
-    public void complete(final long id) {
-        getRequired(id).complete();
+    public void complete(final long id, final String title) {
+        getRequired(id).complete(title);
         log.info("Task {} done", id);
     }
 
