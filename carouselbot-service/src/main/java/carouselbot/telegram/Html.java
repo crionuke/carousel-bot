@@ -1,0 +1,15 @@
+package carouselbot.telegram;
+
+public final class Html {
+
+    private Html() {
+    }
+
+    public static String escape(final String text) {
+        return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+    }
+
+    public static String link(final String text, final String url) {
+        return "<a href=\"%s\">%s</a>".formatted(url, escape(text));
+    }
+}

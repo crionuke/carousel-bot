@@ -20,6 +20,7 @@ import java.nio.ByteBuffer;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.aMultipart;
 import static com.github.tomakehurst.wiremock.client.WireMock.binaryEqualTo;
+import static com.github.tomakehurst.wiremock.client.WireMock.containing;
 import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
 import static com.github.tomakehurst.wiremock.client.WireMock.equalToJson;
 import static com.github.tomakehurst.wiremock.client.WireMock.matchingJsonPath;
@@ -73,12 +74,12 @@ class CarouselTest {
                 .withRequestBodyPart(aMultipart().withName("reply_parameters")
                         .withBody(equalToJson("{\"message_id\":%d}".formatted(TEXT_MESSAGE_ID))).build())
                 .withRequestBodyPart(aMultipart().withName("media").withBody(equalToJson(("[{\"type\":\"photo\","
-                        + "\"media\":\"attach://01-title.png\",\"caption\":\"%s\"},"
+                        + "\"media\":\"attach://01-title.png\",\"caption\":\"%s\",\"parse_mode\":\"HTML\"},"
                         + "{\"type\":\"photo\",\"media\":\"attach://02-text.png\"}]")
-                        .formatted(CarouselService.DELIVERED.formatted(id, TITLE, 2)))).build())
+                        .formatted(json(caption(id, TITLE, 2))))).build())
                 .withRequestBodyPart(aMultipart().withName("01-title.png").withBody(binaryEqualTo(PNG)).build())
                 .withRequestBodyPart(aMultipart().withName("02-text.png").withBody(binaryEqualTo(PNG)).build()));
-        assertEquals(notices + 1, notices());
+        assertEquals(notices, notices());
         assertEquals(scheduled, scheduled());
     }
 
@@ -94,13 +95,28 @@ class CarouselTest {
                 .then().statusCode(202);
 
         BotApiMock.server.verify(1, album(CHAT_ID).withRequestBodyPart(aMultipart().withName("media")
-                .withBody(matchingJsonPath("$[0].caption",
-                        equalTo(CarouselService.DELIVERED.formatted(id, "a text", 2)))).build()));
+                .withBody(matchingJsonPath("$[0].caption", equalTo(caption(id, "a text", 2)))).build()));
     }
 
     @Test
-    void theAlbumIsFollowedByALinkToThePage() {
+    void theCaptionCarriesTheLinkAndNoMessageFollows() {
         final var id = createTask(CHAT_ID);
+        given().get("/tasks/next").then().statusCode(200);
+        final var notices = notices();
+
+        given().multiPart("slides", "01-title.png", PNG, "image/png")
+                .multiPart("slides", "02-text.png", PNG, "image/png")
+                .post("/tasks/" + id + "/result")
+                .then().statusCode(202);
+
+        BotApiMock.server.verify(1, album(CHAT_ID).withRequestBodyPart(aMultipart().withName("media")
+                .withBody(matchingJsonPath("$[0].caption", containing(pageLink(id)))).build()));
+        assertEquals(notices, notices());
+    }
+
+    @Test
+    void aTitleWithMarkupIsEscapedInTheCaption() {
+        final var id = createTask(CHAT_ID, "a <b> & c");
         given().get("/tasks/next").then().statusCode(200);
 
         given().multiPart("slides", "01-title.png", PNG, "image/png")
@@ -108,11 +124,8 @@ class CarouselTest {
                 .post("/tasks/" + id + "/result")
                 .then().statusCode(202);
 
-        BotApiMock.server.verify(1, postRequestedFor(urlPathEqualTo("/sendMessage")).withRequestBody(equalToJson(
-                ("{\"chat_id\":%d,\"text\":\"%s\",\"reply_parameters\":{\"message_id\":%d},"
-                        + "\"reply_markup\":{\"inline_keyboard\":[[{\"text\":\"%s\",\"url\":\"%s/c/%s\"}]]}}")
-                        .formatted(CHAT_ID, CarouselService.PAGE, TEXT_MESSAGE_ID, CarouselService.OPEN,
-                                BotApiMock.SITE_BASE_URL, token(id)))));
+        BotApiMock.server.verify(1, album(CHAT_ID).withRequestBodyPart(aMultipart().withName("media")
+                .withBody(matchingJsonPath("$[0].caption", equalTo(caption(id, "a &lt;b&gt; &amp; c", 2)))).build()));
     }
 
     @Test
@@ -171,7 +184,20 @@ class CarouselTest {
         BotApiMock.server.verify(1, failureNotice(id));
         BotApiMock.server.verify(0, album(CHAT_ID).withRequestBodyPart(aMultipart().withName("media")
                 .withBody(matchingJsonPath("$[0].caption",
-                        equalTo(CarouselService.DELIVERED.formatted(id, "a text", 1)))).build()));
+                        containing(CarouselService.DELIVERED.formatted(id, "a text", 1)))).build()));
+    }
+
+    private String caption(final long id, final String title, final int slides) {
+        return CarouselService.DELIVERED.formatted(id, title, slides) + "\n"
+                + CarouselService.PAGE.formatted(pageLink(id));
+    }
+
+    private String pageLink(final long id) {
+        return "<a href=\"%s/c/%s\">%s</a>".formatted(BotApiMock.SITE_BASE_URL, token(id), CarouselService.OPEN);
+    }
+
+    private static String json(final String value) {
+        return value.replace("\"", "\\\"").replace("\n", "\\n");
     }
 
     private String token(final long id) {
@@ -210,13 +236,17 @@ class CarouselTest {
     }
 
     private long createTask(final long chatId) {
+        return createTask(chatId, "a text");
+    }
+
+    private long createTask(final long chatId, final String text) {
         return QuarkusTransaction.requiringNew().call(() -> {
             final var author = authors.findByTelegramId(TELEGRAM_ID).orElseGet(() -> {
                 final var created = new Author(new User(TELEGRAM_ID, null, null, null, null), chatId, 0);
                 authors.persist(created);
                 return created;
             });
-            final var message = new Message(author.getId(), chatId, TEXT_MESSAGE_ID, "a text", "{}");
+            final var message = new Message(author.getId(), chatId, TEXT_MESSAGE_ID, text, "{}");
             messages.persist(message);
             final var task = new Task(message, TEMPLATE, false);
             tasks.persist(task);

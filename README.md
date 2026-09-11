@@ -131,9 +131,11 @@ is accepted — a failed Task never gets one. The URL is public to whoever holds
 carries nothing but the Slides under `Карусель №N`: not the Text and not the Task's title, which is the head of the
 Text whenever the Worker left none.
 
-Under the delivered album the bot sends one more message carrying a button with the link; `sendMediaGroup` takes no
-`reply_markup`, so the button cannot ride on the album itself. Neither message is a Service Message: both stay in
-the chat. With `site.base-url` unset the page still answers, the button is simply not offered.
+The link rides in the album's caption, under the line naming the Task: `sendMediaGroup` takes no `reply_markup`, so
+no button can carry it, and a caption travels with the Slides when the album is forwarded on. The caption goes with
+`parse_mode=HTML` and the Task's title is escaped into it — that title is the head of the Text whenever the Worker
+wrote none, and an unescaped `<` costs the whole album, not just the link. With `site.base-url` unset the page
+still answers, the caption simply carries no link.
 
 ## API
 
