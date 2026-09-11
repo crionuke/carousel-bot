@@ -96,6 +96,7 @@ carouselbot-worker, [poll.sh](carouselbot-worker/src/main/docker/poll.sh):
 |---------------------------|-----------------------------------|-----------------------------------------------------------|
 | `SERVICE_URL`             | `http://carouselbot_service:8080` | Where the service answers                                 |
 | `POLL_INTERVAL`           | `30`                              | Seconds between asks for a Task                           |
+| `ANTHROPIC_MODEL`         | `sonnet`                          | Model Claude Code draws with; an alias or a full id       |
 | `ANTHROPIC_API_KEY`       |                                   | Claude API key; one of the two credentials must be set    |
 | `CLAUDE_CODE_OAUTH_TOKEN` |                                   | Token from `claude setup-token`; the API key wins if both |
 
@@ -133,13 +134,16 @@ The Worker runs against it from its image, on the host network so `SERVICE_URL=h
 docker run --rm --network host --env-file .env ghcr.io/crionuke/carouselbot-worker:latest
 ```
 
+Another model is one flag on that run: `-e ANTHROPIC_MODEL=opus`. It stays out of `.env` — `run_claude.sh` sources
+`.env` into the developer's own Claude Code.
+
 ## Deploy
 
 The `build` workflow, after a merge to `main`, pushes both images to ghcr as `latest` and `main-SNAPSHOT`. The
 stack runs on `k@example.com` out of the `dev-server` repo, which pulls `main-snapshot` — ghcr matches the tag
 case-insensitively; nothing in this repo deploys.
 
-What dev-server carries for it — `compose.yaml`:
+What dev-server carries for it — `bundle/compose.yaml`:
 
 ```yaml
   carouselbot_postgres:
@@ -186,11 +190,12 @@ What dev-server carries for it — `compose.yaml`:
     environment:
       SERVICE_URL: http://carouselbot_service:8080
       POLL_INTERVAL: 30
+      ANTHROPIC_MODEL: "${CAROUSELBOT_ANTHROPIC_MODEL:-sonnet}"
       ANTHROPIC_API_KEY: "${CAROUSELBOT_ANTHROPIC_API_KEY}"
       CLAUDE_CODE_OAUTH_TOKEN: "${CAROUSELBOT_CLAUDE_CODE_OAUTH_TOKEN}"
 ```
 
-plus `carouselbot_postgres:` under `volumes:`, the six `CAROUSELBOT_*` variables in its `.env`, and in
+plus `carouselbot_postgres:` under `volumes:`, the seven `CAROUSELBOT_*` variables in its `.env`, and in
 `envoy.yaml` a virtual host and a cluster:
 
 ```yaml

@@ -19,5 +19,6 @@ COPY --chown=worker:worker src/main/docker/workspace /home/worker/workspace
 
 ENV SERVICE_URL=http://carouselbot_service:8080
 ENV POLL_INTERVAL=30
+ENV ANTHROPIC_MODEL=sonnet
 
 CMD ["/usr/local/bin/carouselbot-worker-poll.sh"]

@@ -3,6 +3,7 @@ set -euo pipefail
 
 : "${SERVICE_URL:?}"
 : "${POLL_INTERVAL:?}"
+: "${ANTHROPIC_MODEL:?}"
 if [[ -z "${ANTHROPIC_API_KEY:-}" && -z "${CLAUDE_CODE_OAUTH_TOKEN:-}" ]]; then
     echo "Neither ANTHROPIC_API_KEY nor CLAUDE_CODE_OAUTH_TOKEN is set" >&2
     exit 1
@@ -25,7 +26,8 @@ task_text() {
 
 draw() {
     local TASK_DIR="${1}"
-    (cd "${WORKSPACE}" && claude -p "/generate-carousel ${TASK_DIR}" --dangerously-skip-permissions 2>"${TASK_DIR}/stderr.log")
+    (cd "${WORKSPACE}" && claude --model "${ANTHROPIC_MODEL}" -p "/generate-carousel ${TASK_DIR}" \
+        --dangerously-skip-permissions 2>"${TASK_DIR}/stderr.log")
 }
 
 report() {
