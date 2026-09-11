@@ -52,20 +52,20 @@ class StatusTest {
         final var author = greet(BUSY);
         final var inWork = task(author, LONG_TEXT, Task.Status.IN_WORK, minutesAgo(5), null);
         final var waiting = task(author, "Текст\nс переносом", Task.Status.WAITING, null, null);
-        final var hours = task(author, "Долгая", Task.Status.DONE, minutesAgo(70), minutesAgo(5));
-        final var seconds = task(author, "Быстрая", Task.Status.FAILED, secondsAgo(630), secondsAgo(600));
-        final var minutes = task(author, "Обычная", Task.Status.DONE, minutesAgo(20), minutesAgo(17));
-        task(author, "Забытая", Task.Status.DONE, minutesAgo(45), minutesAgo(40));
+        final var hours = task(author, "Давняя", Task.Status.DONE, minutesAgo(70), minutesAgo(65));
+        final var justNow = task(author, "Свежая", Task.Status.FAILED, minutesAgo(3), secondsAgo(30));
+        final var minutes = task(author, "Недавняя", Task.Status.DONE, minutesAgo(20), minutesAgo(17));
+        task(author, "Забытая", Task.Status.DONE, minutesAgo(95), minutesAgo(90));
 
         sendText(BUSY, "/status");
 
         awaitSnapshot(BUSY, String.join("\n",
                 line(inWork, LONG_TEXT.substring(0, StatusView.TITLE_LENGTH) + StatusView.CUT,
-                        StatusService.STATUS_IN_WORK, StatusService.MINUTES.formatted(5)),
+                        StatusService.STATUS_IN_WORK, ""),
                 line(waiting, "Текст с переносом", StatusService.STATUS_WAITING, ""),
-                line(hours, "Долгая", StatusService.STATUS_DONE, StatusService.HOURS.formatted(1, 5)),
-                line(seconds, "Быстрая", StatusService.STATUS_FAILED, StatusService.UNDER_A_MINUTE),
-                line(minutes, "Обычная", StatusService.STATUS_DONE, StatusService.MINUTES.formatted(3))));
+                line(justNow, "Свежая", StatusService.STATUS_FAILED, StatusService.JUST_NOW),
+                line(minutes, "Недавняя", StatusService.STATUS_DONE, StatusService.MINUTES_AGO.formatted(17)),
+                line(hours, "Давняя", StatusService.STATUS_DONE, StatusService.HOURS_AGO.formatted(1, 5))));
     }
 
     @Test
@@ -99,8 +99,8 @@ class StatusTest {
                         .withRequestBody(equalToJson("{\"callback_query_id\":\"q-refresh\"}"))));
     }
 
-    private static String line(final Task task, final String title, final String status, final String inWork) {
-        return StatusService.LINE.formatted(task.getId(), title, status, inWork);
+    private static String line(final Task task, final String title, final String status, final String ago) {
+        return StatusService.LINE.formatted(task.getId(), title, status, ago);
     }
 
     private static Instant minutesAgo(final int minutes) {

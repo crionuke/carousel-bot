@@ -29,9 +29,9 @@ public class StatusService {
     public static final String STATUS_IN_WORK = "в работе";
     public static final String STATUS_DONE = "готова";
     public static final String STATUS_FAILED = "не выполнена";
-    public static final String UNDER_A_MINUTE = ", меньше минуты";
-    public static final String MINUTES = ", %d мин";
-    public static final String HOURS = ", %d ч %d мин";
+    public static final String JUST_NOW = ", только что";
+    public static final String MINUTES_AGO = ", %d мин назад";
+    public static final String HOURS_AGO = ", %d ч %d мин назад";
     public static final String REFRESH = "Обновить";
 
     public static final String REFRESH_DATA = "status";
@@ -68,7 +68,7 @@ public class StatusService {
 
     private static String line(final StatusView task) {
         return LINE.formatted(task.id(), task.title(), name(task.status()),
-                task.inWork().map(StatusService::spent).orElse(""));
+                task.finishedAgo().map(StatusService::ago).orElse(""));
     }
 
     private static String name(final Task.Status status) {
@@ -80,11 +80,11 @@ public class StatusService {
         };
     }
 
-    private static String spent(final Duration inWork) {
-        final var minutes = inWork.toMinutes();
+    private static String ago(final Duration since) {
+        final var minutes = since.toMinutes();
         if (minutes < 1) {
-            return UNDER_A_MINUTE;
+            return JUST_NOW;
         }
-        return minutes < 60 ? MINUTES.formatted(minutes) : HOURS.formatted(minutes / 60, minutes % 60);
+        return minutes < 60 ? MINUTES_AGO.formatted(minutes) : HOURS_AGO.formatted(minutes / 60, minutes % 60);
     }
 }

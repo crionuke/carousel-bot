@@ -4,19 +4,18 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Optional;
 
-public record StatusView(long id, String title, Task.Status status, Instant takenAt, Instant finishedAt) {
+public record StatusView(long id, String title, Task.Status status, Instant finishedAt) {
 
     public static final int TITLE_LENGTH = 60;
     public static final String CUT = "…";
 
     static StatusView of(final Task task) {
         return new StatusView(task.getId(), titleOf(task.getMessage().getText()), task.getStatus(),
-                task.getTakenAt(), task.getFinishedAt());
+                task.getFinishedAt());
     }
 
-    public Optional<Duration> inWork() {
-        return Optional.ofNullable(takenAt)
-                .map(taken -> Duration.between(taken, finishedAt == null ? Instant.now() : finishedAt));
+    public Optional<Duration> finishedAgo() {
+        return Optional.ofNullable(finishedAt).map(finished -> Duration.between(finished, Instant.now()));
     }
 
     // Until the Worker titles a Task, the title is the head of the Text on one line.
