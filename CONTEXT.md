@@ -19,13 +19,21 @@ a `/start`, a photo, a sticker, a button press. A Task refers to the Message its
 _Avoid_: Update, event, input, log
 
 **Carousel**:
-The set of Slides drawn from one Text, in order, handed to the Author as one album. It holds at most ten Slides —
-what Telegram fits in one album — and the first is a title.
+The set of Slides drawn from one Text with one Template, in order, handed to the Author as one album. It holds at
+most ten Slides — what Telegram fits in one album — and the first is its cover.
 _Avoid_: Album, set, images, deck
 
 **Slide**:
 One PNG of a Carousel, 1080×1350, named by its order and what it shows. A picture of another size is no Slide.
 _Avoid_: Image, picture, page, frame
+
+**Template**:
+What a Carousel is drawn with: a directory of files in the service's image, named by its key. It holds
+`index.html` with a sample of every kind of Slide it offers, the pictures and fonts those samples use, and
+`TEMPLATE.md` carrying its title and the rules the model follows. A Template is common to every Author or an
+Author's own; a Task keeps the key it was launched with, and the Worker fills a copy, never the Template itself.
+Nothing in the bot makes or edits one — a Template arrives with a redeploy.
+_Avoid_: Theme, layout, design, preset, style
 
 ### Work
 
