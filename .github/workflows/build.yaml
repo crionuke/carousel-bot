@@ -59,5 +59,5 @@ jobs:
           GH_TOKEN: ${{ secrets.DEV_SERVER_DISPATCH_TOKEN }}
         run: |
           for service in carouselbot_service carouselbot_worker; do
-            gh workflow run deploy.yaml -R crionuke/dev-server -f service="$service" -f mode=deploy
+            gh workflow run deploy.yaml -R crionuke/dev-server --ref main -f service="$service" -f mode=deploy
           done
