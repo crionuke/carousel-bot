@@ -27,15 +27,16 @@ reason.
 
 Every Author has a Balance: how many Carousels they have left. A new one starts with `balance.initial`, the press
 that creates a Task takes one, and a Failure gives it back — so the Balance covers every Task of theirs in the
-queue. At zero the bot answers a Text with a refusal instead of the button and names `balance.contact` to ask.
+queue. At zero the bot answers a Text with a refusal instead of the button and names `contact.text` to ask.
 An Admin spends nothing and hears their Balance is unlimited.
 
 | Command    | Answer                                      |
 |------------|---------------------------------------------|
 | `/start`   | What the bot does, the same to every Author |
 | `/balance` | Carousels left, or unlimited for an Admin   |
+| `/contact` | `contact.text`, or that none is configured  |
 
-Both commands take the `@botname` suffix; the command list itself is filled by hand in
+Every command takes the `@botname` suffix; the command list itself is filled by hand in
 [@BotFather](https://t.me/BotFather). Nothing in the bot refills a Balance — an Admin does it in the database:
 
 ```bash
@@ -83,7 +84,7 @@ carouselbot-service, [application.yaml](carouselbot-service/src/main/resources/a
 |-------------------------|--------------------------|----------------------------------------------|
 | `admin.telegram-ids`    | `${ADMIN_TELEGRAM_IDS:}` | Telegram ids of the Admins, comma-separated  |
 | `balance.initial`       | `${BALANCE_INITIAL:5}`   | Carousels a new Author starts with           |
-| `balance.contact`       | `${BALANCE_CONTACT:}`    | Whom an empty Balance is sent to             |
+| `contact.text`          | `${CONTACT_TEXT:}`       | How to reach the maintainer                  |
 | `telegram.bot-token`    | `${TELEGRAM_BOT_TOKEN}`  | Telegram Bot API token                       |
 | `telegram.poll-timeout` | `30`                     | `getUpdates` long-poll timeout, seconds      |
 
@@ -176,7 +177,7 @@ What dev-server carries for it — `bundle/compose.yaml`:
       DATASOURCE_PASSWORD: "${CAROUSELBOT_DB_PASSWORD}"
       TELEGRAM_BOT_TOKEN: "${CAROUSELBOT_TELEGRAM_BOT_TOKEN}"
       ADMIN_TELEGRAM_IDS: "${CAROUSELBOT_ADMIN_TELEGRAM_IDS}"
-      BALANCE_CONTACT: "${CAROUSELBOT_BALANCE_CONTACT}"
+      CONTACT_TEXT: "${CAROUSELBOT_CONTACT_TEXT}"
 
   carouselbot_worker:
     image: ghcr.io/crionuke/carouselbot-worker:main-snapshot

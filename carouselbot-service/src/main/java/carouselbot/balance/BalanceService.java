@@ -3,6 +3,7 @@ package carouselbot.balance;
 import carouselbot.admin.Admins;
 import carouselbot.author.Author;
 import carouselbot.author.AuthorService;
+import carouselbot.contact.ContactService;
 import carouselbot.telegram.SendMessageRequest;
 import carouselbot.telegram.TelegramApi;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -23,7 +24,7 @@ public class BalanceService {
 
     private final Admins admins;
     private final AuthorService authors;
-    private final BalanceConfig config;
+    private final ContactService contacts;
     @RestClient
     private final TelegramApi telegramApi;
 
@@ -78,9 +79,7 @@ public class BalanceService {
     }
 
     private String emptyText() {
-        return config.contact().filter(contact -> !contact.isBlank())
-                .map(EMPTY_WITH_CONTACT::formatted)
-                .orElse(EMPTY);
+        return contacts.text().map(EMPTY_WITH_CONTACT::formatted).orElse(EMPTY);
     }
 
     private void send(final Author author, final String text) {

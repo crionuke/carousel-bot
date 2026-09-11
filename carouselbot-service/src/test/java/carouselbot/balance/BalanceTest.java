@@ -168,7 +168,7 @@ class BalanceTest {
     }
 
     private String empty() {
-        return BalanceService.EMPTY_WITH_CONTACT.formatted(BotApiMock.BALANCE_CONTACT);
+        return BalanceService.EMPTY_WITH_CONTACT.formatted(BotApiMock.CONTACT_TEXT);
     }
 
     private long sendText(final long telegramId, final String text) {

@@ -55,7 +55,9 @@ admin:
 
 balance:
   initial: ${BALANCE_INITIAL:5}
-  contact: ${BALANCE_CONTACT:}
+
+contact:
+  text: ${CONTACT_TEXT:}
 
 telegram:
   poll-timeout: 30

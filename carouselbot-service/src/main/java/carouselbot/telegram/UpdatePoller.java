@@ -2,6 +2,7 @@ package carouselbot.telegram;
 
 import carouselbot.author.AuthorService;
 import carouselbot.balance.BalanceService;
+import carouselbot.contact.ContactService;
 import carouselbot.log.Trace;
 import carouselbot.message.MessageService;
 import carouselbot.text.TextService;
@@ -22,12 +23,14 @@ public class UpdatePoller {
 
     static final String START = "/start";
     static final String BALANCE = "/balance";
+    static final String CONTACT = "/contact";
 
     @RestClient
     private final TelegramApi telegramApi;
     private final ObjectMapper objectMapper;
     private final AuthorService authors;
     private final BalanceService balances;
+    private final ContactService contacts;
     private final MessageService messages;
     private final TextService texts;
     private final TelegramConfig config;
@@ -104,6 +107,8 @@ public class UpdatePoller {
             authors.greet(author);
         } else if (isCommand(text, BALANCE)) {
             balances.report(author);
+        } else if (isCommand(text, CONTACT)) {
+            contacts.report(author);
         } else if (text.isEmpty()) {
             texts.askForText(author);
         } else {
