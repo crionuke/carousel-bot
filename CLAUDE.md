@@ -38,7 +38,8 @@ Issues live in GitHub Issues for this repo. No milestones, no due dates.
 
 - The `build` workflow, after a merge to `main`, pushes `ghcr.io/crionuke/carouselbot-service` and
   `ghcr.io/crionuke/carouselbot-worker`, each tagged `latest` and `main-SNAPSHOT` — ghcr answers the
-  `main-snapshot` dev-server pulls as well.
+  `main-snapshot` dev-server pulls as well. Prose alone builds nothing: a `.md` file triggers both workflows
+  only where it is shipped — a Template's `TEMPLATE.md`, the Worker's workspace — and nowhere else.
 - The stack runs on `k@example.com` out of the `dev-server` repo: its `compose.yaml` holds the three services
   (`carouselbot_service`, `carouselbot_postgres`, `carouselbot_worker`) and its shared Envoy routes
   `carousel.example.com` to the service. `README.md` carries the block dev-server needs.

@@ -4,8 +4,11 @@ on:
   workflow_dispatch:
   push:
     branches: [ main ]
-    paths-ignore:
-      - '**.md'
+    paths:
+      - '**'
+      - '!**.md'
+      - 'carouselbot-service/src/main/resources/templates/**'
+      - 'carouselbot-worker/src/main/docker/workspace/**'
 
 concurrency:
   group: build
