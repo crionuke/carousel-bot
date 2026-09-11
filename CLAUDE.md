@@ -5,16 +5,17 @@
 Where a file of each kind lives and what it is called. A skill or a rule names the kind — Slide, Task — and
 takes the path from here.
 
-| Kind               | Path                                                                    |
-|--------------------|-------------------------------------------------------------------------|
-| Worker workspace   | `carouselbot-worker/src/main/docker/workspace/`                         |
-| Worker skill       | `carouselbot-worker/src/main/docker/workspace/.claude/skills/<name>/`   |
-| Worker poll script | `carouselbot-worker/src/main/docker/poll.sh`                            |
-| Task API script    | `task_<what>.sh` at the root                                            |
-| Slide, in a Task   | `/home/worker/tasks/<task id>/out/<order>-<what>.png` inside the Worker |
-| SQL migration      | `carouselbot-service/src/main/resources/db/migration/V<n>__<what>.sql`  |
+| Kind               | Path                                                                          |
+|--------------------|-------------------------------------------------------------------------------|
+| Worker workspace   | `carouselbot-worker/src/main/docker/workspace/`                               |
+| Worker skill       | `carouselbot-worker/src/main/docker/workspace/.claude/skills/<name>/`         |
+| Worker poll script | `carouselbot-worker/src/main/docker/poll.sh`                                  |
+| Task API script    | `task_<what>.sh` at the root                                                  |
+| Slide, in a Task   | `/home/worker/tasks/<task id>/<drawing>/out/<order>-<what>.png` in the Worker |
+| SQL migration      | `carouselbot-service/src/main/resources/db/migration/V<n>__<what>.sql`        |
 
 - `<order>` is two digits from `01`; `<what>` is lowercase ASCII words joined with hyphens.
+- `<drawing>` is the UTC time the drawing started, `YYYYmmdd-HHMMSS`; a Task holds one per drawing.
 
 ## Issues
 

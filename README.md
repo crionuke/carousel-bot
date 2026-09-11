@@ -29,25 +29,26 @@ instead — nothing fails over a title.
 
 ## Task files
 
-The Worker gives every Task `/home/worker/tasks/<id>/`: emptied when the Task is taken, kept once it is
-answered — where to look when a Carousel comes out wrong.
+Every drawing gets a directory of its own, `/home/worker/tasks/<task id>/<UTC time it started>/`, and nothing
+ever deletes it — a Task the Worker restarted on and drew twice keeps both. That is where to look when a Carousel
+comes out wrong:
 
-| File          | What it holds                                                      |
-|---------------|--------------------------------------------------------------------|
-| `text.md`     | The Text the Task was made from                                    |
-| `out/*.png`   | The Slides drawn, whether or not they passed the service's check   |
-| `claude.json` | The drawing run's session log, from `claude --output-format json`  |
-| `stderr.log`  | What the drawing run wrote to stderr; a Failure reason is its tail |
+| File          | What it holds                                                    |
+|---------------|------------------------------------------------------------------|
+| `text.md`     | The Text the Task was made from                                  |
+| `out/*.png`   | The Slides drawn, whether or not they passed the service's check |
+| `claude.json` | The drawing's session log, from `claude --output-format json`    |
+| `stderr.log`  | What the drawing wrote to stderr; a Failure reason is its tail   |
 
-On the server the directory sits on the `carouselbot_worker_tasks` volume, so a restart or a new image keeps it:
+The directory sits on the `carouselbot_worker_tasks` volume, so a restart or a new image keeps the whole history:
 
 ```bash
-docker exec carouselbot_worker ls /home/worker/tasks
+docker exec carouselbot_worker ls -R /home/worker/tasks
 docker cp carouselbot_worker:/home/worker/tasks/42 .
 ```
 
-A Task leaves about 2 MB behind, nearly all of it Slides. Nothing prunes the volume — when it grows too large an
-Admin deletes directories by hand.
+A drawing leaves about 2 MB behind, nearly all of it Slides, and the volume only grows. Pruning is nobody's job in
+the Worker: an Admin deletes directories by hand, or a cron on the server does it for them.
 
 ## Balance
 
