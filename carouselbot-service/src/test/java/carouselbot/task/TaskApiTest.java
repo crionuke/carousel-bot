@@ -6,7 +6,6 @@ import carouselbot.author.AuthorRepository;
 import carouselbot.message.Message;
 import carouselbot.message.MessageRepository;
 import carouselbot.slide.SlideRepository;
-import carouselbot.template.Template;
 import carouselbot.telegram.User;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.common.QuarkusTestResource;
@@ -44,6 +43,7 @@ class TaskApiTest {
     static final int TAR_BLOCK = 512;
     static final int TAR_SIZE_AT = 124;
     static final int TAR_SIZE_LENGTH = 12;
+    static final String TEMPLATE = "basic";
 
     @Inject
     AuthorRepository authors;
@@ -78,7 +78,7 @@ class TaskApiTest {
 
         given().get("/tasks/next").then().statusCode(200)
                 .body("id", is((int) first)).body("status", is("IN_WORK"))
-                .body("templateKey", is(Template.BASIC)).body("text", nullValue());
+                .body("templateKey", is(TEMPLATE)).body("text", nullValue());
         given().get("/tasks/next").then().statusCode(200).body("id", is((int) first));
         given().get("/tasks").then().statusCode(200).body("size()", is(2))
                 .body("[0].id", is((int) first)).body("[0].status", is("IN_WORK")).body("[0].createdAt", notNullValue())
@@ -369,7 +369,7 @@ class TaskApiTest {
     }
 
     private long createTask(final String text) {
-        return createTask(text, Template.BASIC, false);
+        return createTask(text, TEMPLATE, false);
     }
 
     private long createTask(final String text, final String templateKey, final boolean charged) {

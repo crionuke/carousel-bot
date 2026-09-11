@@ -19,10 +19,10 @@ Two Maven modules, each an image:
 Postgres and the edge proxy are not this repo's: on the server they come from the `dev-server` repo (see
 [Deploy](#deploy)). The internal API has no route there, so only the Worker and the deploy user reach it.
 
-An Author's Text is answered with a reply carrying one button; pressing it creates the Task and the Author hears
-back its id and how many Tasks are ahead of it. The Slides the Worker returns are checked, stored and sent to the
-Author as one album of photos in reply to the Text; a failed Task is answered with a reply naming it, without the
-reason.
+An Author's Text is answered with a reply carrying one button per Template offered to the Author; pressing one
+picks the Template, creates the Task and the Author hears back its id and how many Tasks are ahead of it. The
+Slides the Worker returns are checked, stored and sent to the Author as one album of photos in reply to the Text; a
+failed Task is answered with a reply naming it, without the reason.
 
 The Worker titles the Task too: a second, cheap Claude Code run over the Text, sent back with the Slides and shown
 in the album caption and in `/status`. A Task whose title is missing or blank is named by the head of its Text
@@ -73,17 +73,22 @@ A Carousel is drawn with a Template: a directory of files in the service's image
 `common/<key>/` is offered to every Author, `authors/<telegram id>/<key>/` to that Author alone. A key is
 lowercase ASCII words joined with hyphens, at most 32 characters, and no two Templates share one. The service
 reads the whole set at startup and refuses to start on a Template without `index.html`, without `TEMPLATE.md`,
-without a title, or with a key that repeats or is no key.
+without a title, with a key that repeats or is no key, or under an `authors/` directory that is no telegram id.
+
+The buttons under the bot's reply carry the titles of the Templates offered to the Author — their own first, then
+the common ones, each group by title, at most six in two rows of three. A button's callback data is
+`<message id>:<template key>`, which a key of at most 32 characters keeps inside the 64 bytes Telegram allows. A
+press with a key that is unknown or not the Author's to draw with creates no Task and spends no Balance.
 
 A Template is added by putting a directory in the repository and redeploying — nothing in the bot makes or edits
-one. Every Task is launched with `basic` for now; it keeps the key it was launched with, and a Task whose
-Template is gone by the time the Worker asks for it ends as a Failure with the Balance given back.
+one. A Task keeps the key it was launched with, and a Task whose Template is gone by the time the Worker asks for
+it ends as a Failure with the Balance given back.
 
 ## Balance
 
 Every Author has a Balance: how many Carousels they have left. A new one starts with `balance.initial`, the press
 that creates a Task takes one, and a Failure gives it back — so the Balance covers every Task of theirs in the
-queue. At zero the bot answers a Text with a refusal instead of the button and names `contact.text` to ask.
+queue. At zero the bot answers a Text with a refusal instead of the buttons and names `contact.text` to ask.
 An Admin spends nothing and hears their Balance is unlimited.
 
 | Command    | Answer                                      |

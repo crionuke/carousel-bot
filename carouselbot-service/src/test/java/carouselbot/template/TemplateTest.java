@@ -8,9 +8,11 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -29,6 +31,7 @@ class TemplateTest {
         assertEquals(Set.of("basic", "poster"), templates.keySet());
         assertEquals("Базовый", templates.get("basic").title());
         assertEquals("Постер", templates.get("poster").title());
+        assertTrue(templates.get("basic").common());
         assertTrue(new String(templates.get("poster").archive(), StandardCharsets.ISO_8859_1)
                 .contains("background.png"));
     }
@@ -42,6 +45,44 @@ class TemplateTest {
 
         assertEquals(Set.of("basic", "mine"), templates.keySet());
         assertEquals("Базовый", templates.get("basic").title());
+        assertNull(templates.get("basic").owner());
+        assertEquals(900L, (long) templates.get("mine").owner());
+        assertTrue(templates.get("mine").availableTo(900));
+        assertTrue(templates.get("basic").availableTo(901));
+    }
+
+    @Test
+    void offersTheAuthorsOwnFirstThenTheCommonOnesByTitle() {
+        write("common/beta", INDEX, titled("Бета"));
+        write("common/alpha", INDEX, titled("Альфа"));
+        write("authors/900/mine", INDEX, titled("Своя"));
+        write("authors/900/also-mine", INDEX, titled("Ещё своя"));
+
+        assertEquals(List.of("also-mine", "mine", "alpha", "beta"), offeredTo(900));
+    }
+
+    @Test
+    void offersNoTemplateOfAnotherAuthor() {
+        write("common/basic", INDEX, RULES);
+        write("authors/900/mine", INDEX, titled("Своя"));
+
+        assertEquals(List.of("basic"), offeredTo(901));
+    }
+
+    @Test
+    void offersNoMoreThanTwoRowsOfButtons() {
+        for (var n = 0; n <= TemplateService.OFFERED; n++) {
+            write("common/set-" + (char) ('a' + n), INDEX, titled("Набор " + n));
+        }
+
+        assertEquals(TemplateService.OFFERED, offeredTo(900).size());
+    }
+
+    @Test
+    void failsOnAnOwnerThatIsNoTelegramId() {
+        write("authors/nobody/mine", INDEX, RULES);
+
+        assertEquals("template owner nobody is no telegram id", failure());
     }
 
     @Test
@@ -102,6 +143,16 @@ class TemplateTest {
 
         assertEquals("template key %s is not lowercase ASCII words joined with hyphens, at most 32 characters"
                 .formatted(key), failure());
+    }
+
+    private static String titled(final String title) {
+        return "---\ntitle: %s\n---\n\nThe rules.\n".formatted(title);
+    }
+
+    private List<String> offeredTo(final long telegramId) {
+        return TemplateService.offered(TemplateReader.readDirectory(root).values(), telegramId).stream()
+                .map(Template::key)
+                .toList();
     }
 
     private void write(final String directory, final String index, final String rules) {

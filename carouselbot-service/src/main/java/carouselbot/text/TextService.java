@@ -8,6 +8,7 @@ import carouselbot.servicemessage.ServiceMessages;
 import carouselbot.task.Task;
 import carouselbot.task.TaskService;
 import carouselbot.template.Template;
+import carouselbot.template.TemplateService;
 import carouselbot.telegram.AnswerCallbackQueryRequest;
 import carouselbot.telegram.CallbackQuery;
 import carouselbot.telegram.InlineKeyboardButton;
@@ -18,15 +19,12 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.eclipse.microprofile.rest.client.inject.RestClient;
 
-import java.util.Optional;
-
 @ApplicationScoped
 @RequiredArgsConstructor
 @Slf4j
 public class TextService {
 
-    public static final String CONFIRMATION = "Запустить генерацию карусели из этого текста?";
-    public static final String LAUNCH = "Запустить генерацию";
+    public static final String CONFIRMATION = "Выбери шаблон — соберу карусель из этого текста.";
     public static final String CREATED = "Задача №%d создана. Перед ней в очереди: %d.";
     public static final String ALREADY_CREATED = "Уже запущено: задача №%d.";
     public static final String TEXT_ONLY = "Пришли текст — картинки, стикеры и файлы я не читаю.";
@@ -35,6 +33,7 @@ public class TextService {
     private final MessageService messages;
     private final ServiceMessages serviceMessages;
     private final TaskService tasks;
+    private final TemplateService templates;
     @RestClient
     private final TelegramApi telegramApi;
 
@@ -43,11 +42,16 @@ public class TextService {
             balances.reportEmpty(author);
             return;
         }
-        final var button = new InlineKeyboardButton(LAUNCH, String.valueOf(message.getId()));
+        final var offered = templates.listFor(author.getTelegramId());
+        if (offered.isEmpty()) {
+            log.error("Text in message {} left without buttons: no template is available to author {}",
+                    message.getId(), author.getId());
+            return;
+        }
         serviceMessages.send(SendMessageRequest.reply(author.getChatId(), message.getTelegramMessageId(),
-                CONFIRMATION, button));
-        log.info("Text received in message {}: {} characters, confirmation sent", message.getId(),
-                message.getText().length());
+                CONFIRMATION, offered.stream().map(template -> button(message, template)).toList()));
+        log.info("Text received in message {}: {} characters, {} templates offered", message.getId(),
+                message.getText().length(), offered.size());
     }
 
     public void askForText(final Author author) {
@@ -56,9 +60,13 @@ public class TextService {
     }
 
     public void launch(final Author author, final CallbackQuery query) {
-        final var text = textOf(author, query.data());
-        if (text.isEmpty()) {
-            log.warn("Press by author {} ignored: no text for callback data {}", author.getId(), query.data());
+        final var press = Press.of(query.data());
+        final var text = press.flatMap(pressed -> messages.getText(pressed.messageId(), author));
+        final var template = press.flatMap(
+                pressed -> templates.findAvailable(pressed.templateKey(), author.getTelegramId()));
+        if (text.isEmpty() || template.isEmpty()) {
+            log.warn("Press by author {} ignored: callback data {} names no text or no template", author.getId(),
+                    query.data());
             answer(query, null);
             return;
         }
@@ -70,18 +78,14 @@ public class TextService {
             deleteConfirmation(query);
             return;
         }
-        final var task = tasks.create(message, Template.BASIC, !balances.unlimited(author));
+        final var task = tasks.create(message, template.get().key(), !balances.unlimited(author));
         answer(query, null);
         deleteConfirmation(query);
         task.ifPresentOrElse(created -> report(author, message, created), () -> balances.reportEmpty(author));
     }
 
-    private Optional<Message> textOf(final Author author, final String data) {
-        try {
-            return messages.getText(Long.parseLong(data), author);
-        } catch (final NumberFormatException e) {
-            return Optional.empty();
-        }
+    private static InlineKeyboardButton button(final Message message, final Template template) {
+        return new InlineKeyboardButton(template.title(), new Press(message.getId(), template.key()).data());
     }
 
     private void report(final Author author, final Message message, final Task task) {

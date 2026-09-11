@@ -43,14 +43,26 @@ final class TemplateReader {
     }
 
     private static void read(final Path root, final Map<String, Template> templates) {
-        Stream.concat(directories(root.resolve(COMMON)),
-                        directories(root.resolve(AUTHORS)).flatMap(TemplateReader::directories))
-                .map(TemplateReader::of)
+        Stream.concat(directories(root.resolve(COMMON)).map(directory -> of(directory, null)),
+                        directories(root.resolve(AUTHORS)).flatMap(TemplateReader::owned))
                 .forEach(template -> {
                     if (templates.put(template.key(), template) != null) {
                         throw new IllegalStateException("template key %s is repeated".formatted(template.key()));
                     }
                 });
+    }
+
+    private static Stream<Template> owned(final Path author) {
+        final var owner = ownerOf(author.getFileName().toString());
+        return directories(author).map(directory -> of(directory, owner));
+    }
+
+    private static long ownerOf(final String telegramId) {
+        try {
+            return Long.parseLong(telegramId);
+        } catch (final NumberFormatException e) {
+            throw new IllegalStateException("template owner %s is no telegram id".formatted(telegramId));
+        }
     }
 
     private static Stream<Path> directories(final Path parent) {
@@ -64,7 +76,7 @@ final class TemplateReader {
         }
     }
 
-    private static Template of(final Path directory) {
+    private static Template of(final Path directory, final Long owner) {
         final var key = directory.getFileName().toString();
         if (key.length() > KEY_LENGTH || !KEY.matcher(key).matches()) {
             throw new IllegalStateException(
@@ -72,7 +84,7 @@ final class TemplateReader {
                             .formatted(key, KEY_LENGTH));
         }
         require(directory, key, INDEX);
-        return new Template(key, titleOf(require(directory, key, RULES), key), Tar.of(directory));
+        return new Template(key, titleOf(require(directory, key, RULES), key), owner, Tar.of(directory));
     }
 
     private static String require(final Path directory, final String key, final String name) {

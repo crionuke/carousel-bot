@@ -1,6 +1,12 @@
 package carouselbot.template;
 
-public record Template(String key, String title, byte[] archive) {
+public record Template(String key, String title, Long owner, byte[] archive) {
 
-    public static final String BASIC = "basic";
+    public boolean common() {
+        return owner == null;
+    }
+
+    public boolean availableTo(final long telegramId) {
+        return common() || owner == telegramId;
+    }
 }

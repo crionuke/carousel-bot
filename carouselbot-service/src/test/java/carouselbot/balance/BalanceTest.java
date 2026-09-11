@@ -39,6 +39,7 @@ class BalanceTest {
 
     static final long ADMIN = BotApiMock.FOURTH_ADMIN_TELEGRAM_ID;
     static final long CONFIRMATION_MESSAGE_ID = 778;
+    static final String TEMPLATE = "basic";
 
     @Inject
     AuthorRepository authors;
@@ -98,7 +99,7 @@ class BalanceTest {
         final var telegramMessageId = sendText(403, "a text to pay for");
         final var message = awaitMessage(403, "a text to pay for");
 
-        sendPress("b-spend", 403, String.valueOf(message.getId()));
+        sendPress("b-spend", 403, press(message));
 
         final var task = awaitTask(message);
         assertTrue(task.isCharged());
@@ -123,7 +124,7 @@ class BalanceTest {
         awaitReply(404, empty());
         BotApiMock.server.verify(0, sent(404, TextService.CONFIRMATION)
                 .withRequestBody(matchingJsonPath("$.reply_markup.inline_keyboard[0][0].callback_data",
-                        equalTo(String.valueOf(message.getId())))));
+                        equalTo(press(message)))));
     }
 
     @Test
@@ -132,7 +133,7 @@ class BalanceTest {
         final var message = awaitMessage(405, "a text to press late");
         drain(405);
 
-        sendPress("b-late", 405, String.valueOf(message.getId()));
+        sendPress("b-late", 405, press(message));
 
         awaitReply(405, empty());
         assertTrue(taskOf(message).isEmpty());
@@ -143,7 +144,7 @@ class BalanceTest {
     void failureGivesTheCarouselBack() {
         sendText(406, "a text that fails");
         final var message = awaitMessage(406, "a text that fails");
-        sendPress("b-fail", 406, String.valueOf(message.getId()));
+        sendPress("b-fail", 406, press(message));
         final var task = awaitTask(message);
         await().untilAsserted(() -> assertEquals(config.initial() - 1, balanceOf(406)));
 
@@ -159,7 +160,7 @@ class BalanceTest {
         final var message = awaitMessage(ADMIN, "an admin text");
         final var before = balanceOf(ADMIN);
 
-        sendPress("b-admin", ADMIN, String.valueOf(message.getId()));
+        sendPress("b-admin", ADMIN, press(message));
 
         final var task = awaitTask(message);
         assertFalse(task.isCharged());
@@ -168,6 +169,10 @@ class BalanceTest {
 
     private String empty() {
         return BalanceService.EMPTY_WITH_CONTACT.formatted(BotApiMock.CONTACT_TEXT);
+    }
+
+    private static String press(final Message message) {
+        return message.getId() + ":" + TEMPLATE;
     }
 
     private long sendText(final long telegramId, final String text) {

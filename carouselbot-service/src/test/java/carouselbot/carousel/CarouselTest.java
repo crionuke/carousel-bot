@@ -8,7 +8,6 @@ import carouselbot.message.MessageRepository;
 import carouselbot.servicemessage.ServiceMessageRepository;
 import carouselbot.task.Task;
 import carouselbot.task.TaskRepository;
-import carouselbot.template.Template;
 import carouselbot.telegram.User;
 import com.github.tomakehurst.wiremock.matching.RequestPatternBuilder;
 import io.quarkus.narayana.jta.QuarkusTransaction;
@@ -41,6 +40,7 @@ class CarouselTest {
     static final long CHAT_ID = 951;
     static final long UNREACHABLE_CHAT_ID = 952;
     static final long TEXT_MESSAGE_ID = 4242;
+    static final String TEMPLATE = "basic";
     static final String TITLE = "a worker title";
 
     @Inject
@@ -184,7 +184,7 @@ class CarouselTest {
             });
             final var message = new Message(author.getId(), chatId, TEXT_MESSAGE_ID, "a text", "{}");
             messages.persist(message);
-            final var task = new Task(message, Template.BASIC, false);
+            final var task = new Task(message, TEMPLATE, false);
             tasks.persist(task);
             return task.getId();
         });
