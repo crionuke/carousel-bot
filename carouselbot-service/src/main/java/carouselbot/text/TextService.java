@@ -8,7 +8,7 @@ import carouselbot.task.Task;
 import carouselbot.task.TaskService;
 import carouselbot.telegram.AnswerCallbackQueryRequest;
 import carouselbot.telegram.CallbackQuery;
-import carouselbot.telegram.EditMessageReplyMarkupRequest;
+import carouselbot.telegram.DeleteMessageRequest;
 import carouselbot.telegram.InlineKeyboardButton;
 import carouselbot.telegram.SendMessageRequest;
 import carouselbot.telegram.TelegramApi;
@@ -65,12 +65,12 @@ public class TextService {
         if (existing.isPresent()) {
             log.info("Press repeated: task {} exists for message {}", existing.get().getId(), message.getId());
             answer(query, ALREADY_CREATED.formatted(existing.get().getId()));
-            removeButton(query);
+            deleteConfirmation(query);
             return;
         }
         final var task = tasks.create(message, !balances.unlimited(author));
         answer(query, null);
-        removeButton(query);
+        deleteConfirmation(query);
         task.ifPresentOrElse(created -> report(author, message, created), () -> balances.reportEmpty(author));
     }
 
@@ -93,8 +93,12 @@ public class TextService {
         telegramApi.answerCallbackQuery(new AnswerCallbackQueryRequest(query.id(), text));
     }
 
-    private void removeButton(final CallbackQuery query) {
-        telegramApi.editMessageReplyMarkup(
-                new EditMessageReplyMarkupRequest(query.message().chat().id(), query.message().messageId()));
+    private void deleteConfirmation(final CallbackQuery query) {
+        final var messageId = query.message().messageId();
+        try {
+            telegramApi.deleteMessage(new DeleteMessageRequest(query.message().chat().id(), messageId));
+        } catch (final Exception e) {
+            log.warn("Confirmation {} not deleted: {}", messageId, e.getMessage());
+        }
     }
 }

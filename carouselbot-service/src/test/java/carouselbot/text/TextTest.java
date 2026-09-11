@@ -21,8 +21,10 @@ import java.util.Optional;
 import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
 import static com.github.tomakehurst.wiremock.client.WireMock.equalToJson;
 import static com.github.tomakehurst.wiremock.client.WireMock.get;
+import static com.github.tomakehurst.wiremock.client.WireMock.jsonResponse;
 import static com.github.tomakehurst.wiremock.client.WireMock.matchingJsonPath;
 import static com.github.tomakehurst.wiremock.client.WireMock.okJson;
+import static com.github.tomakehurst.wiremock.client.WireMock.post;
 import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 import static org.awaitility.Awaitility.await;
@@ -37,6 +39,7 @@ class TextTest {
     static final long ADMIN = BotApiMock.THIRD_ADMIN_TELEGRAM_ID;
     static final long STRANGER = 300;
     static final long CONFIRMATION_MESSAGE_ID = 777;
+    static final long DROPPED_MESSAGE_ID = 778;
 
     @Inject
     AuthorRepository authors;
@@ -70,14 +73,14 @@ class TextTest {
         final var telegramMessageId = sendText(ADMIN, "press me");
         final var message = awaitMessage(ADMIN, "press me");
 
-        final var removed = buttonRemovals(ADMIN);
+        final var deleted = confirmationDeletions(ADMIN, CONFIRMATION_MESSAGE_ID);
 
         sendPress("q-first", ADMIN, String.valueOf(message.getId()));
 
         final var task = awaitTask(message);
         assertEquals(Task.Status.WAITING, task.getStatus());
         awaitAnswer("q-first", null);
-        awaitButtonRemoved(ADMIN, removed + 1);
+        awaitConfirmationDeleted(ADMIN, CONFIRMATION_MESSAGE_ID, deleted + 1);
         await().untilAsserted(() -> BotApiMock.server.verify(1,
                 sent(ADMIN, TextService.CREATED.formatted(task.getId(), taskService.countAhead(task)))
                         .withRequestBody(matchingJsonPath("$.reply_parameters.message_id",
@@ -92,17 +95,30 @@ class TextTest {
     void secondPressReportsTheExistingTask() {
         sendText(ADMIN, "press twice");
         final var message = awaitMessage(ADMIN, "press twice");
-        final var removed = buttonRemovals(ADMIN);
+        final var deleted = confirmationDeletions(ADMIN, CONFIRMATION_MESSAGE_ID);
         sendPress("q-once", ADMIN, String.valueOf(message.getId()));
         final var task = awaitTask(message);
         awaitAnswer("q-once", null);
-        awaitButtonRemoved(ADMIN, removed + 1);
+        awaitConfirmationDeleted(ADMIN, CONFIRMATION_MESSAGE_ID, deleted + 1);
 
         sendPress("q-twice", ADMIN, String.valueOf(message.getId()));
 
         awaitAnswer("q-twice", TextService.ALREADY_CREATED.formatted(task.getId()));
         assertEquals(task.getId(), taskOf(message).orElseThrow().getId());
-        awaitButtonRemoved(ADMIN, removed + 2);
+        awaitConfirmationDeleted(ADMIN, CONFIRMATION_MESSAGE_ID, deleted + 2);
+    }
+
+    @Test
+    void pressOnDroppedConfirmationStillCreatesTheTask() {
+        dropConfirmation();
+        sendText(ADMIN, "confirmation is gone");
+        final var message = awaitMessage(ADMIN, "confirmation is gone");
+
+        sendPress("q-dropped", ADMIN, String.valueOf(message.getId()), DROPPED_MESSAGE_ID);
+
+        final var task = awaitTask(message);
+        awaitConfirmationDeleted(ADMIN, DROPPED_MESSAGE_ID, 1);
+        awaitReplies(ADMIN, TextService.CREATED.formatted(task.getId(), taskService.countAhead(task)), 1);
     }
 
     @Test
@@ -139,11 +155,16 @@ class TextTest {
     }
 
     private void sendPress(final String queryId, final long telegramId, final String data) {
+        sendPress(queryId, telegramId, data, CONFIRMATION_MESSAGE_ID);
+    }
+
+    private void sendPress(final String queryId, final long telegramId, final String data,
+                           final long confirmationMessageId) {
         final var updateId = BotApiMock.updateIds.incrementAndGet();
         final var update = ("{\"update_id\":%d,\"callback_query\":{\"id\":\"%s\",\"from\":{\"id\":%d},"
                 + "\"message\":{\"message_id\":%d,\"chat\":{\"id\":%d,\"type\":\"private\"},"
                 + "\"text\":\"%s\"},\"data\":\"%s\"}}")
-                .formatted(updateId, queryId, telegramId, CONFIRMATION_MESSAGE_ID, telegramId,
+                .formatted(updateId, queryId, telegramId, confirmationMessageId, telegramId,
                         TextService.CONFIRMATION, data);
         stubUpdate(updateId, update);
     }
@@ -157,6 +178,13 @@ class TextTest {
         BotApiMock.server.stubFor(get(urlPathEqualTo("/getUpdates"))
                 .withQueryParam("offset", equalTo(String.valueOf(updateId)))
                 .willReturn(okJson("{\"ok\":true,\"result\":[%s]}".formatted(update))));
+    }
+
+    private void dropConfirmation() {
+        BotApiMock.server.stubFor(post(urlPathEqualTo("/deleteMessage")).atPriority(1)
+                .withRequestBody(matchingJsonPath("$.message_id", equalTo(String.valueOf(DROPPED_MESSAGE_ID))))
+                .willReturn(jsonResponse("{\"ok\":false,\"error_code\":400,"
+                        + "\"description\":\"Bad Request: message to delete not found\"}", 400)));
     }
 
     private Author awaitAuthor(final long telegramId) {
@@ -211,17 +239,16 @@ class TextTest {
                 postRequestedFor(urlPathEqualTo("/answerCallbackQuery")).withRequestBody(equalToJson(body))));
     }
 
-    private RequestPatternBuilder buttonRemoval(final long chatId) {
-        return postRequestedFor(urlPathEqualTo("/editMessageReplyMarkup"))
-                .withRequestBody(equalToJson("{\"chat_id\":%d,\"message_id\":%d}"
-                        .formatted(chatId, CONFIRMATION_MESSAGE_ID)));
+    private RequestPatternBuilder confirmationDeletion(final long chatId, final long messageId) {
+        return postRequestedFor(urlPathEqualTo("/deleteMessage"))
+                .withRequestBody(equalToJson("{\"chat_id\":%d,\"message_id\":%d}".formatted(chatId, messageId)));
     }
 
-    private int buttonRemovals(final long chatId) {
-        return BotApiMock.server.countRequestsMatching(buttonRemoval(chatId).build()).getCount();
+    private int confirmationDeletions(final long chatId, final long messageId) {
+        return BotApiMock.server.countRequestsMatching(confirmationDeletion(chatId, messageId).build()).getCount();
     }
 
-    private void awaitButtonRemoved(final long chatId, final int count) {
-        await().untilAsserted(() -> BotApiMock.server.verify(count, buttonRemoval(chatId)));
+    private void awaitConfirmationDeleted(final long chatId, final long messageId, final int count) {
+        await().untilAsserted(() -> BotApiMock.server.verify(count, confirmationDeletion(chatId, messageId)));
     }
 }

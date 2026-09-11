@@ -31,6 +31,6 @@ public interface TelegramApi {
     OkResponse answerCallbackQuery(AnswerCallbackQueryRequest request);
 
     @POST
-    @Path("/editMessageReplyMarkup")
-    OkResponse editMessageReplyMarkup(EditMessageReplyMarkupRequest request);
+    @Path("/deleteMessage")
+    OkResponse deleteMessage(DeleteMessageRequest request);
 }
