@@ -18,16 +18,12 @@ next_task() {
     curl --silent --show-error --fail-with-body "${SERVICE_URL}/tasks/next"
 }
 
-task_id() {
-    sed -n 's/.*"id"[[:space:]]*:[[:space:]]*\([0-9][0-9]*\).*/\1/p' <<<"${1}"
+task_field() {
+    jq -r --arg field "${2}" '.[$field]' <<<"${1}"
 }
 
 task_text() {
     curl --silent --show-error --fail-with-body "${SERVICE_URL}/tasks/${1}/text"
-}
-
-template_key() {
-    sed -n 's/.*"templateKey"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' <<<"${1}"
 }
 
 unpack_template() {
@@ -51,17 +47,7 @@ title() {
     local DRAWING_DIR="${1}"
     (cd "${DRAWING_DIR}" && claude --model haiku -p "${TITLE_PROMPT}" --output-format json \
         <text.md >title.json 2>/dev/null) || return 0
-    json_string "${DRAWING_DIR}/title.json" result | sed 's/\\n/ /g'
-}
-
-json_number() {
-    local MATCH
-    MATCH=$(grep --only-matching "\"${2}\"[[:space:]]*:[[:space:]]*[0-9][0-9.eE+-]*" "${1}" | head -n 1) || true
-    echo "${MATCH##*:}"
-}
-
-json_string() {
-    sed -n "s/.*\"${2}\"[[:space:]]*:[[:space:]]*\"\([^\"]*\)\".*/\1/p" "${1}"
+    jq -r '.result // empty | gsub("\\s+"; " ")' "${DRAWING_DIR}/title.json" 2>/dev/null || true
 }
 
 reset_usage() {
@@ -74,20 +60,19 @@ reset_usage() {
 }
 
 count_run() {
-    local RUN="${1}" COST INPUT OUTPUT CACHED ELAPSED
+    local RUN="${1}" COST INPUT OUTPUT CACHED ELAPSED RUN_MODEL
     [[ -f "${RUN}" ]] || return 0
-    COST=$(json_number "${RUN}" total_cost_usd)
+    IFS=$'\t' read -r COST INPUT OUTPUT CACHED ELAPSED RUN_MODEL < <(jq -r '[.total_cost_usd,
+        (.usage.input_tokens // 0), (.usage.output_tokens // 0), (.usage.cache_read_input_tokens // 0),
+        (.duration_ms // 0), (.modelUsage // {} | keys_unsorted[0] // "")] | @tsv' "${RUN}" 2>/dev/null) \
+        || return 0
     [[ -n "${COST}" ]] || return 0
     COST_USD=$(awk -v total="${COST_USD:-0}" -v run="${COST}" 'BEGIN { printf "%.6f", total + run }')
-    INPUT=$(json_number "${RUN}" input_tokens)
-    OUTPUT=$(json_number "${RUN}" output_tokens)
-    CACHED=$(json_number "${RUN}" cache_read_input_tokens)
-    ELAPSED=$(json_number "${RUN}" duration_ms)
-    INPUT_TOKENS=$((INPUT_TOKENS + ${INPUT:-0}))
-    OUTPUT_TOKENS=$((OUTPUT_TOKENS + ${OUTPUT:-0}))
-    CACHE_READ_TOKENS=$((CACHE_READ_TOKENS + ${CACHED:-0}))
-    DURATION_MS=$((DURATION_MS + ${ELAPSED:-0}))
-    MODEL="${MODEL:-$(sed -n 's/.*"modelUsage"[[:space:]]*:[[:space:]]*{"\([^"]*\)".*/\1/p' "${RUN}")}"
+    INPUT_TOKENS=$((INPUT_TOKENS + INPUT))
+    OUTPUT_TOKENS=$((OUTPUT_TOKENS + OUTPUT))
+    CACHE_READ_TOKENS=$((CACHE_READ_TOKENS + CACHED))
+    DURATION_MS=$((DURATION_MS + ELAPSED))
+    MODEL="${MODEL:-${RUN_MODEL}}"
 }
 
 usage_parts() {
@@ -98,10 +83,14 @@ usage_parts() {
         --form-string "model=${MODEL}" --form-string "durationMs=${DURATION_MS}")
 }
 
-usage_fields() {
-    [[ -n "${COST_USD}" ]] || return 0
-    printf ',"costUsd":%s,"inputTokens":%s,"outputTokens":%s,"cacheReadTokens":%s,"model":"%s","durationMs":%s' \
-        "${COST_USD}" "${INPUT_TOKENS}" "${OUTPUT_TOKENS}" "${CACHE_READ_TOKENS}" "${MODEL}" "${DURATION_MS}"
+failure_body() {
+    local REASON="${1}"
+    [[ -n "${COST_USD}" ]] || { jq -n --arg reason "${REASON}" '{reason: $reason}'; return 0; }
+    jq -n --arg reason "${REASON}" --arg model "${MODEL}" --argjson costUsd "${COST_USD}" \
+        --argjson inputTokens "${INPUT_TOKENS}" --argjson outputTokens "${OUTPUT_TOKENS}" \
+        --argjson cacheReadTokens "${CACHE_READ_TOKENS}" --argjson durationMs "${DURATION_MS}" \
+        '{reason: $reason, costUsd: $costUsd, inputTokens: $inputTokens, outputTokens: $outputTokens,
+            cacheReadTokens: $cacheReadTokens, model: $model, durationMs: $durationMs}'
 }
 
 report() {
@@ -128,9 +117,9 @@ report() {
         fi
     else
         local REASON REPLY
-        REASON=$(tail -n 20 "${DRAWING_DIR}/stderr.log" | sed 's/["\\]/\\&/g' | tr '\n' ' ')
+        REASON=$(tail -n 20 "${DRAWING_DIR}/stderr.log" | tr '\n' ' ')
         if REPLY=$(curl --silent --show-error --fail-with-body -H 'content-type: application/json' \
-            --data "{\"reason\":\"${REASON:-no slides drawn}\"$(usage_fields)}" \
+            --data "$(failure_body "${REASON:-no slides drawn}")" \
             "${SERVICE_URL}/tasks/${TASK_ID}/failure"); then
             echo "Task ${TASK_ID} failed${COST_USD:+ after \$${COST_USD}}: ${REASON:-no slides drawn}" >&2
         else
@@ -141,8 +130,8 @@ report() {
 
 while true; do
     if TASK=$(next_task) && [[ -n "${TASK}" ]]; then
-        TASK_ID=$(task_id "${TASK}")
-        TEMPLATE_KEY=$(template_key "${TASK}")
+        TASK_ID=$(task_field "${TASK}" id)
+        TEMPLATE_KEY=$(task_field "${TASK}" templateKey)
         DRAWING_DIR="${TASKS}/${TASK_ID}/$(date -u +%Y%m%d-%H%M%S)"
         mkdir -p "${DRAWING_DIR}/out" "${DRAWING_DIR}/template"
         task_text "${TASK_ID}" >"${DRAWING_DIR}/text.md"

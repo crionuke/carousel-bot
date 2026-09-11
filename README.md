@@ -11,10 +11,10 @@ Two Maven modules, each an image:
 - **carouselbot-service** — Quarkus service: polls the Telegram Bot API for Messages from Authors, holds the
   Authors, the Messages, the Tasks and the Slides in Postgres, hands Tasks to the Worker over its internal API and
   takes Carousels and Failures back.
-- **carouselbot-worker** — the Worker: a Playwright image with Claude Code installed and a bash loop that asks the
-  service for a Task, runs Claude Code on it and posts the Slides back. Claude Code draws with the skill and the
-  renderer baked into the image under `/home/worker/workspace`, and with the Template the service hands out with
-  the Task.
+- **carouselbot-worker** — the Worker: a Playwright image with Claude Code and `jq` installed and a bash loop that
+  asks the service for a Task, runs Claude Code on it and posts the Slides back. Claude Code draws with the skill
+  and the renderer baked into the image under `/home/worker/workspace`, and with the Template the service hands
+  out with the Task.
 
 Postgres and the edge proxy are not this repo's: on the server they come from the `dev-server` repo (see
 [Deploy](#deploy)). The internal API has no route there, so only the Worker and the deploy user reach it.

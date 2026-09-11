@@ -1,5 +1,10 @@
 FROM mcr.microsoft.com/playwright:v1.63.0-noble
 
+# poll.sh reads the service's answers and Claude Code's session logs with jq.
+RUN apt-get update \
+    && apt-get install --yes --no-install-recommends jq \
+    && rm -rf /var/lib/apt/lists/*
+
 # Claude Code refuses --dangerously-skip-permissions as root, so the Worker runs as its own user.
 RUN useradd --create-home --shell /bin/bash worker \
     && npm install -g @anthropic-ai/claude-code@2.1.267 \

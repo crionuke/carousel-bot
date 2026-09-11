@@ -8,7 +8,6 @@ if [[ $# -ne 2 ]]; then
 fi
 
 TASK_ID="${1}"
-REASON=$(sed 's/["\\]/\\&/g' <<<"${2}")
 
 curl --silent --show-error --fail-with-body --write-out '%{http_code}\n' -H 'content-type: application/json' \
-    --data "{\"reason\":\"${REASON}\"}" "${SERVICE_URL}/tasks/${TASK_ID}/failure"
+    --data "$(jq -n --arg reason "${2}" '{reason: $reason}')" "${SERVICE_URL}/tasks/${TASK_ID}/failure"
