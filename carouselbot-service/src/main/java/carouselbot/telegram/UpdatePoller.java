@@ -108,6 +108,10 @@ public class UpdatePoller {
         final var author = authors.record(message.from(), message.chat().id());
         final var recorded = messages.record(author, message, payload);
         final var text = message.text() == null ? "" : message.text();
+        if (isText(text)) {
+            texts.confirm(author, recorded);
+            return;
+        }
         if (isCommand(text, START)) {
             authors.greet(author);
         } else if (isCommand(text, BALANCE)) {
@@ -116,12 +120,8 @@ public class UpdatePoller {
             contacts.report(author);
         } else if (isCommand(text, STATUS)) {
             statuses.report(author);
-        } else if (text.isEmpty()) {
-            texts.askForText(author);
         } else {
-            // A Text stays in the chat: the Carousel and the notice of a Failure are sent in reply to it.
-            texts.confirm(author, recorded);
-            return;
+            texts.askForText(author);
         }
         serviceMessages.expire(message.chat().id(), message.messageId());
     }
@@ -144,6 +144,15 @@ public class UpdatePoller {
         } else {
             texts.launch(author, query);
         }
+    }
+
+    private boolean isText(final String text) {
+        return !text.isEmpty() && !isCommand(text);
+    }
+
+    private boolean isCommand(final String text) {
+        return isCommand(text, START) || isCommand(text, BALANCE) || isCommand(text, CONTACT)
+                || isCommand(text, STATUS);
     }
 
     private boolean isCommand(final String text, final String command) {

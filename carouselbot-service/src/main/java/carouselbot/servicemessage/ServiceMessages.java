@@ -14,9 +14,6 @@ import java.time.Instant;
 
 import static io.quarkus.scheduler.Scheduled.ConcurrentExecution.SKIP;
 
-// Every reply the bot writes about itself goes out through here, and the Author's Message that prompted one is put
-// on the same clock; a Carousel and the notice of a Failure are no Service Messages and go through TelegramApi
-// itself.
 @ApplicationScoped
 @RequiredArgsConstructor
 @Slf4j
