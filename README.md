@@ -37,8 +37,8 @@ An Admin spends nothing and hears their Balance is unlimited.
 | `/contact` | `contact.text`, or that none is configured  |
 | `/status`  | The Author's Tasks, with a refresh button   |
 
-Every command takes the `@botname` suffix; the command list itself is filled by hand in
-[@BotFather](https://t.me/BotFather). Nothing in the bot refills a Balance — an Admin does it in the database:
+Every command takes the `@botname` suffix; the command list Telegram shows comes from
+[`bot_setup.sh`](#bot-setup). Nothing in the bot refills a Balance — an Admin does it in the database:
 
 ```bash
 docker exec carouselbot_postgres psql -U carouselbot -c \
@@ -106,7 +106,7 @@ carouselbot-worker, [poll.sh](carouselbot-worker/src/main/docker/poll.sh):
 
 | Service          | Credential                                       | Used for                              |
 |------------------|--------------------------------------------------|---------------------------------------|
-| Telegram Bot API | `TELEGRAM_BOT_TOKEN` from @BotFather             | Receiving Messages, sending Carousels |
+| Telegram Bot API | `TELEGRAM_BOT_TOKEN` from @BotFather             | Messages, Carousels, the bot profile  |
 | Claude           | `ANTHROPIC_API_KEY` or `CLAUDE_CODE_OAUTH_TOKEN` | Claude Code in the Worker             |
 
 ## Development
@@ -114,6 +114,22 @@ carouselbot-worker, [poll.sh](carouselbot-worker/src/main/docker/poll.sh):
 ```bash
 ./mvnw verify -Dquarkus.container-image.build=false
 ```
+
+## Bot setup
+
+What Telegram shows about the bot — the command list, the description, the short description and the name — lives
+in `bot_setup.sh` and is pushed to the Bot API from there; nothing is typed into
+[@BotFather](https://t.me/BotFather) by hand. Run it after a command changes or one of those texts is edited:
+
+```bash
+TELEGRAM_BOT_TOKEN=… ./bot_setup.sh
+```
+
+Every text goes up twice: in English without a `language_code`, the fallback for everyone Telegram has no
+dedicated text for, and in Russian under `ru`. The script sets up whichever bot the token belongs to — the dev bot
+and the production one each take their own — and prints every call with its status code. Telegram limits how often
+a name changes, so a rerun can answer 429 on `setMyName`; the script reports that and ignores it, the rest is
+already set.
 
 ## Local run
 

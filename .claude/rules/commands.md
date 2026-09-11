@@ -18,5 +18,7 @@ paths:
   `WAITING` and `IN_WORK` one, then the three finished last — under one `StatusService.REFRESH` button.
 - The `/status` answer is a snapshot: the button re-renders that same message and nothing else ever edits it; a
   Task with no title of its own is named by the head of its Text.
+- Every command the poller answers has a line in both command lists of `bot_setup.sh`; a command added or removed
+  lands with those lines.
 - A command creates nothing an ordinary Message does not: the Author row comes from the contact itself, a repeated
   command re-creates and re-dates nothing.
