@@ -29,9 +29,11 @@ public class StatusService {
     public static final String STATUS_IN_WORK = "в работе";
     public static final String STATUS_DONE = "готова";
     public static final String STATUS_FAILED = "не выполнена";
-    public static final String JUST_NOW = ", только что";
-    public static final String MINUTES_AGO = ", %d мин назад";
-    public static final String HOURS_AGO = ", %d ч %d мин назад";
+    public static final String JUST_NOW = "только что";
+    public static final String MINUTES_AGO = "%d мин назад";
+    public static final String HOURS_AGO = "%d ч %d мин назад";
+    public static final String SINCE_TAKEN = ", взята %s";
+    public static final String SINCE_FINISHED = ", %s";
     public static final String REFRESH = "Обновить";
 
     public static final String REFRESH_DATA = "status";
@@ -67,8 +69,15 @@ public class StatusService {
     }
 
     private static String line(final StatusView task) {
-        return LINE.formatted(task.id(), task.title(), name(task.status()),
-                task.finishedAgo().map(StatusService::ago).orElse(""));
+        return LINE.formatted(task.id(), task.title(), name(task.status()), suffix(task));
+    }
+
+    private static String suffix(final StatusView task) {
+        return switch (task.status()) {
+            case WAITING -> "";
+            case IN_WORK -> task.takenAgo().map(since -> SINCE_TAKEN.formatted(ago(since))).orElse("");
+            case DONE, FAILED -> task.finishedAgo().map(since -> SINCE_FINISHED.formatted(ago(since))).orElse("");
+        };
     }
 
     private static String name(final Task.Status status) {

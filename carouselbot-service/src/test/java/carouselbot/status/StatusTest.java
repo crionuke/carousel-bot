@@ -61,11 +61,13 @@ class StatusTest {
 
         awaitSnapshot(BUSY, String.join("\n",
                 line(inWork, LONG_TEXT.substring(0, StatusView.TITLE_LENGTH) + StatusView.CUT,
-                        StatusService.STATUS_IN_WORK, ""),
+                        StatusService.STATUS_IN_WORK, taken(StatusService.MINUTES_AGO.formatted(5))),
                 line(waiting, "Текст с переносом", StatusService.STATUS_WAITING, ""),
-                line(justNow, "Свежая", StatusService.STATUS_FAILED, StatusService.JUST_NOW),
-                line(minutes, "Недавняя", StatusService.STATUS_DONE, StatusService.MINUTES_AGO.formatted(17)),
-                line(hours, "Давняя", StatusService.STATUS_DONE, StatusService.HOURS_AGO.formatted(1, 5))));
+                line(justNow, "Свежая", StatusService.STATUS_FAILED, finished(StatusService.JUST_NOW)),
+                line(minutes, "Недавняя", StatusService.STATUS_DONE,
+                        finished(StatusService.MINUTES_AGO.formatted(17))),
+                line(hours, "Давняя", StatusService.STATUS_DONE,
+                        finished(StatusService.HOURS_AGO.formatted(1, 5)))));
     }
 
     @Test
@@ -97,6 +99,14 @@ class StatusTest {
         await().untilAsserted(() -> BotApiMock.server.verify(1,
                 postRequestedFor(urlPathEqualTo("/answerCallbackQuery"))
                         .withRequestBody(equalToJson("{\"callback_query_id\":\"q-refresh\"}"))));
+    }
+
+    private static String taken(final String ago) {
+        return StatusService.SINCE_TAKEN.formatted(ago);
+    }
+
+    private static String finished(final String ago) {
+        return StatusService.SINCE_FINISHED.formatted(ago);
     }
 
     private static String line(final Task task, final String title, final String status, final String ago) {
