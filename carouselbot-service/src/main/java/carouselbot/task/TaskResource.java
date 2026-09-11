@@ -1,6 +1,7 @@
 package carouselbot.task;
 
 import carouselbot.carousel.CarouselService;
+import carouselbot.template.TemplateService;
 import jakarta.validation.Valid;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
@@ -23,8 +24,12 @@ import java.util.NoSuchElementException;
 @Slf4j
 public class TaskResource {
 
+    static final String TAR = "application/x-tar";
+    static final String TEMPLATE_GONE = "template %s does not exist";
+
     private final TaskService tasks;
     private final CarouselService carousels;
+    private final TemplateService templates;
 
     @GET
     public List<TaskView> all() {
@@ -44,6 +49,20 @@ public class TaskResource {
     @Produces(MediaType.TEXT_PLAIN)
     public String text(@PathParam("id") final long id) {
         return tasks.getText(id);
+    }
+
+    @GET
+    @Path("/{id}/template")
+    @Produces(TAR)
+    public byte[] template(@PathParam("id") final long id) {
+        final var key = tasks.getTemplateKey(id);
+        final var template = templates.find(key);
+        if (template.isEmpty()) {
+            tasks.fail(id, TEMPLATE_GONE.formatted(key), null);
+            carousels.reportFailure(id);
+            throw new NoSuchElementException("Task %d draws with template %s, which is gone".formatted(id, key));
+        }
+        return template.get().archive();
     }
 
     @POST

@@ -8,6 +8,7 @@ import carouselbot.message.MessageRepository;
 import carouselbot.task.Task;
 import carouselbot.task.TaskRepository;
 import carouselbot.task.Title;
+import carouselbot.template.Template;
 import com.github.tomakehurst.wiremock.matching.RequestPatternBuilder;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.common.QuarkusTestResource;
@@ -161,7 +162,7 @@ class StatusTest {
             final var message = new Message(author.getId(), author.getChatId(),
                     BotApiMock.messageIds.incrementAndGet(), text, "{}");
             messages.persist(message);
-            final var task = new Task(message, true);
+            final var task = new Task(message, Template.BASIC, true);
             tasks.persist(task);
             tasks.update("status = ?1, takenAt = ?2, finishedAt = ?3 where id = ?4", status, takenAt, finishedAt,
                     task.getId());

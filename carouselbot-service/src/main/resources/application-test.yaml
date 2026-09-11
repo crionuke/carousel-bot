@@ -1,2 +1,5 @@
 telegram:
   bot-token: test-bot-token
+
+template:
+  root: test-templates

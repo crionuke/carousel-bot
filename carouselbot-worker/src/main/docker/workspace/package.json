@@ -2,7 +2,7 @@
   "name": "carouselbot-worker",
   "private": true,
   "type": "module",
-  "description": "Renders the Slides of a Carousel from carousel.html.",
+  "description": "Renders the Slides of a Carousel from the Template of its Task.",
   "scripts": {
     "render": "node render.mjs"
   },

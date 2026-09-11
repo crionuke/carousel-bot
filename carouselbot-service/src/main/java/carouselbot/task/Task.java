@@ -39,6 +39,9 @@ public class Task {
     @Column(nullable = false)
     private Status status;
 
+    @Column(nullable = false)
+    private String templateKey;
+
     @Getter(AccessLevel.NONE)
     private String title;
 
@@ -63,8 +66,9 @@ public class Task {
     protected Task() {
     }
 
-    public Task(final Message message, final boolean charged) {
+    public Task(final Message message, final String templateKey, final boolean charged) {
         this.message = message;
+        this.templateKey = templateKey;
         this.status = Status.WAITING;
         this.charged = charged;
     }

@@ -26,6 +26,21 @@ task_text() {
     curl --silent --show-error --fail-with-body "${SERVICE_URL}/tasks/${1}/text"
 }
 
+template_key() {
+    sed -n 's/.*"templateKey"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' <<<"${1}"
+}
+
+# The Template of a Task comes with it and stays in its drawing directory: nothing of it lives in the workspace.
+unpack_template() {
+    local TASK_ID="${1}" DRAWING_DIR="${2}" ARCHIVE="${2}/template.tar" TAKEN=0
+    curl --silent --show-error --fail-with-body --output "${ARCHIVE}" \
+        "${SERVICE_URL}/tasks/${TASK_ID}/template" \
+        && tar -x -f "${ARCHIVE}" -C "${DRAWING_DIR}/template" \
+        || TAKEN=1
+    rm -f "${ARCHIVE}"
+    return "${TAKEN}"
+}
+
 draw() {
     local DRAWING_DIR="${1}"
     (cd "${WORKSPACE}" && claude --model "${ANTHROPIC_MODEL}" -p "/generate-carousel ${DRAWING_DIR}" \
@@ -128,12 +143,17 @@ report() {
 while true; do
     if TASK=$(next_task) && [[ -n "${TASK}" ]]; then
         TASK_ID=$(task_id "${TASK}")
+        TEMPLATE_KEY=$(template_key "${TASK}")
         DRAWING_DIR="${TASKS}/${TASK_ID}/$(date -u +%Y%m%d-%H%M%S)"
-        mkdir -p "${DRAWING_DIR}/out"
+        mkdir -p "${DRAWING_DIR}/out" "${DRAWING_DIR}/template"
         task_text "${TASK_ID}" >"${DRAWING_DIR}/text.md"
-        echo "Task ${TASK_ID} taken into ${DRAWING_DIR}"
-        draw "${DRAWING_DIR}" || true
-        report "${TASK_ID}" "${DRAWING_DIR}"
+        echo "Task ${TASK_ID} taken into ${DRAWING_DIR}, template ${TEMPLATE_KEY}"
+        if unpack_template "${TASK_ID}" "${DRAWING_DIR}"; then
+            draw "${DRAWING_DIR}" || true
+            report "${TASK_ID}" "${DRAWING_DIR}"
+        else
+            echo "Task ${TASK_ID} not drawn: template ${TEMPLATE_KEY} was not given out" >&2
+        fi
     fi
     sleep "${POLL_INTERVAL}"
 done

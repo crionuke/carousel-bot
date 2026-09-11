@@ -6,6 +6,7 @@ import carouselbot.author.AuthorRepository;
 import carouselbot.message.Message;
 import carouselbot.message.MessageRepository;
 import carouselbot.slide.SlideRepository;
+import carouselbot.template.Template;
 import carouselbot.telegram.User;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.common.QuarkusTestResource;
@@ -18,7 +19,10 @@ import org.junit.jupiter.api.Test;
 import java.io.ByteArrayOutputStream;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.contains;
@@ -28,6 +32,7 @@ import static org.hamcrest.Matchers.notNullValue;
 import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @QuarkusTest
 @QuarkusTestResource(BotApiMock.class)
@@ -36,6 +41,7 @@ class TaskApiTest {
     static final byte[] PNG = png(1080, 1350);
     static final long TELEGRAM_ID = 900;
     static final String BOUNDARY = "----carouselbot";
+    static final int TAR_BLOCK = 512;
 
     @Inject
     AuthorRepository authors;
@@ -69,7 +75,8 @@ class TaskApiTest {
         final var second = createTask("second");
 
         given().get("/tasks/next").then().statusCode(200)
-                .body("id", is((int) first)).body("status", is("IN_WORK")).body("text", nullValue());
+                .body("id", is((int) first)).body("status", is("IN_WORK"))
+                .body("templateKey", is(Template.BASIC)).body("text", nullValue());
         given().get("/tasks/next").then().statusCode(200).body("id", is((int) first));
         given().get("/tasks").then().statusCode(200).body("size()", is(2))
                 .body("[0].id", is((int) first)).body("[0].status", is("IN_WORK")).body("[0].createdAt", notNullValue())
@@ -78,6 +85,39 @@ class TaskApiTest {
                 .body("[0].slides", empty());
         given().get("/tasks/" + first + "/text").then().statusCode(200)
                 .contentType("text/plain").body(is("first\nline \"quoted\""));
+    }
+
+    @Test
+    void handsOutTheTemplateOfTheTaskAsATar() {
+        final var id = createTask("a text");
+        given().get("/tasks/next").then().statusCode(200);
+
+        final var archive = given().get("/tasks/" + id + "/template").then().statusCode(200)
+                .contentType(TaskResource.TAR).extract().asByteArray();
+
+        final var files = unpack(archive);
+        assertEquals(List.of("TEMPLATE.md", "index.html"), List.copyOf(files.keySet()));
+        assertTrue(new String(files.get("TEMPLATE.md"), StandardCharsets.UTF_8).contains("title: Базовый"));
+        assertEquals(0, archive.length % TAR_BLOCK);
+    }
+
+    @Test
+    void templateThatIsGoneFailsTheTaskAndRefundsTheBalance() {
+        final var id = createTask("a text", "vanished", true);
+        final var balance = balanceOfAuthor();
+        given().get("/tasks/next").then().statusCode(200).body("templateKey", is("vanished"));
+
+        given().get("/tasks/" + id + "/template").then().statusCode(404);
+
+        given().get("/tasks").then().body("[0].status", is("FAILED"))
+                .body("[0].reason", is(TaskResource.TEMPLATE_GONE.formatted("vanished")));
+        given().get("/tasks/next").then().statusCode(204);
+        assertEquals(balance + 1, balanceOfAuthor());
+    }
+
+    @Test
+    void rejectsTheTemplateOfAnUnknownTask() {
+        given().get("/tasks/999999/template").then().statusCode(404);
     }
 
     @Test
@@ -297,6 +337,25 @@ class TaskApiTest {
         body.writeBytes(part.getBytes(StandardCharsets.UTF_8));
     }
 
+    /** The files of a ustar archive by name: a 512-byte header, the size octal at 124, then the content padded. */
+    static Map<String, byte[]> unpack(final byte[] archive) {
+        final var files = new LinkedHashMap<String, byte[]>();
+        var at = 0;
+        while (at + TAR_BLOCK <= archive.length && archive[at] != 0) {
+            final var header = new String(archive, at, TAR_BLOCK, StandardCharsets.UTF_8);
+            final var size = Integer.parseInt(header.substring(124, 136).replace("\0", "").trim(), 8);
+            at += TAR_BLOCK;
+            files.put(header.substring(0, header.indexOf('\0')), Arrays.copyOfRange(archive, at, at + size));
+            at += (size + TAR_BLOCK - 1) / TAR_BLOCK * TAR_BLOCK;
+        }
+        return files;
+    }
+
+    private int balanceOfAuthor() {
+        return QuarkusTransaction.requiringNew().call(() -> authors.findByTelegramId(TELEGRAM_ID).orElseThrow())
+                .getBalance();
+    }
+
     static byte[] png(final int width, final int height) {
         return ByteBuffer.allocate(33)
                 .put(new byte[]{(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A})
@@ -308,6 +367,10 @@ class TaskApiTest {
     }
 
     private long createTask(final String text) {
+        return createTask(text, Template.BASIC, false);
+    }
+
+    private long createTask(final String text, final String templateKey, final boolean charged) {
         return QuarkusTransaction.requiringNew().call(() -> {
             final var author = authors.findByTelegramId(TELEGRAM_ID).orElseGet(() -> {
                 final var created = new Author(new User(TELEGRAM_ID, null, null, null, null), TELEGRAM_ID, 0);
@@ -316,7 +379,7 @@ class TaskApiTest {
             });
             final var message = new Message(author.getId(), TELEGRAM_ID, 1L, text, "{}");
             messages.persist(message);
-            final var task = new Task(message, false);
+            final var task = new Task(message, templateKey, charged);
             tasks.persist(task);
             return task.getId();
         });

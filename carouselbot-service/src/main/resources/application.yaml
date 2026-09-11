@@ -24,6 +24,10 @@ quarkus:
   jackson:
     fail-on-unknown-properties: true
 
+  # The Templates share the Qute root; only PageResource/ under it is a page of the site.
+  qute:
+    template-path-exclude: '^\..*|.*/\..*$|^(common|authors)/.*'
+
   rest-client:
     telegram:
       url: https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}
@@ -58,6 +62,9 @@ balance:
 
 contact:
   text: ${CONTACT_TEXT:}
+
+template:
+  root: templates
 
 telegram:
   poll-timeout: 30

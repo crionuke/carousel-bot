@@ -1,0 +1,125 @@
+package carouselbot.template;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class TemplateTest {
+
+    static final String INDEX = "<template data-kind=\"title\"><section class=\"slide\"></section></template>";
+    static final String RULES = "---\ntitle:  Базовый \n---\n\nThe rules.\n";
+
+    @TempDir
+    Path root;
+
+    @Test
+    void readsTheTemplatesTheServiceShips() {
+        final var templates = TemplateReader.read("templates");
+
+        assertEquals(Set.of("basic", "poster"), templates.keySet());
+        assertEquals("Базовый", templates.get("basic").title());
+        assertEquals("Постер", templates.get("poster").title());
+        assertTrue(new String(templates.get("poster").archive(), StandardCharsets.ISO_8859_1)
+                .contains("background.png"));
+    }
+
+    @Test
+    void readsACommonTemplateAndAnAuthorsOwn() {
+        write("common/basic", INDEX, RULES);
+        write("authors/900/mine", INDEX, RULES);
+
+        final var templates = TemplateReader.read(root);
+
+        assertEquals(Set.of("basic", "mine"), templates.keySet());
+        assertEquals("Базовый", templates.get("basic").title());
+    }
+
+    @Test
+    void failsOnAMissingIndex() {
+        write("common/basic", null, RULES);
+
+        assertEquals("template basic has no index.html", failure());
+    }
+
+    @Test
+    void failsOnAnEmptyIndex() {
+        write("common/basic", "", RULES);
+
+        assertEquals("template basic has no index.html", failure());
+    }
+
+    @Test
+    void failsOnMissingRules() {
+        write("common/basic", INDEX, null);
+
+        assertEquals("template basic has no TEMPLATE.md", failure());
+    }
+
+    @Test
+    void failsOnEmptyRules() {
+        write("common/basic", INDEX, "");
+
+        assertEquals("template basic has no TEMPLATE.md", failure());
+    }
+
+    @Test
+    void failsOnRulesWithoutATitle() {
+        write("common/basic", INDEX, "---\nkind: basic\n---\n\nThe rules.\n");
+
+        assertEquals("template basic has no title", failure());
+    }
+
+    @Test
+    void failsOnAKeyOfAnAuthorRepeatingACommonOne() {
+        write("common/basic", INDEX, RULES);
+        write("authors/900/basic", INDEX, RULES);
+
+        assertEquals("template key basic is repeated", failure());
+    }
+
+    @Test
+    void failsOnAKeyThatIsNoKey() {
+        write("common/Basic", INDEX, RULES);
+
+        assertEquals("template key Basic is not lowercase ASCII words joined with hyphens, at most 32 characters",
+                failure());
+    }
+
+    @Test
+    void failsOnAKeyTooLong() {
+        final var key = "a".repeat(TemplateReader.KEY_LENGTH + 1);
+        write("common/" + key, INDEX, RULES);
+
+        assertEquals("template key %s is not lowercase ASCII words joined with hyphens, at most 32 characters"
+                .formatted(key), failure());
+    }
+
+    /** A {@code null} content leaves the file out altogether; an empty one writes it empty. */
+    private void write(final String directory, final String index, final String rules) {
+        try {
+            final var path = Files.createDirectories(root.resolve(directory));
+            if (index != null) {
+                Files.writeString(path.resolve(TemplateReader.INDEX), index);
+            }
+            if (rules != null) {
+                Files.writeString(path.resolve(TemplateReader.RULES), rules);
+            }
+        } catch (final IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    private String failure() {
+        return assertThrows(IllegalStateException.class, () -> TemplateReader.read(root)).getMessage();
+    }
+}

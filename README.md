@@ -12,8 +12,9 @@ Two Maven modules, each an image:
   Authors, the Messages, the Tasks and the Slides in Postgres, hands Tasks to the Worker over its internal API and
   takes Carousels and Failures back.
 - **carouselbot-worker** — the Worker: a Playwright image with Claude Code installed and a bash loop that asks the
-  service for a Task, runs Claude Code on it and posts the Slides back. Claude Code draws with the skill, the
-  template and the renderer baked into the image under `/home/worker/workspace`.
+  service for a Task, runs Claude Code on it and posts the Slides back. Claude Code draws with the skill and the
+  renderer baked into the image under `/home/worker/workspace`, and with the Template the service hands out with
+  the Task.
 
 Postgres and the edge proxy are not this repo's: on the server they come from the `dev-server` repo (see
 [Deploy](#deploy)). The internal API has no route there, so only the Worker and the deploy user reach it.
@@ -36,6 +37,7 @@ comes out wrong:
 | File          | What it holds                                                    |
 |---------------|------------------------------------------------------------------|
 | `text.md`     | The Text the Task was made from                                  |
+| `template/`   | The Template the Task draws with, unpacked, `index.html` filled  |
 | `out/*.png`   | The Slides drawn, whether or not they passed the service's check |
 | `claude.json` | The drawing's session log, from `claude --output-format json`    |
 | `title.json`  | The titling run's session log, the title itself among it         |
@@ -50,6 +52,27 @@ docker cp carouselbot_worker:/home/worker/tasks/42 .
 
 A drawing leaves about 2 MB behind, nearly all of it Slides, and the volume only grows. Pruning is nobody's job in
 the Worker: an Admin deletes directories by hand, or a cron on the server does it for them.
+
+## Templates
+
+A Carousel is drawn with a Template: a directory of files in the service's image under
+`carouselbot-service/src/main/resources/templates/`, named by its key. It holds `index.html` with a
+`<template data-kind="…">` sample per kind of Slide it offers, the pictures and fonts those samples use, and
+`TEMPLATE.md` — the title in front matter, the rules the model follows below it.
+
+| Key      | Title   | What it draws                                        |
+|----------|---------|------------------------------------------------------|
+| `basic`  | Базовый | Black text on white, no pictures                     |
+| `poster` | Постер  | Large type over the Template's own `background.png`  |
+
+`common/<key>/` is offered to every Author, `authors/<telegram id>/<key>/` to that Author alone. A key is
+lowercase ASCII words joined with hyphens, at most 32 characters, and no two Templates share one. The service
+reads the whole set at startup and refuses to start on a Template without `index.html`, without `TEMPLATE.md`,
+without a title, or with a key that repeats or is no key.
+
+A Template is added by putting a directory in the repository and redeploying — nothing in the bot makes or edits
+one. Every Task is launched with `basic` for now; it keeps the key it was launched with, and a Task whose
+Template is gone by the time the Worker asks for it ends as a Failure with the Balance given back.
 
 ## Balance
 
@@ -80,6 +103,7 @@ docker exec carouselbot_postgres psql -U carouselbot -c \
 | `GET /tasks`               | Admin  | All Tasks, oldest first; on the server via `docker exec carouselbot_service`            |
 | `GET /tasks/next`          | Worker | The Task in work, else the oldest waiting Task taken into work, as `{id, status}`; 204 when none |
 | `GET /tasks/{id}/text`     | Worker | The Text of the Task as `text/plain`; 404 when there is no such Task                    |
+| `GET /tasks/{id}/template` | Worker | The Template of the Task as an uncompressed `application/x-tar`; 404 when there is no such Task, and when its Template is gone the Task is failed |
 | `POST /tasks/{id}/result`  | Worker | The Slides as multipart `slides` parts, with the title and what it spent; 202 and the album sent, or 400 and the Task failed |
 | `POST /tasks/{id}/failure` | Worker | The Failure of the Task as JSON `{"reason": …}` with what it spent; 202 and the Admin told |
 | `GET /`                    | anyone | The page at `carousel.example.com`: a line naming the bot, nothing more                      |
@@ -119,6 +143,7 @@ carouselbot-service, [application.yaml](carouselbot-service/src/main/resources/a
 | `admin.telegram-ids`    | `${ADMIN_TELEGRAM_IDS:}` | Telegram ids of the Admins, comma-separated  |
 | `balance.initial`       | `${BALANCE_INITIAL:5}`   | Carousels a new Author starts with           |
 | `contact.text`          | `${CONTACT_TEXT:}`       | How to reach the maintainer                  |
+| `template.root`         | `templates`              | Classpath directory the Templates are read from |
 | `telegram.bot-token`    | `${TELEGRAM_BOT_TOKEN}`  | Telegram Bot API token                       |
 | `telegram.poll-timeout` | `30`                     | `getUpdates` long-poll timeout, seconds      |
 

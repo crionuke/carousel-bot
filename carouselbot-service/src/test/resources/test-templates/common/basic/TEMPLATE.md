@@ -1,0 +1,7 @@
+---
+title: Базовый
+---
+
+# Basic
+
+The set the tests draw with: one kind of Slide and no pictures.

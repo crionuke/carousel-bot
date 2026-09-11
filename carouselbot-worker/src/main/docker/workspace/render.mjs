@@ -1,12 +1,11 @@
 import {createServer} from "node:http";
 import {createReadStream} from "node:fs";
 import {mkdir, readFile, stat} from "node:fs/promises";
-import {dirname, join, normalize, resolve} from "node:path";
-import {fileURLToPath} from "node:url";
+import {join, normalize, resolve} from "node:path";
 import {chromium} from "playwright";
 
-const here = dirname(fileURLToPath(import.meta.url));
-const out = resolve(process.argv[2] ?? "out");
+const root = resolve(process.argv[2] ?? "template");
+const out = resolve(process.argv[3] ?? "out");
 
 const types = {
     ".html": "text/html; charset=utf-8",
@@ -18,8 +17,8 @@ const types = {
 const serve = () => new Promise(ready => {
     const server = createServer(async (request, response) => {
         const asked = normalize(decodeURIComponent(new URL(request.url, "http://x").pathname));
-        const file = join(here, asked);
-        if (!file.startsWith(here)) {
+        const file = join(root, asked);
+        if (!file.startsWith(root)) {
             response.writeHead(403).end();
             return;
         }
@@ -36,11 +35,15 @@ const serve = () => new Promise(ready => {
 });
 
 const server = await serve();
-const address = `http://127.0.0.1:${server.address().port}/carousel.html`;
+const origin = `http://127.0.0.1:${server.address().port}`;
 
 const browser = await chromium.launch();
 const page = await browser.newPage({colorScheme: "light", deviceScaleFactor: 1});
-await page.goto(address, {waitUntil: "networkidle"});
+// A Template draws with its own files alone: everything else the page asks for never leaves the container.
+await page.route("**", route => route.request().url().startsWith(`${origin}/`)
+    ? route.continue()
+    : route.abort());
+await page.goto(`${origin}/index.html`, {waitUntil: "networkidle"});
 await page.evaluate(() => document.fonts.ready);
 
 await mkdir(out, {recursive: true});

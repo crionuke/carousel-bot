@@ -7,6 +7,7 @@ import carouselbot.message.Message;
 import carouselbot.message.MessageRepository;
 import carouselbot.task.Task;
 import carouselbot.task.TaskRepository;
+import carouselbot.template.Template;
 import carouselbot.telegram.User;
 import com.github.tomakehurst.wiremock.matching.RequestPatternBuilder;
 import io.quarkus.narayana.jta.QuarkusTransaction;
@@ -171,7 +172,7 @@ class CarouselTest {
             });
             final var message = new Message(author.getId(), chatId, TEXT_MESSAGE_ID, "a text", "{}");
             messages.persist(message);
-            final var task = new Task(message, false);
+            final var task = new Task(message, Template.BASIC, false);
             tasks.persist(task);
             return task.getId();
         });

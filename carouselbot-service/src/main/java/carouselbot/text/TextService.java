@@ -6,6 +6,7 @@ import carouselbot.message.Message;
 import carouselbot.message.MessageService;
 import carouselbot.task.Task;
 import carouselbot.task.TaskService;
+import carouselbot.template.Template;
 import carouselbot.telegram.AnswerCallbackQueryRequest;
 import carouselbot.telegram.CallbackQuery;
 import carouselbot.telegram.DeleteMessageRequest;
@@ -68,7 +69,7 @@ public class TextService {
             deleteConfirmation(query);
             return;
         }
-        final var task = tasks.create(message, !balances.unlimited(author));
+        final var task = tasks.create(message, Template.BASIC, !balances.unlimited(author));
         answer(query, null);
         deleteConfirmation(query);
         task.ifPresentOrElse(created -> report(author, message, created), () -> balances.reportEmpty(author));

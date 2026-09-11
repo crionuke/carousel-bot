@@ -1,0 +1,107 @@
+package carouselbot.template;
+
+import io.quarkus.runtime.util.ClassPathUtils;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
+
+final class TemplateReader {
+
+    static final String INDEX = "index.html";
+    static final String RULES = "TEMPLATE.md";
+    static final int KEY_LENGTH = 32;
+
+    private static final String COMMON = "common";
+    private static final String AUTHORS = "authors";
+    private static final Pattern KEY = Pattern.compile("[a-z]+(-[a-z]+)*");
+    private static final String FRONT_MATTER = "---";
+    private static final String TITLE = "title:";
+
+    private TemplateReader() {
+    }
+
+    /** Every Template the classpath carries under {@code root}, however many places the root comes from. */
+    static Map<String, Template> read(final String root) {
+        final var templates = new LinkedHashMap<String, Template>();
+        try {
+            ClassPathUtils.consumeAsPaths(root, path -> read(path, templates));
+        } catch (final IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        return templates;
+    }
+
+    /** Every Template under one root on disk. */
+    static Map<String, Template> read(final Path root) {
+        final var templates = new LinkedHashMap<String, Template>();
+        read(root, templates);
+        return templates;
+    }
+
+    private static void read(final Path root, final Map<String, Template> templates) {
+        Stream.concat(directories(root.resolve(COMMON)),
+                        directories(root.resolve(AUTHORS)).flatMap(TemplateReader::directories))
+                .map(TemplateReader::of)
+                .forEach(template -> {
+                    if (templates.put(template.key(), template) != null) {
+                        throw new IllegalStateException("template key %s is repeated".formatted(template.key()));
+                    }
+                });
+    }
+
+    private static Stream<Path> directories(final Path parent) {
+        if (!Files.isDirectory(parent)) {
+            return Stream.empty();
+        }
+        try (var children = Files.list(parent)) {
+            return children.filter(Files::isDirectory).sorted().toList().stream();
+        } catch (final IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    private static Template of(final Path directory) {
+        final var key = directory.getFileName().toString();
+        if (key.length() > KEY_LENGTH || !KEY.matcher(key).matches()) {
+            throw new IllegalStateException(
+                    "template key %s is not lowercase ASCII words joined with hyphens, at most %d characters"
+                            .formatted(key, KEY_LENGTH));
+        }
+        require(directory, key, INDEX);
+        return new Template(key, titleOf(require(directory, key, RULES), key), Tar.of(directory));
+    }
+
+    private static String require(final Path directory, final String key, final String name) {
+        final var file = directory.resolve(name);
+        try {
+            final var content = Files.isRegularFile(file) ? Files.readString(file) : "";
+            if (content.isBlank()) {
+                throw new IllegalStateException("template %s has no %s".formatted(key, name));
+            }
+            return content;
+        } catch (final IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    private static String titleOf(final String rules, final String key) {
+        final var lines = rules.lines().toList();
+        if (FRONT_MATTER.equals(lines.getFirst().strip())) {
+            for (final var line : lines.subList(1, lines.size())) {
+                if (FRONT_MATTER.equals(line.strip())) {
+                    break;
+                }
+                if (line.startsWith(TITLE) && !line.substring(TITLE.length()).isBlank()) {
+                    return line.substring(TITLE.length()).strip();
+                }
+            }
+        }
+        throw new IllegalStateException("template %s has no title".formatted(key));
+    }
+}
