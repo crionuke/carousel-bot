@@ -13,7 +13,8 @@ paths:
   nothing and print the response with its status code.
 - `bot_setup.sh` is the only home of what Telegram shows about the bot — the name, the description, the short
   description and the command list — each in English without a `language_code` and in Russian under `ru`, and
-  none of them a copy of a reply text the service sends.
+  none of them a copy of a reply text the service sends; the profile photo goes up with them, from `icon.png`
+  beside the script.
 - The Worker's `poll.sh` reads the Text from `GET /tasks/{id}/text`, never out of the JSON of `GET /tasks/next`.
 - A Task is done when `out/` holds at least one PNG after Claude Code returns, whatever its exit code; otherwise it
   is failed with the tail of Claude Code's stderr as the reason. The drawing run's own output is never read.

@@ -146,19 +146,21 @@ carouselbot-worker, [poll.sh](carouselbot-worker/src/main/docker/poll.sh):
 
 ## Bot setup
 
-What Telegram shows about the bot — the command list, the description, the short description and the name — lives
-in `bot_setup.sh` and is pushed to the Bot API from there; nothing is typed into
-[@BotFather](https://t.me/BotFather) by hand. Run it after a command changes or one of those texts is edited:
+What Telegram shows about the bot — the command list, the description, the short description, the name and the
+profile photo — lives in `bot_setup.sh` and is pushed to the Bot API from there; nothing is typed into
+[@BotFather](https://t.me/BotFather) by hand. Run it after a command changes, one of those texts is edited or the
+icon is redrawn:
 
 ```bash
 TELEGRAM_BOT_TOKEN=… ./bot_setup.sh
 ```
 
 Every text goes up twice: in English without a `language_code`, the fallback for everyone Telegram has no
-dedicated text for, and in Russian under `ru`. The script sets up whichever bot the token belongs to — the dev bot
-and the production one each take their own — and prints every call with its status code. Telegram limits how often
-a name changes, so a rerun can answer 429 on `setMyName`; the script reports that and ignores it, the rest is
-already set.
+dedicated text for, and in Russian under `ru`. The photo goes up once, from `icon.png` beside the script; without
+that file the script refuses to start. It sets up whichever bot the token belongs to — the dev bot and the
+production one each take their own — and prints every call with its status code. Telegram limits how often a name
+changes, so a rerun can answer 429 on `setMyName`; the script reports that and ignores it, the rest is already
+set.
 
 ## Local run
 

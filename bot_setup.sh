@@ -4,6 +4,12 @@ set -euo pipefail
 : "${TELEGRAM_BOT_TOKEN:?}"
 
 API="https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}"
+ICON="$(dirname "${0}")/icon.png"
+
+if [[ ! -f "${ICON}" ]]; then
+    echo "${ICON} not found" >&2
+    exit 1
+fi
 
 NAME_EN="Generate a Carousel"
 SHORT_DESCRIPTION_EN="I turn your text into a carousel: up to ten PNG slides in one album."
@@ -36,6 +42,11 @@ setup setMyDescription '' "\"description\":\"${DESCRIPTION_EN}\""
 setup setMyDescription ru "\"description\":\"${DESCRIPTION_RU}\""
 setup setMyShortDescription '' "\"short_description\":\"${SHORT_DESCRIPTION_EN}\""
 setup setMyShortDescription ru "\"short_description\":\"${SHORT_DESCRIPTION_RU}\""
+# One photo for every language, and multipart rather than JSON, so `setup` does not fit.
+printf 'setMyProfilePhoto '
+curl --silent --show-error --fail-with-body --write-out ' %{http_code}\n' \
+    -F 'photo={"type":"static","photo":"attach://icon"}' -F "icon=@${ICON};type=image/png" \
+    "${API}/setMyProfilePhoto"
 # Telegram limits how often a bot's name changes, so a refusal here does not fail the setup.
 setup setMyName '' "\"name\":\"${NAME_EN}\"" || echo "setMyName default refused, the name stays" >&2
 setup setMyName ru "\"name\":\"${NAME_RU}\"" || echo "setMyName ru refused, the name stays" >&2
