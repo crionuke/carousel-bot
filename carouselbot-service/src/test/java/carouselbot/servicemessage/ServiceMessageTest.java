@@ -41,13 +41,14 @@ class ServiceMessageTest {
     TelegramConfig config;
 
     @Test
-    void aServiceReplyIsScheduledForDeletion() {
-        sendText(TELEGRAM_ID, "/contact");
+    void aCommandAndTheServiceReplyToItAreBothScheduledForDeletion() {
+        final var commandId = sendText(TELEGRAM_ID, "/contact");
 
         awaitReply(TELEGRAM_ID, ContactService.CONTACT.formatted(BotApiMock.CONTACT_TEXT));
-        final var scheduled = awaitScheduled(TELEGRAM_ID);
+        final var scheduled = awaitScheduled(TELEGRAM_ID, commandId);
         assertTrue(scheduled.getDeleteAt().isAfter(Instant.now()));
         assertTrue(scheduled.getDeleteAt().isBefore(Instant.now().plus(config.serviceMessageTtl())));
+        await().until(() -> count(TELEGRAM_ID) == 2);
     }
 
     @Test
@@ -75,7 +76,7 @@ class ServiceMessageTest {
         repository.schedule(chatId, messageId, Instant.now().minusSeconds(1));
     }
 
-    private void sendText(final long telegramId, final String text) {
+    private long sendText(final long telegramId, final String text) {
         final var messageId = BotApiMock.messageIds.incrementAndGet();
         final var updateId = BotApiMock.updateIds.incrementAndGet();
         BotApiMock.server.stubFor(get(urlPathEqualTo("/getUpdates"))
@@ -84,6 +85,7 @@ class ServiceMessageTest {
                         ("{\"update_id\":%d,\"message\":{\"message_id\":%d,\"text\":\"%s\","
                                 + "\"from\":{\"id\":%d},\"chat\":{\"id\":%d,\"type\":\"private\"}}}")
                                 .formatted(updateId, messageId, text, telegramId, telegramId)))));
+        return messageId;
     }
 
     private void awaitReply(final long chatId, final String text) {
@@ -92,9 +94,10 @@ class ServiceMessageTest {
                 .withRequestBody(matchingJsonPath("$.text", equalTo(text)))));
     }
 
-    private ServiceMessage awaitScheduled(final long chatId) {
+    private ServiceMessage awaitScheduled(final long chatId, final long messageId) {
         return await().until(() -> QuarkusTransaction.requiringNew()
-                        .call(() -> repository.find("chatId", chatId).firstResultOptional()),
+                        .call(() -> repository.find("chatId = ?1 and telegramMessageId = ?2", chatId, messageId)
+                                .firstResultOptional()),
                 Optional::isPresent).orElseThrow();
     }
 
@@ -103,7 +106,11 @@ class ServiceMessageTest {
                 .withRequestBody(equalToJson("{\"chat_id\":%d,\"message_id\":%d}".formatted(chatId, messageId)))));
     }
 
+    private long count(final long chatId) {
+        return QuarkusTransaction.requiringNew().call(() -> repository.count("chatId", chatId));
+    }
+
     private void awaitForgotten(final long chatId) {
-        await().until(() -> QuarkusTransaction.requiringNew().call(() -> repository.count("chatId", chatId)) == 0);
+        await().until(() -> count(chatId) == 0);
     }
 }

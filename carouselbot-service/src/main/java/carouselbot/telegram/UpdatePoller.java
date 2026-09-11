@@ -5,6 +5,7 @@ import carouselbot.balance.BalanceService;
 import carouselbot.contact.ContactService;
 import carouselbot.log.Trace;
 import carouselbot.message.MessageService;
+import carouselbot.servicemessage.ServiceMessages;
 import carouselbot.status.StatusService;
 import carouselbot.text.TextService;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -34,6 +35,7 @@ public class UpdatePoller {
     private final BalanceService balances;
     private final ContactService contacts;
     private final MessageService messages;
+    private final ServiceMessages serviceMessages;
     private final StatusService statuses;
     private final TextService texts;
     private final TelegramConfig config;
@@ -117,8 +119,11 @@ public class UpdatePoller {
         } else if (text.isEmpty()) {
             texts.askForText(author);
         } else {
+            // A Text stays in the chat: the Carousel and the notice of a Failure are sent in reply to it.
             texts.confirm(author, recorded);
+            return;
         }
+        serviceMessages.expire(message.chat().id(), message.messageId());
     }
 
     private void handlePress(final CallbackQuery query, final String payload) {

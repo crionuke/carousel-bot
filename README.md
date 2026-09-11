@@ -29,8 +29,9 @@ in the album caption and in `/status`. A Task whose title is missing or blank is
 instead — nothing fails over a title.
 
 Every reply the bot writes about itself — the confirmation, the answer to a command, the notice that a Task was
-created — is a Service Message and is deleted `telegram.service-message-ttl` after it is sent, so the chat keeps
-the Author's Texts and their Carousels. The album and the notice of a Failure stay.
+created — is a Service Message and is deleted `telegram.service-message-ttl` after it is sent, and the Author's own
+Message goes with it when that Message is no Text: a `/balance` and its answer leave the chat together. So the chat
+keeps the Author's Texts and their Carousels; the album and the notice of a Failure stay.
 
 ## Task files
 

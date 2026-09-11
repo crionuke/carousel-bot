@@ -5,6 +5,7 @@ import carouselbot.author.Author;
 import carouselbot.author.AuthorRepository;
 import carouselbot.message.Message;
 import carouselbot.message.MessageRepository;
+import carouselbot.servicemessage.ServiceMessageRepository;
 import carouselbot.task.Task;
 import carouselbot.task.TaskRepository;
 import carouselbot.task.TaskService;
@@ -53,6 +54,9 @@ class TextTest {
     @Inject
     TaskService taskService;
 
+    @Inject
+    ServiceMessageRepository serviceMessages;
+
     @Test
     void adminTextIsConfirmedWithTheButton() {
         final var telegramMessageId = sendText(ADMIN, "a text to draw");
@@ -66,6 +70,7 @@ class TextTest {
                 .withRequestBody(matchingJsonPath("$.reply_markup.inline_keyboard[0][0].callback_data",
                         equalTo(String.valueOf(message.getId()))))));
         assertTrue(taskOf(message).isEmpty());
+        assertEquals(0, scheduled(ADMIN, telegramMessageId));
     }
 
     @Test
@@ -139,12 +144,14 @@ class TextTest {
     }
 
     @Test
-    void adminMessageWithoutTextIsAskedForOne() {
+    void adminMessageWithoutTextIsAskedForOneAndScheduledForDeletion() {
+        final var telegramMessageId = BotApiMock.messageIds.incrementAndGet();
         sendUpdate("{\"message_id\":%d,\"photo\":[{\"file_id\":\"f1\"}],\"from\":{\"id\":%d},"
-                .formatted(BotApiMock.messageIds.incrementAndGet(), ADMIN)
+                .formatted(telegramMessageId, ADMIN)
                 + "\"chat\":{\"id\":%d,\"type\":\"private\"}}".formatted(ADMIN));
 
         awaitReplies(ADMIN, TextService.TEXT_ONLY, 1);
+        await().untilAsserted(() -> assertEquals(1, scheduled(ADMIN, telegramMessageId)));
     }
 
     private long sendText(final long telegramId, final String text) {
@@ -215,6 +222,11 @@ class TextTest {
 
     private Task awaitTask(final Message message) {
         return await().until(() -> taskOf(message), Optional::isPresent).orElseThrow();
+    }
+
+    private long scheduled(final long chatId, final long telegramMessageId) {
+        return QuarkusTransaction.requiringNew().call(() -> serviceMessages
+                .count("chatId = ?1 and telegramMessageId = ?2", chatId, telegramMessageId));
     }
 
     private long taskCount() {

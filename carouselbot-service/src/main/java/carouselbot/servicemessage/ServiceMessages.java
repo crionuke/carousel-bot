@@ -14,8 +14,9 @@ import java.time.Instant;
 
 import static io.quarkus.scheduler.Scheduled.ConcurrentExecution.SKIP;
 
-// Every reply the bot writes about itself goes out through here and is deleted once its time is up; a Carousel and
-// the notice of a Failure are no Service Messages and go through TelegramApi itself.
+// Every reply the bot writes about itself goes out through here, and the Author's Message that prompted one is put
+// on the same clock; a Carousel and the notice of a Failure are no Service Messages and go through TelegramApi
+// itself.
 @ApplicationScoped
 @RequiredArgsConstructor
 @Slf4j
@@ -32,8 +33,11 @@ public class ServiceMessages {
             log.warn("Service message in chat {} carries no id, its deletion is not scheduled", request.chatId());
             return;
         }
-        final var deleteAt = Instant.now().plus(config.serviceMessageTtl());
-        repository.schedule(request.chatId(), sent.messageId(), deleteAt);
+        expire(request.chatId(), sent.messageId());
+    }
+
+    public void expire(final long chatId, final long messageId) {
+        repository.schedule(chatId, messageId, Instant.now().plus(config.serviceMessageTtl()));
     }
 
     public void delete(final long chatId, final long messageId) {
