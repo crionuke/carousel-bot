@@ -50,7 +50,7 @@ public class TaskResource {
     @Path("/{id}/result")
     @Consumes(MediaType.MULTIPART_FORM_DATA)
     public Response result(@PathParam("id") final long id, final ResultForm form) {
-        final var rejection = carousels.accept(id, form.title, form.read());
+        final var rejection = carousels.accept(id, form.title, form.usage(), form.read());
         if (rejection.isPresent()) {
             carousels.reportFailure(id);
             return Response.status(Response.Status.BAD_REQUEST).entity(new RejectionResponse(rejection.get())).build();
@@ -63,7 +63,7 @@ public class TaskResource {
     @Path("/{id}/failure")
     @Consumes(MediaType.APPLICATION_JSON)
     public Response failure(@PathParam("id") final long id, @Valid final FailureRequest request) {
-        tasks.fail(id, request.reason());
+        tasks.fail(id, request.reason(), request.usage());
         carousels.reportFailure(id);
         return Response.accepted().build();
     }

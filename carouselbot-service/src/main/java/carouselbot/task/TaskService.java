@@ -75,15 +75,15 @@ public class TaskService {
     }
 
     @Transactional
-    public void complete(final long id, final String title) {
-        getRequired(id).complete(title);
+    public void complete(final long id, final String title, final Usage usage) {
+        getRequired(id).complete(title, usage);
         log.info("Task {} done", id);
     }
 
     @Transactional
-    public void fail(final long id, final String reason) {
+    public void fail(final long id, final String reason, final Usage usage) {
         final var task = getRequired(id);
-        task.fail(reason);
+        task.fail(reason, usage);
         log.warn("Task {} failed: {}", id, reason);
         if (task.isCharged()) {
             balances.refund(task.getMessage().getAuthorId());

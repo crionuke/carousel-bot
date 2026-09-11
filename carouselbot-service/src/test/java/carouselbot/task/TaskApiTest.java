@@ -92,7 +92,7 @@ class TaskApiTest {
                 .then().statusCode(202);
 
         given().get("/tasks").then().body("[0].status", is("DONE")).body("[0].reason", nullValue())
-                .body("[0].title", is("a worker title"))
+                .body("[0].title", is("a worker title")).body("[0].usage", nullValue())
                 .body("[0].slides", contains("01-title.png", "02-text.png"));
         final var stored = QuarkusTransaction.requiringNew().call(() -> slides.findByTaskIdOrderByName(id));
         assertEquals(2, stored.size());
@@ -117,6 +117,59 @@ class TaskApiTest {
                 .then().statusCode(202);
 
         given().get("/tasks").then().body("[0].title", is("Пять привычек"));
+    }
+
+    @Test
+    void resultKeepsWhatBothRunsSpent() {
+        final var id = createTask("a text");
+        given().get("/tasks/next").then().statusCode(200);
+
+        given().multiPart("title", "a worker title").multiPart("costUsd", "0.038245")
+                .multiPart("inputTokens", "19").multiPart("outputTokens", "481")
+                .multiPart("cacheReadTokens", "31219").multiPart("model", "claude-haiku-4-5-20251001")
+                .multiPart("durationMs", "6237")
+                .multiPart("slides", "01-title.png", PNG, "image/png")
+                .multiPart("slides", "02-text.png", PNG, "image/png")
+                .post("/tasks/" + id + "/result")
+                .then().statusCode(202);
+
+        given().get("/tasks").then().body("[0].status", is("DONE"))
+                .body("[0].usage.costUsd", is(0.038245f)).body("[0].usage.inputTokens", is(19))
+                .body("[0].usage.outputTokens", is(481)).body("[0].usage.cacheReadTokens", is(31219))
+                .body("[0].usage.model", is("claude-haiku-4-5-20251001")).body("[0].usage.durationMs", is(6237));
+    }
+
+    @Test
+    void aRejectedResultKeepsWhatItSpent() {
+        final var id = createTask("a text");
+        given().get("/tasks/next").then().statusCode(200);
+
+        given().multiPart("costUsd", "0.5").multiPart("model", "claude-sonnet-4-5")
+                .multiPart("slides", "01-title.png", PNG, "image/png")
+                .post("/tasks/" + id + "/result")
+                .then().statusCode(400);
+
+        given().get("/tasks").then().body("[0].status", is("FAILED"))
+                .body("[0].usage.costUsd", is(0.5f)).body("[0].usage.model", is("claude-sonnet-4-5"))
+                .body("[0].usage.inputTokens", nullValue());
+    }
+
+    @Test
+    void failureKeepsWhatItSpent() {
+        final var id = createTask("a text");
+        given().get("/tasks/next").then().statusCode(200);
+
+        given().contentType("application/json")
+                .body("{\"reason\":\"no slides drawn\",\"costUsd\":0.25,\"inputTokens\":19,"
+                        + "\"outputTokens\":481,\"cacheReadTokens\":31219,\"model\":\"claude-sonnet-4-5\","
+                        + "\"durationMs\":6237}")
+                .post("/tasks/" + id + "/failure")
+                .then().statusCode(202);
+
+        given().get("/tasks").then().body("[0].status", is("FAILED"))
+                .body("[0].usage.costUsd", is(0.25f)).body("[0].usage.inputTokens", is(19))
+                .body("[0].usage.outputTokens", is(481)).body("[0].usage.cacheReadTokens", is(31219))
+                .body("[0].usage.model", is("claude-sonnet-4-5")).body("[0].usage.durationMs", is(6237));
     }
 
     @Test
@@ -189,7 +242,8 @@ class TaskApiTest {
                 .post("/tasks/" + id + "/failure")
                 .then().statusCode(202);
 
-        given().get("/tasks").then().body("[0].status", is("FAILED")).body("[0].reason", is("no slides drawn"));
+        given().get("/tasks").then().body("[0].status", is("FAILED")).body("[0].reason", is("no slides drawn"))
+                .body("[0].usage", nullValue());
         given().get("/tasks/next").then().statusCode(204);
     }
 

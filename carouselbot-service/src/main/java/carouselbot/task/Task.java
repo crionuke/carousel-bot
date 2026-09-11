@@ -2,6 +2,7 @@ package carouselbot.task;
 
 import carouselbot.message.Message;
 import jakarta.persistence.Column;
+import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -43,6 +44,9 @@ public class Task {
 
     private String reason;
 
+    @Embedded
+    private Usage usage;
+
     @Column(nullable = false)
     private boolean charged;
 
@@ -74,21 +78,22 @@ public class Task {
         takenAt = Instant.now();
     }
 
-    void complete(final String title) {
-        finish(Status.DONE, null);
+    void complete(final String title, final Usage usage) {
+        finish(Status.DONE, null, usage);
         this.title = title;
     }
 
-    void fail(final String reason) {
-        finish(Status.FAILED, reason);
+    void fail(final String reason, final Usage usage) {
+        finish(Status.FAILED, reason, usage);
     }
 
-    private void finish(final Status outcome, final String reason) {
+    private void finish(final Status outcome, final String reason, final Usage usage) {
         if (status != Status.IN_WORK) {
             throw new IllegalStateException("Task %d is %s, not %s".formatted(id, status, Status.IN_WORK));
         }
         status = outcome;
         this.reason = reason;
+        this.usage = usage;
         finishedAt = Instant.now();
     }
 

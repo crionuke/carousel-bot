@@ -17,13 +17,17 @@ paths:
   beside the script.
 - The Worker's `poll.sh` reads the Text from `GET /tasks/{id}/text`, never out of the JSON of `GET /tasks/next`.
 - A Task is done when `out/` holds at least one PNG after Claude Code returns, whatever its exit code; otherwise it
-  is failed with the tail of Claude Code's stderr as the reason. The drawing run's own output is never read.
-- A Task's title is the stdout of a second, cheap Claude Code run over `text.md`, sent with the result; a run that
-  fails or answers nothing sends no title — a Task never fails over one.
+  is failed with the tail of Claude Code's stderr as the reason. What the drawing said is read for the figures
+  alone, never to judge the outcome.
+- A Task's title is the `result` of a second, cheap Claude Code run over `text.md`, sent with the result; a run
+  that fails or answers nothing sends no title — a Task never fails over one.
+- Both runs write `--output-format json` into the Task directory and both are summed into the cost, the tokens and
+  the duration the answer carries — a Failure as well as a result. A session log holding no `total_cost_usd` is
+  left out of the sum; a Task whose runs yield no figures sends none and is answered all the same.
 - The script stays silent while `GET /tasks/next` answers 204; a Task logs one line when taken and one when
   answered.
 - An answer is sent once: the service's rejection of a result or a Failure is logged with its body and never
   retried — the service has already failed the Task or does not know it.
 - Claude Code runs as the `worker` user, never root — `--dangerously-skip-permissions` is refused otherwise — and
   is pinned by version in the `Dockerfile`, as is the Playwright base image.
-- The Task directory is removed after the answer, on success and on Failure alike.
+- Nothing is removed after the answer: the Task directory stays, on success and on Failure alike.

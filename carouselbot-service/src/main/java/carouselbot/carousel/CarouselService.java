@@ -5,6 +5,7 @@ import carouselbot.slide.Slide;
 import carouselbot.slide.SlideService;
 import carouselbot.slide.SlideSpec;
 import carouselbot.task.TaskService;
+import carouselbot.task.Usage;
 import carouselbot.telegram.InputFile;
 import carouselbot.telegram.InputMediaPhoto;
 import carouselbot.telegram.ReplyParameters;
@@ -37,14 +38,15 @@ public class CarouselService {
     private final TelegramApi telegramApi;
 
     @Transactional
-    public Optional<String> accept(final long taskId, final String title, final List<SlideSpec> result) {
+    public Optional<String> accept(final long taskId, final String title, final Usage usage,
+                                   final List<SlideSpec> result) {
         try {
             Carousel.require(result);
         } catch (final ResultRejectedException e) {
-            tasks.fail(taskId, e.getMessage());
+            tasks.fail(taskId, e.getMessage(), usage);
             return Optional.of(e.getMessage());
         }
-        tasks.complete(taskId, title);
+        tasks.complete(taskId, title, usage);
         slides.store(taskId, result);
         return Optional.empty();
     }

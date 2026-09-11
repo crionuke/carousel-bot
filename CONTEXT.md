@@ -52,6 +52,13 @@ and deletes nothing: the directory stays on a volume with the Text, the Slides a
 Task drawn twice keeping both.
 _Avoid_: Agent, generator, renderer, bot, runner
 
+**Usage**:
+What a Task spent: the cost in dollars, the tokens in and out, the tokens read from cache, the model and the
+wall time, the drawing and the titling summed into one set of figures the Worker sends back with its answer. A
+failed Task carries it too — it spent the money all the same. A Task the Worker could read no figures for
+carries none, and none of it is ever shown to an Author.
+_Avoid_: Cost, spend, metrics, stats, tokens
+
 **Failure**:
 The Worker's answer that no Carousel came out of a Task, or the service's verdict that what the Worker returned is
 no Carousel, with the reason in words either way. A Task with a Failure is failed and is not retried on its own.

@@ -38,6 +38,7 @@ comes out wrong:
 | `text.md`     | The Text the Task was made from                                  |
 | `out/*.png`   | The Slides drawn, whether or not they passed the service's check |
 | `claude.json` | The drawing's session log, from `claude --output-format json`    |
+| `title.json`  | The titling run's session log, the title itself among it         |
 | `stderr.log`  | What the drawing wrote to stderr; a Failure reason is its tail   |
 
 The directory sits on the `carouselbot_worker_tasks` volume, so a restart or a new image keeps the whole history:
@@ -79,13 +80,18 @@ docker exec carouselbot_postgres psql -U carouselbot -c \
 | `GET /tasks`               | Admin  | All Tasks, oldest first; on the server via `docker exec carouselbot_service`            |
 | `GET /tasks/next`          | Worker | The Task in work, else the oldest waiting Task taken into work, as `{id, status}`; 204 when none |
 | `GET /tasks/{id}/text`     | Worker | The Text of the Task as `text/plain`; 404 when there is no such Task                    |
-| `POST /tasks/{id}/result`  | Worker | The Slides of the Task as multipart `slides` parts and its title as `title`; 202 and the album sent, or 400 and the Task failed |
-| `POST /tasks/{id}/failure` | Worker | The Failure of the Task as JSON `{"reason": …}`; 202 and the Admin told                 |
+| `POST /tasks/{id}/result`  | Worker | The Slides as multipart `slides` parts, with the title and what it spent; 202 and the album sent, or 400 and the Task failed |
+| `POST /tasks/{id}/failure` | Worker | The Failure of the Task as JSON `{"reason": …}` with what it spent; 202 and the Admin told |
 | `GET /`                    | anyone | The page at `carousel.example.com`: a line naming the bot, nothing more                      |
 
-A Task is `{id, status, title, reason, createdAt, text, slides}`; `status` is `WAITING`, `IN_WORK`, `DONE` or
-`FAILED`; `title` is the Worker's, or the head of the Text while it has none; `slides` lists the names of the stored
-Slides. `result` and `failure` answer 404 for a Task that does not exist and 409 for one not in work.
+A Task is `{id, status, title, reason, usage, createdAt, text, slides}`; `status` is `WAITING`, `IN_WORK`, `DONE`
+or `FAILED`; `title` is the Worker's, or the head of the Text while it has none; `slides` lists the names of the
+stored Slides. `result` and `failure` answer 404 for a Task that does not exist and 409 for one not in work.
+
+`usage` is what the Task cost — `{costUsd, inputTokens, outputTokens, cacheReadTokens, model, durationMs}`, the
+drawing run and the titling run summed, `model` the one the drawing resolved to. Both answers carry the six as
+flat fields beside `slides` and beside `reason` — a Task that failed still spent money. They are optional and
+`null` together: a Task whose session logs the Worker could not read keeps no figures.
 
 A result is a Carousel when it holds 2 to 10 PNG files of 1080×1350, named `NN-what.png` with `NN` running from
 `01` without a gap. Anything else fails the Task with the reason as `{"reason": …}` in the 400 and in the Task.

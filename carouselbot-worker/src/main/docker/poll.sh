@@ -34,17 +34,73 @@ draw() {
 }
 
 title() {
-    local DRAWING_DIR="${1}" TITLE
-    if TITLE=$(cd "${DRAWING_DIR}" && claude --model haiku -p "${TITLE_PROMPT}" <text.md 2>/dev/null); then
-        tr '\n' ' ' <<<"${TITLE}"
-    fi
+    local DRAWING_DIR="${1}"
+    (cd "${DRAWING_DIR}" && claude --model haiku -p "${TITLE_PROMPT}" --output-format json \
+        <text.md >title.json 2>/dev/null) || return 0
+    json_string "${DRAWING_DIR}/title.json" result | sed 's/\\n/ /g'
+}
+
+json_number() {
+    local MATCH
+    MATCH=$(grep --only-matching "\"${2}\"[[:space:]]*:[[:space:]]*[0-9][0-9.eE+-]*" "${1}" | head -n 1) || true
+    echo "${MATCH##*:}"
+}
+
+json_string() {
+    sed -n "s/.*\"${2}\"[[:space:]]*:[[:space:]]*\"\([^\"]*\)\".*/\1/p" "${1}"
+}
+
+reset_usage() {
+    COST_USD=
+    INPUT_TOKENS=0
+    OUTPUT_TOKENS=0
+    CACHE_READ_TOKENS=0
+    DURATION_MS=0
+    MODEL=
+}
+
+count_run() {
+    local RUN="${1}" COST INPUT OUTPUT CACHED ELAPSED
+    [[ -f "${RUN}" ]] || return 0
+    COST=$(json_number "${RUN}" total_cost_usd)
+    [[ -n "${COST}" ]] || return 0
+    COST_USD=$(awk -v total="${COST_USD:-0}" -v run="${COST}" 'BEGIN { printf "%.6f", total + run }')
+    INPUT=$(json_number "${RUN}" input_tokens)
+    OUTPUT=$(json_number "${RUN}" output_tokens)
+    CACHED=$(json_number "${RUN}" cache_read_input_tokens)
+    ELAPSED=$(json_number "${RUN}" duration_ms)
+    INPUT_TOKENS=$((INPUT_TOKENS + ${INPUT:-0}))
+    OUTPUT_TOKENS=$((OUTPUT_TOKENS + ${OUTPUT:-0}))
+    CACHE_READ_TOKENS=$((CACHE_READ_TOKENS + ${CACHED:-0}))
+    DURATION_MS=$((DURATION_MS + ${ELAPSED:-0}))
+    MODEL="${MODEL:-$(sed -n 's/.*"modelUsage"[[:space:]]*:[[:space:]]*{"\([^"]*\)".*/\1/p' "${RUN}")}"
+}
+
+usage_parts() {
+    USAGE_PARTS=()
+    [[ -n "${COST_USD}" ]] || return 0
+    USAGE_PARTS=(--form-string "costUsd=${COST_USD}" --form-string "inputTokens=${INPUT_TOKENS}"
+        --form-string "outputTokens=${OUTPUT_TOKENS}" --form-string "cacheReadTokens=${CACHE_READ_TOKENS}"
+        --form-string "model=${MODEL}" --form-string "durationMs=${DURATION_MS}")
+}
+
+usage_fields() {
+    [[ -n "${COST_USD}" ]] || return 0
+    printf ',"costUsd":%s,"inputTokens":%s,"outputTokens":%s,"cacheReadTokens":%s,"model":"%s","durationMs":%s' \
+        "${COST_USD}" "${INPUT_TOKENS}" "${OUTPUT_TOKENS}" "${CACHE_READ_TOKENS}" "${MODEL}" "${DURATION_MS}"
 }
 
 report() {
     local TASK_ID="${1}" DRAWING_DIR="${2}"
+    reset_usage
+    count_run "${DRAWING_DIR}/claude.json"
     local SLIDES=("${DRAWING_DIR}"/out/*.png)
     if [[ -e "${SLIDES[0]}" ]]; then
-        local PARTS=(--form-string "title=$(title "${DRAWING_DIR}")")
+        local TITLE
+        TITLE=$(title "${DRAWING_DIR}")
+        count_run "${DRAWING_DIR}/title.json"
+        usage_parts
+        local PARTS=(--form-string "title=${TITLE}" "${USAGE_PARTS[@]}")
         local SLIDE
         for SLIDE in "${SLIDES[@]}"; do
             PARTS+=(-F "slides=@${SLIDE};type=image/png")
@@ -52,7 +108,7 @@ report() {
         local REPLY
         if REPLY=$(curl --silent --show-error --fail-with-body "${PARTS[@]}" \
             "${SERVICE_URL}/tasks/${TASK_ID}/result"); then
-            echo "Task ${TASK_ID} done: ${#SLIDES[@]} slides"
+            echo "Task ${TASK_ID} done: ${#SLIDES[@]} slides${COST_USD:+, \$${COST_USD}}"
         else
             echo "Task ${TASK_ID} rejected: ${REPLY}" >&2
         fi
@@ -60,8 +116,9 @@ report() {
         local REASON REPLY
         REASON=$(tail -n 20 "${DRAWING_DIR}/stderr.log" | sed 's/["\\]/\\&/g' | tr '\n' ' ')
         if REPLY=$(curl --silent --show-error --fail-with-body -H 'content-type: application/json' \
-            --data "{\"reason\":\"${REASON:-no slides drawn}\"}" "${SERVICE_URL}/tasks/${TASK_ID}/failure"); then
-            echo "Task ${TASK_ID} failed: ${REASON:-no slides drawn}" >&2
+            --data "{\"reason\":\"${REASON:-no slides drawn}\"$(usage_fields)}" \
+            "${SERVICE_URL}/tasks/${TASK_ID}/failure"); then
+            echo "Task ${TASK_ID} failed${COST_USD:+ after \$${COST_USD}}: ${REASON:-no slides drawn}" >&2
         else
             echo "Task ${TASK_ID} failure rejected: ${REPLY}" >&2
         fi

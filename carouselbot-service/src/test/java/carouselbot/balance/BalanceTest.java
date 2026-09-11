@@ -149,7 +149,7 @@ class BalanceTest {
         await().untilAsserted(() -> assertEquals(config.initial() - 1, balanceOf(406)));
 
         takeIntoWork(task);
-        taskService.fail(task.getId(), "no slides drawn");
+        taskService.fail(task.getId(), "no slides drawn", null);
 
         assertEquals(config.initial(), balanceOf(406));
     }
