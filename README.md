@@ -28,6 +28,9 @@ The Worker titles the Task too: a second, cheap Claude Code run over the Text, s
 in the album caption and in `/status`. A Task whose title is missing or blank is named by the head of its Text
 instead — nothing fails over a title.
 
+Telegram recompresses every Slide of an album to JPEG, so a delivered Carousel also gets a page of its own — see
+[Carousel page](#carousel-page).
+
 Every reply the bot writes about itself — the confirmation, the answer to a command, the notice that a Task was
 created — is a Service Message and is deleted `telegram.service-message-ttl` after it is sent, and the Author's own
 Message goes with it when that Message is no Text: a `/balance` and its answer leave the chat together. So the chat
@@ -119,6 +122,18 @@ docker exec carouselbot_postgres psql -U carouselbot -c \
   "update author set balance = balance + 5 where telegram_id = 123456789"
 ```
 
+## Carousel page
+
+A delivered Carousel is published at `/c/{token}`: the Slides as they were drawn, 1080×1350 PNG, served from the
+`slide` rows rather than from Telegram. The token is 32 random hex characters given to the Task when its Carousel
+is accepted — a failed Task never gets one. The URL is public to whoever holds it, so the page is `noindex` and
+carries nothing but the Slides under `Карусель №N`: not the Text and not the Task's title, which is the head of the
+Text whenever the Worker left none.
+
+Under the delivered album the bot sends one more message carrying a button with the link; `sendMediaGroup` takes no
+`reply_markup`, so the button cannot ride on the album itself. Neither message is a Service Message: both stay in
+the chat. With `site.base-url` unset the page still answers, the button is simply not offered.
+
 ## API
 
 | Endpoint                   | Caller | Purpose                                                                                 |
@@ -130,6 +145,8 @@ docker exec carouselbot_postgres psql -U carouselbot -c \
 | `POST /tasks/{id}/result`  | Worker | The Slides as multipart `slides` parts, with the title and what it spent; 202 and the album sent, or 400 and the Task failed |
 | `POST /tasks/{id}/failure` | Worker | The Failure of the Task as JSON `{"reason": …}` with what it spent; 202 and the Admin told |
 | `GET /`                    | anyone | The page at `carousel.example.com`: a line naming the bot, nothing more                      |
+| `GET /c/{token}`           | anyone | The page of one Carousel: its Slides full size, the Text nowhere; 404 on an unknown token |
+| `GET /c/{token}/slides/{name}` | anyone | The PNG bytes of one Slide of that Carousel; 404 when that Carousel has no such Slide |
 
 A Task is `{id, status, title, reason, usage, createdAt, text, slides}`; `status` is `WAITING`, `IN_WORK`, `DONE`
 or `FAILED`; `title` is the Worker's, or the head of the Text while it has none; `slides` lists the names of the
@@ -166,6 +183,7 @@ carouselbot-service, [application.yaml](carouselbot-service/src/main/resources/a
 | `admin.telegram-ids`           | `${ADMIN_TELEGRAM_IDS:}` | Telegram ids of the Admins, comma-separated     |
 | `balance.initial`              | `${BALANCE_INITIAL:5}`   | Carousels a new Author starts with              |
 | `contact.text`                 | `${CONTACT_TEXT:}`       | How to reach the maintainer                     |
+| `site.base-url`                | `${SITE_BASE_URL:}`      | Where the service answers on the public internet |
 | `template.root`                | `templates`              | Classpath directory the Templates are read from |
 | `telegram.bot-token`           | `${TELEGRAM_BOT_TOKEN}`  | Telegram Bot API token                          |
 | `telegram.poll-timeout`        | `30`                     | `getUpdates` long-poll timeout, seconds         |
@@ -286,6 +304,7 @@ What dev-server carries for it — `bundle/compose.yaml`:
       TELEGRAM_BOT_TOKEN: "${CAROUSELBOT_TELEGRAM_BOT_TOKEN}"
       ADMIN_TELEGRAM_IDS: "${CAROUSELBOT_ADMIN_TELEGRAM_IDS}"
       CONTACT_TEXT: "${CAROUSELBOT_CONTACT_TEXT}"
+      SITE_BASE_URL: https://carousel.example.com
 
   carouselbot_worker:
     image: ghcr.io/crionuke/carouselbot-worker:main-snapshot
@@ -318,6 +337,10 @@ in its `.env`, and in `envoy.yaml` a virtual host and a cluster:
                             path: "/"
                           route:
                             cluster: carouselbot_service
+                        - match:
+                            prefix: "/c/"
+                          route:
+                            cluster: carouselbot_service
 ```
 
 ```yaml
@@ -335,4 +358,4 @@ in its `.env`, and in `envoy.yaml` a virtual host and a cluster:
                       port_value: 8080
 ```
 
-The route is the exact path `/` alone: `/tasks` stays inside the compose network.
+The routes are the exact path `/` and the `/c/` prefix alone: `/tasks` stays inside the compose network.

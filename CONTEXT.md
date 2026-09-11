@@ -24,14 +24,24 @@ confirmation under a Text, `Задача №N создана`, the answer to `/s
 the Author's Message that prompted one when that Message is no Text: a command, a photo, a sticker. Each is deleted
 `telegram.service-message-ttl` after it appears, so a command and its answer leave together and what stays in the
 chat is the Author's Texts and their Carousels; a delete Telegram refuses is nobody's failure. A Text is no Service
-Message, its buttons pressed or not, and neither is the delivered Carousel or the notice of a Failure — none of
-them is ever deleted, and an Author who loses the failure notice cannot tell why nothing came.
+Message, its buttons pressed or not, and neither is the delivered Carousel, the button carrying its Page or the
+notice of a Failure — none of them is ever deleted, and an Author who loses the failure notice cannot tell why
+nothing came.
 _Avoid_: Notice, system message, bot reply, ephemeral
 
 **Carousel**:
 The set of Slides drawn from one Text with one Template, in order, handed to the Author as one album. It holds at
-most ten Slides — what Telegram fits in one album — and the first is its cover.
+most ten Slides — what Telegram fits in one album — and the first is its cover. A Carousel the Author has been
+handed also has a Page.
 _Avoid_: Album, set, images, deck
+
+**Page**:
+Where a Carousel is read outside Telegram: its Slides at the size they were drawn, at an address nobody guesses —
+the Task's token, given to it when the Carousel is accepted, so a Task without a Carousel has no Page. The Author
+hears the address in a button under the album and passes it on; whoever holds it sees the Slides and nothing else.
+A Page is `noindex`, names its Task by number alone and carries neither the Text nor the title — a title the Worker
+never wrote is the head of the Text. A Page is offered only where the service knows its own address.
+_Avoid_: Link, gallery, permalink, share page, web view
 
 **Slide**:
 One PNG of a Carousel, 1080×1350, named by its order and what it shows. A picture of another size is no Slide.

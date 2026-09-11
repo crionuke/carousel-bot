@@ -6,6 +6,7 @@ import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.List;
+import java.util.Optional;
 
 @ApplicationScoped
 @AllArgsConstructor
@@ -28,5 +29,10 @@ public class SlideService {
     @Transactional
     public List<String> listNamesOfTask(final long taskId) {
         return repository.findNamesByTaskIdOrderByName(taskId);
+    }
+
+    @Transactional
+    public Optional<byte[]> getContentOfTask(final long taskId, final String name) {
+        return repository.findByTaskIdAndName(taskId, name).map(Slide::getContent);
     }
 }

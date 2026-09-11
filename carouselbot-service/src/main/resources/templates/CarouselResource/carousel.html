@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title>{carousel.heading}</title>
+    <style>{|
+        body {
+            margin: 0;
+            padding: 24px 16px;
+            background: #f4f4f5;
+            color: #18181b;
+            font: 16px/1.5 system-ui, sans-serif;
+        }
+
+        h1 {
+            margin: 0 auto 24px;
+            max-width: 540px;
+            font-size: 20px;
+            font-weight: 600;
+        }
+
+        img {
+            display: block;
+            margin: 0 auto 16px;
+            width: 100%;
+            max-width: 540px;
+            height: auto;
+            border-radius: 12px;
+        }
+    |}</style>
+</head>
+<body>
+<h1>{carousel.heading}</h1>
+{#for name in carousel.slides}
+<img src="/c/{carousel.token}/slides/{name}" alt="" width="1080" height="1350">
+{/for}
+</body>
+</html>

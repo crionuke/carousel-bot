@@ -30,6 +30,7 @@ import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 @QuarkusTest
 @QuarkusTestResource(BotApiMock.class)
@@ -77,7 +78,7 @@ class CarouselTest {
                         .formatted(CarouselService.DELIVERED.formatted(id, TITLE, 2)))).build())
                 .withRequestBodyPart(aMultipart().withName("01-title.png").withBody(binaryEqualTo(PNG)).build())
                 .withRequestBodyPart(aMultipart().withName("02-text.png").withBody(binaryEqualTo(PNG)).build()));
-        assertEquals(notices, notices());
+        assertEquals(notices + 1, notices());
         assertEquals(scheduled, scheduled());
     }
 
@@ -95,6 +96,35 @@ class CarouselTest {
         BotApiMock.server.verify(1, album(CHAT_ID).withRequestBodyPart(aMultipart().withName("media")
                 .withBody(matchingJsonPath("$[0].caption",
                         equalTo(CarouselService.DELIVERED.formatted(id, "a text", 2)))).build()));
+    }
+
+    @Test
+    void theAlbumIsFollowedByALinkToThePage() {
+        final var id = createTask(CHAT_ID);
+        given().get("/tasks/next").then().statusCode(200);
+
+        given().multiPart("slides", "01-title.png", PNG, "image/png")
+                .multiPart("slides", "02-text.png", PNG, "image/png")
+                .post("/tasks/" + id + "/result")
+                .then().statusCode(202);
+
+        BotApiMock.server.verify(1, postRequestedFor(urlPathEqualTo("/sendMessage")).withRequestBody(equalToJson(
+                ("{\"chat_id\":%d,\"text\":\"%s\",\"reply_parameters\":{\"message_id\":%d},"
+                        + "\"reply_markup\":{\"inline_keyboard\":[[{\"text\":\"%s\",\"url\":\"%s/c/%s\"}]]}}")
+                        .formatted(CHAT_ID, CarouselService.PAGE, TEXT_MESSAGE_ID, CarouselService.OPEN,
+                                BotApiMock.SITE_BASE_URL, token(id)))));
+    }
+
+    @Test
+    void aFailedTaskCarriesNoToken() {
+        final var id = createTask(CHAT_ID);
+        given().get("/tasks/next").then().statusCode(200);
+
+        given().contentType("application/json").body("{\"reason\":\"no slides drawn\"}")
+                .post("/tasks/" + id + "/failure")
+                .then().statusCode(202);
+
+        assertNull(token(id));
     }
 
     @Test
@@ -142,6 +172,10 @@ class CarouselTest {
         BotApiMock.server.verify(0, album(CHAT_ID).withRequestBodyPart(aMultipart().withName("media")
                 .withBody(matchingJsonPath("$[0].caption",
                         equalTo(CarouselService.DELIVERED.formatted(id, "a text", 1)))).build()));
+    }
+
+    private String token(final long id) {
+        return QuarkusTransaction.requiringNew().call(() -> tasks.findById(id).getToken());
     }
 
     private long scheduled() {

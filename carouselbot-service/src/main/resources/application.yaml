@@ -63,6 +63,9 @@ balance:
 contact:
   text: ${CONTACT_TEXT:}
 
+site:
+  base-url: ${SITE_BASE_URL:}
+
 template:
   root: templates
 

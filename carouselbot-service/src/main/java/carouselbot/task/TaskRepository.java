@@ -18,6 +18,10 @@ public class TaskRepository implements PanacheRepository<Task> {
         return find("message.id", messageId).firstResultOptional();
     }
 
+    public Optional<Task> findByToken(final String token) {
+        return find("token", token).firstResultOptional();
+    }
+
     public List<Task> findActiveByAuthorIdOrderById(final long authorId) {
         return list("message.authorId = ?1 and status in ?2 order by id", authorId,
                 List.of(Task.Status.WAITING, Task.Status.IN_WORK));

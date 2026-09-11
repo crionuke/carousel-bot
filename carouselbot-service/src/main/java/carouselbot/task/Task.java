@@ -18,6 +18,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 
 import java.time.Instant;
+import java.util.UUID;
 
 @Entity
 @Getter
@@ -44,6 +45,9 @@ public class Task {
 
     @Getter(AccessLevel.NONE)
     private String title;
+
+    @Column(unique = true)
+    private String token;
 
     private String reason;
 
@@ -85,6 +89,7 @@ public class Task {
     void complete(final String title, final Usage usage) {
         finish(Status.DONE, null, usage);
         this.title = title;
+        token = UUID.randomUUID().toString().replace("-", "");
     }
 
     void fail(final String reason, final Usage usage) {

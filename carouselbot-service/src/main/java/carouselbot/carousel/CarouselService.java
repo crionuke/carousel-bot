@@ -1,11 +1,13 @@
 package carouselbot.carousel;
 
 import carouselbot.message.Message;
+import carouselbot.site.CarouselLink;
 import carouselbot.slide.Slide;
 import carouselbot.slide.SlideService;
 import carouselbot.slide.SlideSpec;
 import carouselbot.task.TaskService;
 import carouselbot.task.Usage;
+import carouselbot.telegram.InlineKeyboardButton;
 import carouselbot.telegram.InputFile;
 import carouselbot.telegram.InputMediaPhoto;
 import carouselbot.telegram.ReplyParameters;
@@ -29,10 +31,13 @@ import java.util.stream.IntStream;
 public class CarouselService {
 
     public static final String DELIVERED = "Задача №%d «%s»: карусель из %d слайдов.";
+    public static final String PAGE = "Слайды в полном размере, без сжатия Telegram.";
+    public static final String OPEN = "Открыть карусель";
     public static final String FAILED = "Задача №%d не выполнена.";
 
     private final TaskService tasks;
     private final SlideService slides;
+    private final CarouselLink links;
     private final ObjectMapper objectMapper;
     @RestClient
     private final TelegramApi telegramApi;
@@ -66,6 +71,17 @@ public class CarouselService {
             log.info("Task {} album sent: {} slides", taskId, files.size());
         } catch (final Exception e) {
             log.error("Task {} album not sent: {}", taskId, e.getMessage(), e);
+        }
+        links.get(task.getToken()).ifPresent(link -> offerPage(taskId, message, link));
+    }
+
+    private void offerPage(final long taskId, final Message message, final String link) {
+        try {
+            telegramApi.sendMessage(SendMessageRequest.reply(message.getChatId(), message.getTelegramMessageId(),
+                    PAGE, List.of(InlineKeyboardButton.link(OPEN, link))));
+            log.info("Task {} page offered", taskId);
+        } catch (final Exception e) {
+            log.error("Task {} page not offered: {}", taskId, e.getMessage(), e);
         }
     }
 

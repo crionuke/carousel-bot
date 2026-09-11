@@ -42,6 +42,11 @@ public class TaskService {
     }
 
     @Transactional
+    public Optional<Task> getByToken(final String token) {
+        return repository.findByToken(token);
+    }
+
+    @Transactional
     public long countAhead(final Task task) {
         return repository.countByStatus(Task.Status.IN_WORK)
                 + repository.countByStatusAndIdLessThan(Task.Status.WAITING, task.getId());
