@@ -78,11 +78,24 @@ without a title, with a key that repeats or is no key, or under an `authors/` di
 The buttons under the bot's reply carry the titles of the Templates offered to the Author — their own first, then
 the common ones, each group by title, at most six in two rows of three. A button's callback data is
 `<message id>:<template key>`, which a key of at most 32 characters keeps inside the 64 bytes Telegram allows. A
-press with a key that is unknown or not the Author's to draw with creates no Task and spends no Balance.
+press with a key that is unknown or not the Author's to draw with creates no Task and spends no Balance, whatever
+the callback data says.
 
 A Template is added by putting a directory in the repository and redeploying — nothing in the bot makes or edits
-one. A Task keeps the key it was launched with, and a Task whose Template is gone by the time the Worker asks for
-it ends as a Failure with the Balance given back.
+one, and there is no upload path. A Template of an Author's own sits under a directory named by their telegram
+id, which the bot keeps out of its log lines — take it from the database:
+
+```bash
+docker exec carouselbot_postgres psql -U carouselbot -c \
+  "select telegram_id from author where username = 'crionuke'"
+```
+
+Fill `carouselbot-service/src/main/resources/templates/authors/<telegram id>/<key>/` with `index.html`,
+`TEMPLATE.md` and the pictures and fonts the samples use, then merge: the `build` workflow redeploys the service
+and the button shows up under that Author's next Text and under nobody else's.
+
+A Task keeps the key it was launched with, and a Task whose Template is gone by the time the Worker asks for it
+ends as a Failure with the Balance given back.
 
 ## Balance
 

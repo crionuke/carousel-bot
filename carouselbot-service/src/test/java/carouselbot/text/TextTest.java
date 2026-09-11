@@ -77,6 +77,18 @@ class TextTest {
     }
 
     @Test
+    void anotherAuthorIsOfferedTheCommonTemplatesAlone() {
+        sendText(STRANGER, "a text of another author");
+
+        final var message = awaitMessage(STRANGER, "a text of another author");
+        await().untilAsserted(() -> BotApiMock.server.verify(1, sent(STRANGER, TextService.CONFIRMATION)
+                .withRequestBody(matchingJsonPath("$.reply_markup.inline_keyboard", equalToJson("""
+                        [[{"text":"Базовый","callback_data":"%1$d:basic"},
+                          {"text":"Постер","callback_data":"%1$d:poster"}]]"""
+                        .formatted(message.getId()))))));
+    }
+
+    @Test
     void pressCreatesTheTaskAndReportsIt() {
         final var telegramMessageId = sendText(ADMIN, "press me");
         final var message = awaitMessage(ADMIN, "press me");
