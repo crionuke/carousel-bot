@@ -47,3 +47,17 @@ jobs:
           ./mvnw -B package -DskipTests -pl :${{ matrix.module }}
           -Dquarkus.container-image.build=true
           -Dquarkus.container-image.push=true
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Restart the stack on the dev server
+        env:
+          GH_TOKEN: ${{ secrets.DEV_SERVER_DISPATCH_TOKEN }}
+        run: |
+          for service in carouselbot_service carouselbot_worker; do
+            gh workflow run deploy.yaml -R crionuke/dev-server -f service="$service" -f mode=deploy
+          done

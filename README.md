@@ -186,9 +186,14 @@ Another model is one flag on that run: `-e ANTHROPIC_MODEL=opus`. It stays out o
 
 ## Deploy
 
-The `build` workflow, after a merge to `main`, pushes both images to ghcr as `latest` and `main-SNAPSHOT`. The
-stack runs on `k@example.com` out of the `dev-server` repo, which pulls `main-snapshot` — ghcr matches the tag
-case-insensitively; nothing in this repo deploys.
+The `build` workflow, after a merge to `main`, pushes both images to ghcr as `latest` and `main-SNAPSHOT`, then
+dispatches the `Deploy` workflow of the `dev-server` repo once for `carouselbot_service` and once for
+`carouselbot_worker`, because its input holds one service. The stack runs on `k@example.com` out of that repo,
+which pulls `main-snapshot` — ghcr matches the tag case-insensitively.
+
+The dispatch needs `DEV_SERVER_DISPATCH_TOKEN`, a fine-grained PAT scoped to `crionuke/dev-server` with
+`Actions: read and write`, in this repository's secrets. It is fire-and-forget: a deploy that fails is reported
+in `dev-server`, not here.
 
 What dev-server carries for it — `bundle/compose.yaml`:
 
