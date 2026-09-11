@@ -39,8 +39,8 @@ _Avoid_: Job, request, order, generation, lock, lease
 
 **Worker**:
 The one container running Claude Code: it asks the service for a Task, draws the Carousel, and returns it or a
-Failure. It holds nothing between Tasks — every Task starts in an empty directory that is removed after the
-answer.
+Failure. It carries nothing from one Task to the next — every Task starts in an empty directory of its own — but
+that directory is kept on a volume after the answer, the Text, the Slides and what Claude Code said with it.
 _Avoid_: Agent, generator, renderer, bot, runner
 
 **Failure**:

@@ -29,7 +29,8 @@ task_text() {
 draw() {
     local TASK_DIR="${1}"
     (cd "${WORKSPACE}" && claude --model "${ANTHROPIC_MODEL}" -p "/generate-carousel ${TASK_DIR}" \
-        --dangerously-skip-permissions 2>"${TASK_DIR}/stderr.log")
+        --dangerously-skip-permissions --output-format json \
+        >"${TASK_DIR}/claude.json" 2>"${TASK_DIR}/stderr.log")
 }
 
 title() {
@@ -71,12 +72,12 @@ while true; do
     if TASK=$(next_task) && [[ -n "${TASK}" ]]; then
         TASK_ID=$(task_id "${TASK}")
         TASK_DIR="${TASKS}/${TASK_ID}"
+        rm -rf "${TASK_DIR}"
         mkdir -p "${TASK_DIR}/out"
         task_text "${TASK_ID}" >"${TASK_DIR}/text.md"
         echo "Task ${TASK_ID} taken"
         draw "${TASK_DIR}" || true
         report "${TASK_ID}" "${TASK_DIR}"
-        rm -rf "${TASK_DIR}"
     fi
     sleep "${POLL_INTERVAL}"
 done

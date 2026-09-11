@@ -27,6 +27,28 @@ The Worker titles the Task too: a second, cheap Claude Code run over the Text, s
 in the album caption and in `/status`. A Task whose title is missing or blank is named by the head of its Text
 instead — nothing fails over a title.
 
+## Task files
+
+The Worker gives every Task `/home/worker/tasks/<id>/`: emptied when the Task is taken, kept once it is
+answered — where to look when a Carousel comes out wrong.
+
+| File          | What it holds                                                      |
+|---------------|--------------------------------------------------------------------|
+| `text.md`     | The Text the Task was made from                                    |
+| `out/*.png`   | The Slides drawn, whether or not they passed the service's check   |
+| `claude.json` | The drawing run's session log, from `claude --output-format json`  |
+| `stderr.log`  | What the drawing run wrote to stderr; a Failure reason is its tail |
+
+On the server the directory sits on the `carouselbot_worker_tasks` volume, so a restart or a new image keeps it:
+
+```bash
+docker exec carouselbot_worker ls /home/worker/tasks
+docker cp carouselbot_worker:/home/worker/tasks/42 .
+```
+
+A Task leaves about 2 MB behind, nearly all of it Slides. Nothing prunes the volume — when it grows too large an
+Admin deletes directories by hand.
+
 ## Balance
 
 Every Author has a Balance: how many Carousels they have left. A new one starts with `balance.initial`, the press
@@ -211,6 +233,8 @@ What dev-server carries for it — `bundle/compose.yaml`:
       - carouselbot_service
     networks:
       - network
+    volumes:
+      - carouselbot_worker_tasks:/home/worker/tasks
     environment:
       SERVICE_URL: http://carouselbot_service:8080
       POLL_INTERVAL: 30
@@ -219,8 +243,8 @@ What dev-server carries for it — `bundle/compose.yaml`:
       CLAUDE_CODE_OAUTH_TOKEN: "${CAROUSELBOT_CLAUDE_CODE_OAUTH_TOKEN}"
 ```
 
-plus `carouselbot_postgres:` under `volumes:`, the seven `CAROUSELBOT_*` variables in its `.env`, and in
-`envoy.yaml` a virtual host and a cluster:
+plus `carouselbot_postgres:` and `carouselbot_worker_tasks:` under `volumes:`, the seven `CAROUSELBOT_*` variables
+in its `.env`, and in `envoy.yaml` a virtual host and a cluster:
 
 ```yaml
                     - name: carousel_example_com
