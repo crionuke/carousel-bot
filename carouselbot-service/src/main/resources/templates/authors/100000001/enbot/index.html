@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <title>Carousel</title>
+    <style>
+        /* Токены, шрифт, свечение и зерно повторяют страницу бота enbot. */
+        @font-face {
+            font-family: "Onest";
+            src: url("onest.woff2") format("woff2");
+            font-weight: 400 900;
+            font-style: normal;
+        }
+        :root {
+            --paper: #faf8f3;
+            --text: #17150f;
+            --hint: #74736c;
+            --accent: #f2b200;
+            --accent-ink: #1c1400;
+            --display: "Onest", sans-serif;
+            --body: "Onest", "Helvetica Neue", sans-serif;
+        }
+        * { box-sizing: border-box; }
+        body { margin: 0; background: #55534d; font-family: var(--body); -webkit-font-smoothing: antialiased; }
+        .slide {
+            position: relative;
+            overflow: hidden;
+            width: 1080px;
+            height: 1350px;
+            margin: 24px auto;
+            background: var(--paper);
+            color: var(--text);
+        }
+        .slide::before {
+            content: "";
+            position: absolute;
+            inset: -620px -300px auto;
+            height: 1100px;
+            background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 26%, transparent), transparent 70%);
+            z-index: 0;
+        }
+        .slide::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            opacity: 0.35;
+            z-index: 0;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.32'/%3E%3C/svg%3E");
+        }
+        .frame {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            height: 100%;
+            padding: 80px;
+        }
+        .wordmark {
+            position: absolute;
+            top: 80px;
+            left: 80px;
+            font-family: var(--display);
+            font-size: 62px;
+            font-weight: 900;
+            line-height: 0.9;
+            letter-spacing: -0.05em;
+        }
+        .wordmark .dot { color: var(--accent); }
+        .count {
+            position: absolute;
+            right: 80px;
+            bottom: 76px;
+            z-index: 1;
+            font-family: var(--display);
+            font-size: 30px;
+            font-weight: 700;
+            letter-spacing: 0.14em;
+            color: var(--hint);
+        }
+
+        /* Титул */
+        .title-slide .wordmark { font-size: 104px; }
+        .kicker {
+            margin: 0;
+            font-family: var(--display);
+            font-size: 28px;
+            font-weight: 700;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            color: var(--hint);
+        }
+        .kicker::before {
+            content: "";
+            display: inline-block;
+            width: 70px;
+            height: 5px;
+            margin: 0 30px 10px 0;
+            vertical-align: middle;
+            background: var(--accent);
+        }
+        .title {
+            margin: 34px 0 0;
+            font-family: var(--display);
+            font-size: 146px;
+            font-weight: 900;
+            line-height: 0.94;
+            letter-spacing: -0.045em;
+        }
+        /* Английская реплика: в 146px длиннее двух слов в 1080 не встаёт. */
+        .title.quote {
+            font-size: 104px;
+            line-height: 1.02;
+            letter-spacing: -0.035em;
+        }
+        .lede {
+            margin: 44px 0 0;
+            max-width: 20em;
+            font-size: 46px;
+            line-height: 1.45;
+            color: color-mix(in srgb, var(--text) 78%, var(--hint));
+        }
+
+        /* Разбор: одна мысль на весь кадр */
+        .tab {
+            margin: 0;
+            font-family: var(--display);
+            font-size: 32px;
+            font-weight: 700;
+            letter-spacing: 0.17em;
+            text-transform: uppercase;
+            color: var(--accent);
+        }
+        .tab::before {
+            content: "";
+            display: inline-block;
+            width: 44px;
+            height: 5px;
+            margin: 0 22px 8px 0;
+            vertical-align: middle;
+            background: var(--accent);
+        }
+        .line {
+            margin: 30px 0 0;
+            font-size: 52px;
+            line-height: 1.35;
+            text-wrap: pretty;
+            color: color-mix(in srgb, var(--text) 78%, var(--hint));
+        }
+        .line em { font-style: normal; font-weight: 700; color: var(--text); }
+
+        /* Призыв */
+        .cta {
+            display: inline-flex;
+            align-items: center;
+            align-self: start;
+            gap: 22px;
+            margin: 56px 0 0;
+            padding: 34px 52px;
+            border-radius: 40px;
+            background: var(--accent);
+            color: var(--accent-ink);
+            font-family: var(--display);
+            font-size: 46px;
+            font-weight: 700;
+            box-shadow: 0 24px 60px -26px color-mix(in srgb, var(--accent) 85%, #000);
+        }
+        .cta svg {
+            width: 42px;
+            height: 42px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2.4;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+        .where {
+            margin: 30px 0 0;
+            font-family: var(--display);
+            font-size: 34px;
+            font-weight: 700;
+            letter-spacing: -0.01em;
+            color: var(--hint);
+        }
+    </style>
+</head>
+<body>
+
+<!-- One sample per kind of Slide. Copy a sample into the body per Slide, in order, and leave the samples here. -->
+
+<template data-kind="title">
+    <section class="slide title-slide" data-name="01-title">
+        <div class="frame">
+            <span class="wordmark">enbot<span class="dot">.</span></span>
+            <p class="kicker">Failure to Launch</p>
+            <h1 class="title quote">«The guy who does own this&nbsp;boat…»</h1>
+            <p class="lede">Does + own — и&nbsp;это не&nbsp;вопрос и&nbsp;не&nbsp;отрицание.</p>
+        </div>
+        <span class="count">1/4</span>
+    </section>
+</template>
+
+<template data-kind="say">
+    <section class="slide say-slide" data-name="02-say">
+        <div class="frame">
+            <span class="wordmark">enbot<span class="dot">.</span></span>
+            <p class="tab">В чём подвох</p>
+            <p class="line">Тогда зачем здесь вообще <em>does</em>?</p>
+        </div>
+        <span class="count">2/4</span>
+    </section>
+</template>
+
+<template data-kind="call">
+    <section class="slide call-slide" data-name="04-call">
+        <div class="frame">
+            <span class="wordmark">enbot<span class="dot">.</span></span>
+            <p class="tab">Дальше</p>
+            <p class="line">Услышать это <em>does</em> в&nbsp;живой речи — вместе с&nbsp;разбором всей реплики.</p>
+            <span class="cta">Начать урок
+                <svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
+            </span>
+            <p class="where">@en_shorts_bot</p>
+        </div>
+        <span class="count">4/4</span>
+    </section>
+</template>
+
+</body>
+</html>
