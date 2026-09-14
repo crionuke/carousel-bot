@@ -58,9 +58,6 @@ public class Task {
     @Embedded
     private Usage usage;
 
-    @Column(nullable = false)
-    private boolean charged;
-
     private Instant takenAt;
 
     private Instant finishedAt;
@@ -74,11 +71,10 @@ public class Task {
     protected Task() {
     }
 
-    public Task(final Message message, final String templateKey, final boolean charged) {
+    public Task(final Message message, final String templateKey) {
         this.message = message;
         this.templateKey = templateKey;
         this.status = Status.WAITING;
-        this.charged = charged;
     }
 
     public String getTitle() {

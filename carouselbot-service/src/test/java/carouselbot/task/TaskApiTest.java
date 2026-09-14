@@ -105,7 +105,7 @@ class TaskApiTest {
 
     @Test
     void templateThatIsGoneFailsTheTaskAndRefundsTheBalance() {
-        final var id = createTask("a text", "vanished", true);
+        final var id = createTask("a text", "vanished");
         final var balance = balanceOfAuthor();
         given().get("/tasks/next").then().statusCode(200).body("templateKey", is("vanished"));
 
@@ -383,10 +383,10 @@ class TaskApiTest {
     }
 
     private long createTask(final String text) {
-        return createTask(text, TEMPLATE, false);
+        return createTask(text, TEMPLATE);
     }
 
-    private long createTask(final String text, final String templateKey, final boolean charged) {
+    private long createTask(final String text, final String templateKey) {
         return QuarkusTransaction.requiringNew().call(() -> {
             final var author = authors.findByTelegramId(TELEGRAM_ID).orElseGet(() -> {
                 final var created = new Author(new User(TELEGRAM_ID, null, null, null, null), TELEGRAM_ID, 0);
@@ -395,7 +395,7 @@ class TaskApiTest {
             });
             final var message = new Message(author.getId(), TELEGRAM_ID, 1L, text, "{}");
             messages.persist(message);
-            final var task = new Task(message, templateKey, charged);
+            final var task = new Task(message, templateKey);
             tasks.persist(task);
             return task.getId();
         });

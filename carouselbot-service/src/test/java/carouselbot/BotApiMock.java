@@ -20,8 +20,8 @@ public class BotApiMock implements QuarkusTestResourceLifecycleManager {
 
     public static final long ADMIN_TELEGRAM_ID = 1;
     public static final long SECOND_ADMIN_TELEGRAM_ID = 2;
-    public static final long THIRD_ADMIN_TELEGRAM_ID = 3;
-    public static final long FOURTH_ADMIN_TELEGRAM_ID = 4;
+    public static final long TEMPLATE_AUTHOR_TELEGRAM_ID = 3;
+    public static final long THIRD_ADMIN_TELEGRAM_ID = 4;
     public static final String CONTACT_TEXT = "@carouselbot_admin";
     public static final String SITE_BASE_URL = "https://carousel.test";
     public static final String BOT_USERNAME = "carouselbot_test_bot";
@@ -47,7 +47,8 @@ public class BotApiMock implements QuarkusTestResourceLifecycleManager {
         server.stubFor(post(urlPathEqualTo("/deleteMessage")).willReturn(okJson("{\"ok\":true,\"result\":true}")));
         return Map.of("quarkus.rest-client.telegram.url", server.baseUrl(),
                 "admin.telegram-ids", ADMIN_TELEGRAM_ID + "," + SECOND_ADMIN_TELEGRAM_ID + ","
-                        + THIRD_ADMIN_TELEGRAM_ID + "," + FOURTH_ADMIN_TELEGRAM_ID,
+                        + THIRD_ADMIN_TELEGRAM_ID,
+                "balance.initial", "10",
                 "contact.text", CONTACT_TEXT,
                 "site.base-url", SITE_BASE_URL,
                 "telegram.bot-username", BOT_USERNAME);

@@ -31,14 +31,13 @@ import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 import static org.awaitility.Awaitility.await;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @QuarkusTest
 @QuarkusTestResource(BotApiMock.class)
 class BalanceTest {
 
-    static final long ADMIN = BotApiMock.FOURTH_ADMIN_TELEGRAM_ID;
+    static final long ADMIN = BotApiMock.THIRD_ADMIN_TELEGRAM_ID;
     static final long CONFIRMATION_MESSAGE_ID = 778;
     static final String TEMPLATE = "light";
 
@@ -89,13 +88,6 @@ class BalanceTest {
     }
 
     @Test
-    void balanceCommandReportsAnAdminUnlimited() {
-        sendText(ADMIN, "/balance");
-
-        awaitReply(ADMIN, BalanceService.UNLIMITED);
-    }
-
-    @Test
     void pressSpendsOneCarouselAndReportsTheRemainder() {
         final var telegramMessageId = sendText(403, "a text to pay for");
         final var message = awaitMessage(403, "a text to pay for");
@@ -103,7 +95,6 @@ class BalanceTest {
         sendPress("b-spend", 403, press(message));
 
         final var task = awaitTask(message);
-        assertTrue(task.isCharged());
         await().untilAsserted(() -> assertEquals(config.initial() - 1, balanceOf(403)));
         final var left = config.initial() - 1;
         await().untilAsserted(() -> BotApiMock.server.verify(1, sent(403, StatusService.CREATED
@@ -158,16 +149,15 @@ class BalanceTest {
     }
 
     @Test
-    void adminSpendsNothing() {
+    void adminSpendsLikeAnyOtherAuthor() {
         sendText(ADMIN, "an admin text");
         final var message = awaitMessage(ADMIN, "an admin text");
         final var before = balanceOf(ADMIN);
 
         sendPress("b-admin", ADMIN, press(message));
 
-        final var task = awaitTask(message);
-        assertFalse(task.isCharged());
-        assertEquals(before, balanceOf(ADMIN));
+        awaitTask(message);
+        await().untilAsserted(() -> assertEquals(before - 1, balanceOf(ADMIN)));
     }
 
     private String empty() {

@@ -315,7 +315,7 @@ class StatusTest {
             final var message = new Message(author.getId(), author.getChatId(),
                     BotApiMock.messageIds.incrementAndGet(), text, "{}");
             messages.persist(message);
-            final var task = new Task(message, TEMPLATE, true);
+            final var task = new Task(message, TEMPLATE);
             tasks.persist(task);
             tasks.update("status = ?1, takenAt = ?2, finishedAt = ?3 where id = ?4", status, takenAt, finishedAt,
                     task.getId());

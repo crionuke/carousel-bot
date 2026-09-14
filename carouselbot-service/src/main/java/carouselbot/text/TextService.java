@@ -78,7 +78,7 @@ public class TextService {
             deleteConfirmation(query);
             return;
         }
-        final var task = tasks.create(message, template.get().key(), !balances.unlimited(author));
+        final var task = tasks.create(message, template.get().key());
         answer(query, null);
         deleteConfirmation(query);
         task.ifPresentOrElse(created -> statuses.report(author, message, created),

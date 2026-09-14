@@ -147,7 +147,7 @@ class ShareTest {
             });
             final var message = new Message(author.getId(), OWNER, TEXT_MESSAGE_ID, TEXT, "{}");
             messages.persist(message);
-            final var task = new Task(message, "basic", false);
+            final var task = new Task(message, "basic");
             tasks.persist(task);
             return task.getId();
         });

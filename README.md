@@ -110,12 +110,13 @@ ends as a Failure with the Balance given back.
 Every Author has a Balance: how many Carousels they have left. A new one starts with `balance.initial`, the press
 that creates a Task takes one, and a Failure gives it back — so the Balance covers every Task of theirs in the
 queue. At zero the bot answers a Text with a refusal instead of the buttons and names `contact.text` to ask.
-An Admin spends nothing and hears their Balance is unlimited.
+An Admin spends Balance like every other Author: `admin.telegram-ids` names who the bot's own people are and
+grants nothing else.
 
 | Command    | Answer                                                                                                       |
 |------------|--------------------------------------------------------------------------------------------------------------|
 | `/start`   | What the bot does, the same to every Author; with a Carousel's token after it, that Carousel as an album too |
-| `/balance` | Carousels left, or unlimited for an Admin                                                                    |
+| `/balance` | Carousels left, or that the Balance is exhausted                                                             |
 | `/contact` | `contact.text`, or that none is configured                                                                   |
 | `/status`  | The Author's Tasks, with a refresh button                                                                    |
 

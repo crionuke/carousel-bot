@@ -3,6 +3,7 @@ package carouselbot.text;
 import carouselbot.BotApiMock;
 import carouselbot.author.Author;
 import carouselbot.author.AuthorRepository;
+import carouselbot.balance.BalanceService;
 import carouselbot.message.Message;
 import carouselbot.message.MessageRepository;
 import carouselbot.servicemessage.ServiceMessageRepository;
@@ -38,11 +39,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @QuarkusTestResource(BotApiMock.class)
 class TextTest {
 
-    static final long ADMIN = BotApiMock.THIRD_ADMIN_TELEGRAM_ID;
+    static final long AUTHOR = BotApiMock.TEMPLATE_AUTHOR_TELEGRAM_ID;
     static final long STRANGER = 300;
     static final long CONFIRMATION_MESSAGE_ID = 777;
     static final long DROPPED_MESSAGE_ID = 778;
-    static final String OWN_BY_ADMIN = "mine";
+    static final String OWN = "mine";
     static final String COMMON = "dark";
     static final String SECOND_COMMON = "light";
 
@@ -62,11 +63,11 @@ class TextTest {
     ServiceMessageRepository serviceMessages;
 
     @Test
-    void adminTextIsConfirmedWithOneButtonPerTemplate() {
-        final var telegramMessageId = sendText(ADMIN, "a text to draw");
+    void textIsConfirmedWithOneButtonPerTemplate() {
+        final var telegramMessageId = sendText(AUTHOR, "a text to draw");
 
-        final var message = awaitMessage(ADMIN, "a text to draw");
-        await().untilAsserted(() -> BotApiMock.server.verify(1, sent(ADMIN, TextService.CONFIRMATION)
+        final var message = awaitMessage(AUTHOR, "a text to draw");
+        await().untilAsserted(() -> BotApiMock.server.verify(1, sent(AUTHOR, TextService.CONFIRMATION)
                 .withRequestBody(matchingJsonPath("$.reply_parameters.message_id",
                         equalTo(String.valueOf(telegramMessageId))))
                 .withRequestBody(matchingJsonPath("$.reply_markup.inline_keyboard", equalToJson("""
@@ -74,7 +75,7 @@ class TextTest {
                           {"text":"Светлая","callback_data":"%1$d:light"},
                           {"text":"Тёмная","callback_data":"%1$d:dark"}]]""".formatted(message.getId()))))));
         assertTrue(taskOf(message).isEmpty());
-        assertEquals(0, scheduled(ADMIN, telegramMessageId));
+        assertEquals(0, scheduled(AUTHOR, telegramMessageId));
     }
 
     @Test
@@ -91,19 +92,19 @@ class TextTest {
 
     @Test
     void pressCreatesTheTaskAndReportsIt() {
-        final var telegramMessageId = sendText(ADMIN, "press me");
-        final var message = awaitMessage(ADMIN, "press me");
+        final var telegramMessageId = sendText(AUTHOR, "press me");
+        final var message = awaitMessage(AUTHOR, "press me");
 
-        final var deleted = confirmationDeletions(ADMIN, CONFIRMATION_MESSAGE_ID);
+        final var deleted = confirmationDeletions(AUTHOR, CONFIRMATION_MESSAGE_ID);
 
-        sendPress("q-first", ADMIN, data(message, SECOND_COMMON));
+        sendPress("q-first", AUTHOR, data(message, SECOND_COMMON));
 
         final var task = awaitTask(message);
         assertEquals(Task.Status.WAITING, task.getStatus());
         assertEquals(SECOND_COMMON, task.getTemplateKey());
         awaitAnswer("q-first", null);
-        awaitConfirmationDeleted(ADMIN, CONFIRMATION_MESSAGE_ID, deleted + 1);
-        await().untilAsserted(() -> BotApiMock.server.verify(1, sent(ADMIN, created(task, "press me"))
+        awaitConfirmationDeleted(AUTHOR, CONFIRMATION_MESSAGE_ID, deleted + 1);
+        await().untilAsserted(() -> BotApiMock.server.verify(1, sent(AUTHOR, created(task, "press me"))
                 .withRequestBody(matchingJsonPath("$.reply_parameters.message_id",
                         equalTo(String.valueOf(telegramMessageId))))
                 .withRequestBody(matchingJsonPath("$.reply_markup.inline_keyboard", equalToJson("""
@@ -111,60 +112,60 @@ class TextTest {
                         StatusService.TASK_REFRESH_DATA.formatted(task.getId())))))));
         await().untilAsserted(() -> assertEquals(Optional.of(BotApiMock.messageIds.get()),
                 taskOf(message).orElseThrow().getNoticeMessageId()));
-        final var press = awaitPressMessage(ADMIN, "q-first");
+        final var press = awaitPressMessage(AUTHOR, "q-first");
         assertNull(press.getText());
         assertNull(press.getTelegramMessageId());
     }
 
     @Test
     void pressDrawsWithTheTemplateOfTheButton() {
-        sendText(ADMIN, "a text for my own template");
-        final var message = awaitMessage(ADMIN, "a text for my own template");
+        sendText(AUTHOR, "a text for my own template");
+        final var message = awaitMessage(AUTHOR, "a text for my own template");
 
-        sendPress("q-own", ADMIN, data(message, OWN_BY_ADMIN));
+        sendPress("q-own", AUTHOR, data(message, OWN));
 
-        assertEquals(OWN_BY_ADMIN, awaitTask(message).getTemplateKey());
+        assertEquals(OWN, awaitTask(message).getTemplateKey());
     }
 
     @Test
     void secondPressReportsTheExistingTask() {
-        sendText(ADMIN, "press twice");
-        final var message = awaitMessage(ADMIN, "press twice");
-        final var deleted = confirmationDeletions(ADMIN, CONFIRMATION_MESSAGE_ID);
-        sendPress("q-once", ADMIN, data(message, COMMON));
+        sendText(AUTHOR, "press twice");
+        final var message = awaitMessage(AUTHOR, "press twice");
+        final var deleted = confirmationDeletions(AUTHOR, CONFIRMATION_MESSAGE_ID);
+        sendPress("q-once", AUTHOR, data(message, COMMON));
         final var task = awaitTask(message);
         awaitAnswer("q-once", null);
-        awaitConfirmationDeleted(ADMIN, CONFIRMATION_MESSAGE_ID, deleted + 1);
+        awaitConfirmationDeleted(AUTHOR, CONFIRMATION_MESSAGE_ID, deleted + 1);
 
-        sendPress("q-twice", ADMIN, data(message, COMMON));
+        sendPress("q-twice", AUTHOR, data(message, COMMON));
 
         awaitAnswer("q-twice", TextService.ALREADY_CREATED.formatted(task.getId()));
         assertEquals(task.getId(), taskOf(message).orElseThrow().getId());
-        awaitConfirmationDeleted(ADMIN, CONFIRMATION_MESSAGE_ID, deleted + 2);
+        awaitConfirmationDeleted(AUTHOR, CONFIRMATION_MESSAGE_ID, deleted + 2);
     }
 
     @Test
     void pressOnDroppedConfirmationStillCreatesTheTask() {
         dropConfirmation();
-        sendText(ADMIN, "confirmation is gone");
-        final var message = awaitMessage(ADMIN, "confirmation is gone");
+        sendText(AUTHOR, "confirmation is gone");
+        final var message = awaitMessage(AUTHOR, "confirmation is gone");
 
-        sendPress("q-dropped", ADMIN, data(message, COMMON), DROPPED_MESSAGE_ID);
+        sendPress("q-dropped", AUTHOR, data(message, COMMON), DROPPED_MESSAGE_ID);
 
         final var task = awaitTask(message);
-        awaitConfirmationDeleted(ADMIN, DROPPED_MESSAGE_ID, 1);
-        awaitReplies(ADMIN, created(task, "confirmation is gone"), 1);
+        awaitConfirmationDeleted(AUTHOR, DROPPED_MESSAGE_ID, 1);
+        awaitReplies(AUTHOR, created(task, "confirmation is gone"), 1);
     }
 
     @Test
-    void pressWithNoTextOfTheAdminCreatesNothing() {
+    void pressWithNoTextOfTheAuthorCreatesNothing() {
         sendText(STRANGER, "foreign text");
         final var foreign = awaitMessage(STRANGER, "foreign text");
         final var before = taskCount();
 
-        sendPress("q-garbage", ADMIN, "garbage");
-        sendPress("q-missing", ADMIN, data(999999, COMMON));
-        sendPress("q-foreign", ADMIN, data(foreign, COMMON));
+        sendPress("q-garbage", AUTHOR, "garbage");
+        sendPress("q-missing", AUTHOR, data(999999, COMMON));
+        sendPress("q-foreign", AUTHOR, data(foreign, COMMON));
 
         awaitAnswer("q-garbage", null);
         awaitAnswer("q-missing", null);
@@ -182,7 +183,7 @@ class TextTest {
 
         sendPress("q-keyless", STRANGER, String.valueOf(text.getId()));
         sendPress("q-unknown", STRANGER, data(text, "vanished"));
-        sendPress("q-someone-elses", STRANGER, data(text, OWN_BY_ADMIN));
+        sendPress("q-someone-elses", STRANGER, data(text, OWN));
 
         awaitAnswer("q-keyless", null);
         awaitAnswer("q-unknown", null);
@@ -193,14 +194,14 @@ class TextTest {
     }
 
     @Test
-    void adminMessageWithoutTextIsAskedForOneAndScheduledForDeletion() {
+    void messageWithoutTextIsAskedForOneAndScheduledForDeletion() {
         final var telegramMessageId = BotApiMock.messageIds.incrementAndGet();
         sendUpdate("{\"message_id\":%d,\"photo\":[{\"file_id\":\"f1\"}],\"from\":{\"id\":%d},"
-                .formatted(telegramMessageId, ADMIN)
-                + "\"chat\":{\"id\":%d,\"type\":\"private\"}}".formatted(ADMIN));
+                .formatted(telegramMessageId, AUTHOR)
+                + "\"chat\":{\"id\":%d,\"type\":\"private\"}}".formatted(AUTHOR));
 
-        awaitReplies(ADMIN, TextService.TEXT_ONLY, 1);
-        await().untilAsserted(() -> assertEquals(1, scheduled(ADMIN, telegramMessageId)));
+        awaitReplies(AUTHOR, TextService.TEXT_ONLY, 1);
+        await().untilAsserted(() -> assertEquals(1, scheduled(AUTHOR, telegramMessageId)));
     }
 
     private static String data(final Message message, final String templateKey) {
@@ -297,8 +298,10 @@ class TextTest {
     }
 
     private String created(final Task task, final String title) {
-        return StatusService.CREATED + "\n" + StatusService.LINE.formatted(task.getId(), title,
-                StatusService.STATUS_WAITING, StatusService.ahead(taskService.countAhead(task.getId())));
+        final var left = balanceOf(AUTHOR);
+        return StatusService.CREATED + " " + BalanceService.REMAINING.formatted(left, BalanceService.carousels(left))
+                + "\n" + StatusService.LINE.formatted(task.getId(), title, StatusService.STATUS_WAITING,
+                StatusService.ahead(taskService.countAhead(task.getId())));
     }
 
     private RequestPatternBuilder sent(final long chatId, final String text) {

@@ -310,7 +310,7 @@ class CarouselTest {
             });
             final var message = new Message(author.getId(), chatId, TEXT_MESSAGE_ID, text, "{}");
             messages.persist(message);
-            final var task = new Task(message, TEMPLATE, false);
+            final var task = new Task(message, TEMPLATE);
             tasks.persist(task);
             return task.getId();
         });

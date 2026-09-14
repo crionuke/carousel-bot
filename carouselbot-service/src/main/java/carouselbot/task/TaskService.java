@@ -25,12 +25,12 @@ public class TaskService {
     private final BalanceService balances;
 
     @Transactional
-    public Optional<Task> create(final Message message, final String templateKey, final boolean charge) {
-        if (charge && !balances.charge(message.getAuthorId())) {
+    public Optional<Task> create(final Message message, final String templateKey) {
+        if (!balances.charge(message.getAuthorId())) {
             log.info("No task created from message {}: the balance is empty", message.getId());
             return Optional.empty();
         }
-        final var task = new Task(message, templateKey, charge);
+        final var task = new Task(message, templateKey);
         repository.persist(task);
         log.info("Task {} created from message {}", task.getId(), message.getId());
         return Optional.of(task);
@@ -112,9 +112,7 @@ public class TaskService {
         final var task = getRequired(id);
         task.fail(reason, usage);
         log.warn("Task {} failed: {}", id, reason);
-        if (task.isCharged()) {
-            balances.refund(task.getMessage().getAuthorId());
-        }
+        balances.refund(task.getMessage().getAuthorId());
     }
 
     private Task take(final Task task) {

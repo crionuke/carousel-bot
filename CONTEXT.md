@@ -116,9 +116,9 @@ group, a channel and an update carrying no message are ignored without an answer
 _Avoid_: User, learner, customer, client, member
 
 **Admin**:
-An Author whose id the bot was told, drawing Carousels without spending Balance: theirs is never charged, never
-refunded and never shown — the bot answers that it is unlimited. Admins are listed in the configuration, never
-promoted from the bot.
+An Author whose id the bot was told, named for the operations only the bot's own people may run. Admins are listed
+in the configuration, never promoted from the bot, and nothing else sets them apart: an Admin sends Texts, spends
+Balance and hears what is left of it like every other Author.
 _Avoid_: Owner, operator, allowlisted user, superuser
 
 **Balance**:

@@ -18,11 +18,11 @@ paths:
 - `/start` is answered with `AuthorService.INVITATION`, the same to every Author; a Start parameter naming a
   Carousel is then answered with that Carousel as an album into the starter's chat, whoever the Task's Author
   is, the caption naming the title the Worker wrote or `Карусель №N` and never the Text; a Start parameter
-  naming nothing adds nothing to the invitation. `/balance` is answered with the Author's
-  Balance, or with `BalanceService.UNLIMITED` for an Admin; `/contact` with `contact.text`, or with
-  `ContactService.NO_CONTACT` when the key is unset or blank; `/status` with the Author's own Tasks — every
-  `WAITING` and `IN_WORK` one, then the ten finished last — under one `StatusService.REFRESH` button. A
-  `WAITING` Task names how many Tasks are ahead of it, and names nothing where it is first.
+  naming nothing adds nothing to the invitation. `/balance` is answered with the Author's Balance, an Admin's like
+  anyone's; `/contact` with `contact.text`, or with `ContactService.NO_CONTACT` when the key is unset or blank;
+  `/status` with the Author's own Tasks — every `WAITING` and `IN_WORK` one, then the ten finished last — under one
+  `StatusService.REFRESH` button. A `WAITING` Task names how many Tasks are ahead of it, and names nothing where it
+  is first.
 - The `/status` answer is a snapshot: the button re-renders that same message and nothing else ever edits it; a
   Task with no title of its own is named by the head of its Text.
 - A Task whose Carousel has a Page is named in that line by a link to it — the title itself, and no other word.

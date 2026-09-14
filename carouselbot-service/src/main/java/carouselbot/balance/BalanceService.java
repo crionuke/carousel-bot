@@ -1,6 +1,5 @@
 package carouselbot.balance;
 
-import carouselbot.admin.Admins;
 import carouselbot.author.Author;
 import carouselbot.author.AuthorService;
 import carouselbot.contact.ContactService;
@@ -15,13 +14,11 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class BalanceService {
 
-    public static final String UNLIMITED = "Баланс: безлимит.";
     public static final String LEFT = "Баланс: %d %s.";
     public static final String EMPTY = "Баланс исчерпан.";
     public static final String EMPTY_WITH_CONTACT = "Баланс исчерпан. Пополнение по запросу: %s.";
     public static final String REMAINING = "Остаток: %d %s.";
 
-    private final Admins admins;
     private final AuthorService authors;
     private final ContactService contacts;
     private final ServiceMessages serviceMessages;
@@ -37,12 +34,8 @@ public class BalanceService {
         };
     }
 
-    public boolean unlimited(final Author author) {
-        return admins.includes(author.getTelegramId());
-    }
-
     public boolean isEmpty(final Author author) {
-        return !unlimited(author) && authors.balanceOf(author.getId()) == 0;
+        return authors.balanceOf(author.getId()) == 0;
     }
 
     public boolean charge(final long authorId) {
@@ -54,20 +47,13 @@ public class BalanceService {
     }
 
     public String remaining(final Author author) {
-        if (unlimited(author)) {
-            return "";
-        }
         final var left = authors.balanceOf(author.getId());
         return " " + REMAINING.formatted(left, carousels(left));
     }
 
     public void report(final Author author) {
-        if (unlimited(author)) {
-            send(author, UNLIMITED);
-        } else {
-            final var left = authors.balanceOf(author.getId());
-            send(author, left == 0 ? emptyText() : LEFT.formatted(left, carousels(left)));
-        }
+        final var left = authors.balanceOf(author.getId());
+        send(author, left == 0 ? emptyText() : LEFT.formatted(left, carousels(left)));
         log.info("Balance reported to author {}", author.getId());
     }
 
