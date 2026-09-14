@@ -49,8 +49,7 @@ public class TaskService {
 
     @Transactional
     public long countAhead(final long taskId) {
-        return repository.countByStatus(Task.Status.IN_WORK)
-                + repository.countByStatusAndIdLessThan(Task.Status.WAITING, taskId);
+        return repository.countAhead(taskId);
     }
 
     @Transactional

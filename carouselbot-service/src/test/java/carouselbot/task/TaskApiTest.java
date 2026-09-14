@@ -62,6 +62,9 @@ class TaskApiTest {
     @Inject
     SlideRepository slides;
 
+    @Inject
+    TaskService taskService;
+
     @BeforeEach
     void removeTasks() {
         QuarkusTransaction.requiringNew().run(() -> {
@@ -118,6 +121,25 @@ class TaskApiTest {
 
         given().get("/tasks").then().body("[0].status", is("FAILED")).body("[0].reason", is(TaskService.ABANDONED));
         BotApiMock.server.verify(1, failureNotice(id));
+    }
+
+    @Test
+    void countsNothingAheadOfTheOnlyTask() {
+        final var only = createTask("a text");
+
+        assertEquals(0, taskService.countAhead(only));
+    }
+
+    @Test
+    void countsTheTaskInWorkAndTheOlderWaitingAheadButNeverTheTaskItself() {
+        final var first = createTask("first");
+        final var second = createTask("second");
+        final var third = createTask("third");
+        given().get("/tasks/next").then().statusCode(200).body("id", is((int) first));
+
+        assertEquals(0, taskService.countAhead(first));
+        assertEquals(1, taskService.countAhead(second));
+        assertEquals(2, taskService.countAhead(third));
     }
 
     @Test

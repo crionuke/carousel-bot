@@ -2,6 +2,7 @@ package carouselbot.task;
 
 import io.quarkus.hibernate.orm.panache.PanacheRepository;
 import io.quarkus.panache.common.Page;
+import io.quarkus.panache.common.Parameters;
 import jakarta.enterprise.context.ApplicationScoped;
 
 import java.util.List;
@@ -40,11 +41,8 @@ public class TaskRepository implements PanacheRepository<Task> {
         return find("status = ?1 order by id", status).firstResultOptional();
     }
 
-    public long countByStatus(final Task.Status status) {
-        return count("status", status);
-    }
-
-    public long countByStatusAndIdLessThan(final Task.Status status, final long id) {
-        return count("status = ?1 and id < ?2", status, id);
+    public long countAhead(final long id) {
+        return count("(status = :inWork and id <> :id) or (status = :waiting and id < :id)",
+                Parameters.with("id", id).and("inWork", Task.Status.IN_WORK).and("waiting", Task.Status.WAITING));
     }
 }
