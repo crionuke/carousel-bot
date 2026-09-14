@@ -32,6 +32,7 @@
             --gap-s: 24px;
             --gap-m: 40px;
             --gap-l: 56px;
+            --measure: 78%;
             position: relative;
             overflow: hidden;
             display: grid;
@@ -43,21 +44,21 @@
             padding: var(--safe);
             background: var(--paper);
             color: var(--ink);
-            font-size: 28px;
+            font-size: 22px;
         }
         /* The one low-contrast shape: a disc off the right edge, in the free corner — below the type that starts at the top, above the type that sits on the bottom. */
         .slide::before {
             content: "";
             position: absolute;
-            right: -420px;
-            bottom: -560px;
-            width: 1040px;
-            height: 1040px;
+            right: -320px;
+            bottom: -440px;
+            width: 800px;
+            height: 800px;
             border-radius: 50%;
             background: var(--tint);
             z-index: 0;
         }
-        .title-slide::before, .quote-slide::before { top: -560px; bottom: auto; }
+        .title-slide::before, .quote-slide::before { top: -440px; bottom: auto; }
         .slide::after {
             content: "";
             position: absolute;
@@ -74,20 +75,21 @@
             align-items: center;
             justify-content: space-between;
             gap: var(--gap-s);
-            font-weight: 600;
+            font-weight: 500;
+            line-height: 1;
             color: var(--hint);
         }
         .brand {
             display: flex;
             align-items: center;
-            gap: 18px;
+            gap: 14px;
             margin: 0;
         }
         .brand::before {
             content: "";
             flex: none;
-            width: 26px;
-            height: 26px;
+            width: 18px;
+            height: 18px;
             border-radius: 50%;
             background: var(--accent);
         }
@@ -111,15 +113,24 @@
         }
         .call-slide .count::after { display: none; }
 
-        /* The content: flush left, from the top; the cover and the quote from the bottom. */
+        /* The content: flush left, from the top; the quote from the bottom; the cover, and a text Slide that is one
+           paragraph alone, at the optical centre. Running text is held to a measure, headings take the width. */
         .main {
             display: flex;
             flex-direction: column;
             align-items: flex-start;
             min-height: 0;
         }
-        .title-slide .main > :first-child, .quote-slide .main > :first-child { margin-top: auto; }
+        .quote-slide .main > :first-child { margin-top: auto; }
+        .title-slide .main, .text-slide .main:has(> .body:only-child) {
+            justify-content: center;
+            padding-bottom: 12%;
+        }
         .main > * { max-width: 100%; }
+        .lede, .body, .note, .items, .source { max-width: var(--measure); }
+        .title-slide .main > .title:only-child { font-size: 150px; }
+        .quote-slide .main > .line:only-child { font-size: 116px; }
+        .text-slide .main > .body:only-child { font-size: 52px; line-height: 1.35; color: var(--ink); }
 
         /* The one decorative object: a dot with a halo, on the disc above the footer. */
         .figure {
@@ -139,15 +150,16 @@
         .tag {
             display: inline-block;
             margin: 0 0 var(--gap-m);
-            padding: 0 26px;
+            padding: 0 22px;
             border-radius: 999px;
             background: var(--tint-2);
-            line-height: 54px;
+            line-height: 48px;
+            font-size: 24px;
             font-weight: 600;
             color: var(--accent);
         }
 
-        /* title */
+        /* Type: headline 1, body about a half, meta about a quarter. Headings tight, running text loose. */
         .title {
             margin: 0;
             font-size: 116px;
@@ -158,64 +170,74 @@
         }
         .lede {
             margin: var(--gap-m) 0 0;
-            max-width: 19em;
-            font-size: 44px;
-            line-height: 1.4;
+            font-size: 38px;
+            line-height: 1.45;
             text-wrap: pretty;
             color: var(--soft);
         }
 
-        /* text, list, call */
         .heading {
             margin: 0 0 var(--gap-m);
             font-size: 76px;
             font-weight: 800;
-            line-height: 1.06;
+            line-height: 1;
             letter-spacing: -0.03em;
             text-wrap: balance;
         }
         .body {
             margin: 0;
-            font-size: 48px;
-            line-height: 1.4;
+            font-size: 38px;
+            line-height: 1.45;
             text-wrap: pretty;
             color: var(--soft);
         }
         .note {
             margin: var(--gap-s) 0 0;
-            max-width: 24em;
-            padding-left: 28px;
+            padding-left: 24px;
             border-left: 4px solid var(--tint-2);
-            font-size: 32px;
+            font-size: 26px;
             line-height: 1.4;
             font-weight: 500;
             text-wrap: pretty;
             color: var(--hint);
         }
+        /* Lists: a dot where the Text lists, a two-digit number where it counts. */
         .items {
             margin: 0;
             padding: 0;
             list-style: none;
+            counter-reset: item;
         }
         .items li {
             position: relative;
-            margin: 0 0 28px;
+            margin: 0 0 36px;
             padding-left: 60px;
-            font-size: 48px;
-            line-height: 1.4;
+            font-size: 38px;
+            line-height: 1.45;
             text-wrap: pretty;
             color: var(--soft);
         }
         .items li:last-child { margin-bottom: 0; }
-        .items li::before {
+        ul.items li::before {
             content: "";
             position: absolute;
             left: 0;
-            top: 0.72em;
-            width: 20px;
-            height: 20px;
+            top: 0.42em;
+            width: 24px;
+            height: 24px;
             border-radius: 50%;
             background: var(--accent);
+        }
+        ol.items li { padding-left: 88px; }
+        ol.items li::before {
+            counter-increment: item;
+            content: counter(item, decimal-leading-zero);
+            position: absolute;
+            left: 0;
+            top: 0;
+            font-weight: 800;
+            font-variant-numeric: tabular-nums;
+            color: var(--accent);
         }
 
         /* quote: the one Slide painted in the accent, everything on it in the accent's ink; the disc stays, in that ink. */
@@ -232,32 +254,52 @@
             margin: 0;
             font-size: 88px;
             font-weight: 800;
-            line-height: 1.1;
+            line-height: 1.04;
             letter-spacing: -0.035em;
             text-wrap: balance;
         }
         .source {
             margin: var(--gap-m) 0 0;
-            padding-left: 28px;
+            padding-left: 24px;
             border-left: 4px solid var(--tint-2);
-            font-size: 36px;
+            font-size: 28px;
             font-weight: 600;
             color: var(--hint);
         }
 
-        /* call */
-        .call-slide .body { max-width: 18em; }
+        /* call: the action as one heavy line in the accent at the foot of the content, an arrow drawn before it. */
         .cta {
-            display: inline-block;
-            margin: var(--gap-l) 0 0;
-            padding: 0 56px;
-            border-radius: 999px;
-            background: var(--accent);
-            line-height: 108px;
-            font-size: 44px;
-            font-weight: 700;
-            color: var(--accent-ink);
-            box-shadow: 0 24px 48px -20px color-mix(in srgb, var(--accent) 70%, #000);
+            --stroke: 0.12em;
+            position: relative;
+            display: block;
+            margin: auto 0 0;
+            padding: var(--gap-l) 0 0 1.5em;
+            font-size: 60px;
+            font-weight: 800;
+            line-height: 1;
+            letter-spacing: -0.03em;
+            text-wrap: balance;
+            color: var(--accent);
+        }
+        .cta::before, .cta::after {
+            content: "";
+            position: absolute;
+        }
+        .cta::before {
+            left: 0;
+            top: calc(var(--gap-l) + 0.44em);
+            width: 1.05em;
+            height: var(--stroke);
+            background: currentColor;
+        }
+        .cta::after {
+            left: 0.62em;
+            top: calc(var(--gap-l) + 0.245em);
+            width: 0.44em;
+            height: 0.44em;
+            border: var(--stroke) solid currentColor;
+            border-width: var(--stroke) var(--stroke) 0 0;
+            transform: rotate(45deg);
         }
     </style>
 </head>
@@ -283,7 +325,7 @@
         <header class="head"><p class="brand"><span data-slot="brand">Чей это канал</span></p></header>
         <div class="main">
             <h2 class="heading" data-slot="heading">Одна мысль слайда</h2>
-            <p class="body" data-slot="body">Абзац, который её раскрывает: два-три предложения, не&nbsp;больше шести строк, <em>главное слово</em> выделено.</p>
+            <p class="body" data-slot="body">Абзац, который её раскрывает: два-три предложения, не&nbsp;больше восьми строк, <em>главное слово</em> выделено.</p>
             <p class="note" data-slot="note">Поясняющая строка: уточнение, пример или оговорка.</p>
         </div>
         <span class="figure"></span>
@@ -326,7 +368,7 @@
             <h2 class="heading" data-slot="heading">Что делать дальше</h2>
             <p class="body" data-slot="line">Одно действие, к&nbsp;которому зовёт карусель, в&nbsp;одну-три строки.</p>
             <p class="note" data-slot="note">Поясняющая строка: что это даст.</p>
-            <span class="cta" data-slot="cta">Подпись кнопки</span>
+            <span class="cta" data-slot="cta">Действие одной строкой</span>
         </div>
         <footer class="foot"><p class="label" data-slot="label">Рубрика или подпись</p><span class="count">5/5</span></footer>
     </section>

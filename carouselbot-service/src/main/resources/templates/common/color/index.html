@@ -39,10 +39,11 @@
             --accent: var(--pop);
             --hint: color-mix(in srgb, var(--ink) 62%, var(--paper));
             --safe: 96px;
-            --band: 56px;
+            --band: 48px;
             --gap-s: 24px;
             --gap-m: 40px;
             --gap-l: 56px;
+            --measure: 78%;
             position: relative;
             overflow: hidden;
             display: grid;
@@ -54,17 +55,17 @@
             padding: var(--safe);
             background: var(--paper);
             color: var(--ink);
-            font-size: 26px;
+            font-size: 22px;
         }
-        /* The one decorative object: a ring of the pop colour off the bottom-right corner. */
+        /* The one decorative object: a ring of the pop colour off the bottom-right corner, a mark, not a second subject. */
         .slide::before {
             content: "";
             position: absolute;
-            right: -300px;
-            bottom: -340px;
-            width: 800px;
-            height: 800px;
-            border: 44px solid color-mix(in srgb, var(--pop) 30%, var(--paper));
+            right: -220px;
+            bottom: -260px;
+            width: 600px;
+            height: 600px;
+            border: 32px solid color-mix(in srgb, var(--pop) 26%, var(--paper));
             border-radius: 50%;
             z-index: 0;
         }
@@ -76,25 +77,25 @@
             align-items: center;
             justify-content: space-between;
             gap: var(--gap-s);
-            font-weight: 600;
+            font-weight: 500;
             color: var(--hint);
         }
         .brand {
             display: flex;
             align-items: center;
-            gap: 14px;
+            gap: 12px;
             margin: 0;
-            padding: 0 24px 0 18px;
+            padding: 0 20px 0 16px;
             border-radius: 999px;
             background: var(--white);
-            line-height: 56px;
+            line-height: 44px;
             color: var(--dark);
         }
         .brand::before {
             content: "";
             flex: none;
-            width: 18px;
-            height: 18px;
+            width: 14px;
+            height: 14px;
             border-radius: 50%;
             background: var(--accent);
         }
@@ -102,16 +103,16 @@
         .count {
             flex: none;
             margin: 0 0 0 auto;
-            padding: 0 22px;
+            padding: 0 18px;
             border-radius: 999px;
             background: var(--white);
-            line-height: 56px;
-            font-weight: 700;
+            line-height: 44px;
+            font-weight: 600;
             font-variant-numeric: tabular-nums;
             color: var(--accent);
         }
 
-        /* The content: flush left, from the middle. */
+        /* The content: flush left, from the middle. Running text is held to a measure, headings take the width. */
         .main {
             display: flex;
             flex-direction: column;
@@ -120,11 +121,16 @@
             min-height: 0;
         }
         .main > * { max-width: 100%; hyphens: auto; hyphenate-limit-chars: 10 4 4; }
+        .lede, .body, .note, .items, .source { max-width: var(--measure); }
+        .title-slide .main > .title:only-child { font-size: 140px; }
+        .quote-slide .main > .line:only-child { font-size: 108px; }
+        .text-slide .main > .body:only-child { font-size: 50px; line-height: 1.35; }
 
+        /* The one highlight: a white block under the words, with air around the letters. */
         em {
             font-style: normal;
             font-weight: 700;
-            padding: 0 0.18em;
+            padding: 0.04em 0.22em;
             border-radius: 0.35em;
             background: var(--white);
             color: var(--accent);
@@ -136,82 +142,93 @@
         .tag {
             display: inline-block;
             margin: 0 0 var(--gap-m);
-            padding: 0 26px;
+            padding: 0 22px;
             border-radius: 999px;
             background: var(--accent);
-            line-height: 56px;
+            line-height: 48px;
+            font-size: 24px;
             font-weight: 600;
             color: var(--white);
         }
 
-        /* title */
+        /* Type: headline 1, body about a half, meta about a fifth. Headings tight, running text loose. */
         .title {
             margin: 0;
-            font-size: 104px;
+            font-size: 108px;
             font-weight: 800;
-            line-height: 1;
+            line-height: 0.98;
             letter-spacing: -0.03em;
             text-wrap: balance;
         }
         .lede {
             margin: var(--gap-m) 0 0;
-            max-width: 19em;
-            font-size: 44px;
+            font-size: 36px;
             font-weight: 400;
-            line-height: 1.4;
+            line-height: 1.45;
             text-wrap: pretty;
             color: var(--hint);
         }
 
-        /* text, list, call */
         .heading {
             margin: 0 0 var(--gap-m);
-            font-size: 68px;
+            font-size: 72px;
             font-weight: 800;
-            line-height: 1.06;
+            line-height: 1;
             letter-spacing: -0.02em;
             text-wrap: balance;
         }
         .body {
             margin: 0;
-            font-size: 46px;
+            font-size: 36px;
             font-weight: 400;
-            line-height: 1.4;
+            line-height: 1.45;
             text-wrap: pretty;
         }
         .note {
             margin: var(--gap-s) 0 0;
-            max-width: 24em;
-            font-size: 32px;
-            line-height: 1.4;
+            font-size: 26px;
+            line-height: 1.45;
             font-weight: 400;
             text-wrap: pretty;
             color: var(--hint);
         }
+        /* Lists: a haloed dot where the Text lists, a two-digit number where it counts. */
         .items {
             margin: 0;
             padding: 0;
             list-style: none;
+            counter-reset: item;
         }
         .items li {
             position: relative;
-            margin: 0 0 22px;
+            margin: 0 0 32px;
             padding-left: 64px;
-            font-size: 42px;
-            line-height: 1.4;
+            font-size: 36px;
+            line-height: 1.45;
             text-wrap: pretty;
         }
         .items li:last-child { margin-bottom: 0; }
-        .items li::before {
+        ul.items li::before {
             content: "";
             position: absolute;
             left: 0;
-            top: 0.62em;
+            top: 0.42em;
             width: 24px;
             height: 24px;
             border-radius: 50%;
             background: var(--accent);
             box-shadow: 0 0 0 8px var(--white);
+        }
+        ol.items li { padding-left: 88px; }
+        ol.items li::before {
+            counter-increment: item;
+            content: counter(item, decimal-leading-zero);
+            position: absolute;
+            left: 0;
+            top: 0;
+            font-weight: 800;
+            font-variant-numeric: tabular-nums;
+            color: var(--accent);
         }
 
         /* quote: the ground is the pop colour itself, the type white. */
@@ -225,30 +242,53 @@
             margin: 0;
             font-size: 84px;
             font-weight: 800;
-            line-height: 1.1;
+            line-height: 1.04;
             letter-spacing: -0.03em;
             text-wrap: balance;
         }
+        /* The block of a highlight stands taller than a tight line: a line that carries one gets the leading to hold it. */
+        .line:has(em) { line-height: 1.24; }
+        .line em { padding-block: 0; }
         .source {
             margin: var(--gap-m) 0 0;
-            font-size: 34px;
+            font-size: 28px;
             font-weight: 500;
             color: var(--hint);
         }
 
-        /* call */
-        .call-slide .body { max-width: 18em; }
+        /* call: the action as one heavy line in the pop colour, an arrow drawn before it. */
         .cta {
-            display: inline-block;
-            margin: var(--gap-l) 0 0;
-            padding: 0 60px;
-            border-radius: 999px;
-            background: var(--accent);
-            line-height: 112px;
-            font-size: 44px;
-            font-weight: 700;
-            color: var(--white);
-            box-shadow: 0 18px 40px -16px var(--accent);
+            --stroke: 0.12em;
+            position: relative;
+            display: block;
+            margin: 0;
+            padding: var(--gap-l) 0 0 1.5em;
+            font-size: 56px;
+            font-weight: 800;
+            line-height: 1;
+            letter-spacing: -0.03em;
+            text-wrap: balance;
+            color: var(--accent);
+        }
+        .cta::before, .cta::after {
+            content: "";
+            position: absolute;
+        }
+        .cta::before {
+            left: 0;
+            top: calc(var(--gap-l) + 0.44em);
+            width: 1.05em;
+            height: var(--stroke);
+            background: currentColor;
+        }
+        .cta::after {
+            left: 0.62em;
+            top: calc(var(--gap-l) + 0.245em);
+            width: 0.44em;
+            height: 0.44em;
+            border: var(--stroke) solid currentColor;
+            border-width: var(--stroke) var(--stroke) 0 0;
+            transform: rotate(45deg);
         }
     </style>
 </head>
@@ -274,7 +314,7 @@
         <header class="head"><p class="brand"><span data-slot="brand">Чей это канал</span></p></header>
         <div class="main">
             <h2 class="heading" data-slot="heading">Одна мысль слайда</h2>
-            <p class="body" data-slot="body">Абзац, который её раскрывает: два-три предложения, не&nbsp;больше шести строк, <em>главное слово</em> выделено.</p>
+            <p class="body" data-slot="body">Абзац, который её раскрывает: два-три предложения, не&nbsp;больше восьми строк, <em>главное слово</em> выделено.</p>
             <p class="note" data-slot="note">Поясняющая строка: уточнение, пример или оговорка.</p>
         </div>
         <footer class="foot"><p class="label" data-slot="label">Рубрика или подпись</p><span class="count">2/5</span></footer>
@@ -315,7 +355,7 @@
             <h2 class="heading" data-slot="heading">Что делать дальше</h2>
             <p class="body" data-slot="line">Одно действие, к&nbsp;которому зовёт карусель, в&nbsp;одну-три строки.</p>
             <p class="note" data-slot="note">Поясняющая строка: что это даст.</p>
-            <span class="cta" data-slot="cta">Подпись кнопки</span>
+            <span class="cta" data-slot="cta">Действие одной строкой</span>
         </div>
         <footer class="foot"><p class="label" data-slot="label">Рубрика или подпись</p><span class="count">5/5</span></footer>
     </section>

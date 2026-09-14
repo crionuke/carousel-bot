@@ -67,6 +67,7 @@
             --gap-s: 24px;
             --gap-m: 40px;
             --gap-l: 56px;
+            --measure: 78%;
             position: relative;
             overflow: hidden;
             display: grid;
@@ -93,9 +94,9 @@
             margin: 0 calc(-1 * var(--safe));
             padding: 0 var(--safe);
             background: var(--black);
-            font-size: 30px;
+            font-size: 24px;
             font-weight: 500;
-            letter-spacing: 0.06em;
+            letter-spacing: 0.08em;
             text-transform: uppercase;
             color: var(--white);
         }
@@ -105,9 +106,9 @@
             justify-content: space-between;
             gap: var(--gap-s);
             border-top: 1px solid var(--ink);
-            font-size: 28px;
+            font-size: 22px;
             font-weight: 400;
-            letter-spacing: 0.04em;
+            letter-spacing: 0.06em;
             text-transform: uppercase;
             color: var(--hint);
         }
@@ -115,7 +116,7 @@
         .label { margin: 0; min-width: 0; white-space: nowrap; overflow: hidden; }
         .count {
             margin: 0 0 0 auto;
-            font-size: 40px;
+            font-size: 28px;
             font-weight: 500;
             letter-spacing: 0;
             line-height: 1;
@@ -123,7 +124,7 @@
             color: var(--ink);
         }
 
-        /* The content: under a heavy rule, flush left, from the top. */
+        /* The content: under a heavy rule, flush left, from the top. Running text is held to a measure, headings take the width. */
         .main {
             display: flex;
             flex-direction: column;
@@ -138,6 +139,10 @@
             background: var(--ink);
         }
         .main > * { max-width: 100%; hyphens: auto; hyphenate-limit-chars: 10 4 4; }
+        .lede, .body, .note, .items, .source { max-width: var(--measure); }
+        .title-slide .main > .title:only-child { font-size: 150px; }
+        .quote-slide .main > .line:only-child { font-size: 130px; }
+        .text-slide .main > .body:only-child { font-size: 50px; line-height: 1.4; }
 
         em { font-style: normal; font-weight: 700; color: var(--accent); }
 
@@ -145,17 +150,17 @@
         .tag {
             display: inline-block;
             margin: 0 0 var(--gap-m);
-            padding: 0 18px;
+            padding: 0 16px;
             background: var(--accent);
-            line-height: 52px;
-            font-size: 28px;
+            line-height: 46px;
+            font-size: 24px;
             font-weight: 500;
             letter-spacing: 0.06em;
             text-transform: uppercase;
             color: var(--white);
         }
 
-        /* title */
+        /* Type: headline 1, body about a half, meta about a fifth. Capitals tight, serif loose. */
         .title {
             margin: 0;
             font-size: 112px;
@@ -167,14 +172,12 @@
         }
         .lede {
             margin: var(--gap-m) 0 0;
-            max-width: 21em;
-            font-size: 40px;
-            line-height: 1.45;
+            font-size: 36px;
+            line-height: 1.5;
             font-style: italic;
             text-wrap: pretty;
         }
 
-        /* text, list, call */
         .heading {
             margin: 0 0 var(--gap-m);
             font-size: 84px;
@@ -187,18 +190,18 @@
         .body {
             margin: 0;
             font-size: 40px;
-            line-height: 1.45;
+            line-height: 1.5;
             text-wrap: pretty;
         }
         .note {
             margin: var(--gap-s) 0 0;
-            max-width: 24em;
-            font-size: 30px;
-            line-height: 1.45;
+            font-size: 28px;
+            line-height: 1.5;
             font-style: italic;
             text-wrap: pretty;
             color: var(--hint);
         }
+        /* Lists: rows under hairlines, a red square where the Text lists, a red numeral where it counts. */
         .items {
             margin: 0;
             padding: 0;
@@ -207,27 +210,36 @@
         }
         .items li {
             position: relative;
-            padding: 16px 0 16px 80px;
+            padding: 20px 0 20px 80px;
             border-top: 1px solid var(--rule);
-            font-size: 38px;
-            line-height: 1.45;
+            font-size: 36px;
+            line-height: 1.5;
             text-wrap: pretty;
             counter-increment: item;
         }
         .items li:first-child { padding-top: 0; border-top: none; }
         .items li:last-child { padding-bottom: 0; }
         .items li::before {
-            content: counter(item);
             position: absolute;
             left: 0;
-            top: 16px;
+            top: 20px;
+            color: var(--accent);
+        }
+        .items li:first-child::before { top: 0; }
+        ul.items li::before {
+            content: "";
+            margin-top: 0.45em;
+            width: 18px;
+            height: 18px;
+            background: var(--accent);
+        }
+        ol.items li::before {
+            content: counter(item);
             font-family: "Oswald", "Arial Narrow", sans-serif;
             font-size: 46px;
             font-weight: 600;
             line-height: 1.2;
-            color: var(--accent);
         }
-        .items li:first-child::before { top: 0; }
 
         /* quote: the one Slide painted red, a pull quote in white; the masthead stays black. */
         .quote-slide {
@@ -254,20 +266,40 @@
             color: var(--hint);
         }
 
-        /* call */
-        .call-slide .body { max-width: 19em; }
+        /* call: the action as one line of capitals at the foot of the content, a red arrow drawn before it. */
         .cta {
-            display: inline-block;
-            margin: var(--gap-l) 0 0;
-            padding: 0 44px;
-            border-left: 12px solid var(--accent);
-            background: var(--black);
-            line-height: 104px;
-            font-size: 36px;
-            font-weight: 500;
-            letter-spacing: 0.06em;
+            --stroke: 0.12em;
+            position: relative;
+            display: block;
+            margin: auto 0 0;
+            padding: var(--gap-l) 0 0 1.5em;
+            font-size: 64px;
+            font-weight: 600;
+            line-height: 1;
+            letter-spacing: -0.01em;
             text-transform: uppercase;
-            color: var(--white);
+            text-wrap: balance;
+        }
+        .cta::before, .cta::after {
+            content: "";
+            position: absolute;
+            color: var(--accent);
+        }
+        .cta::before {
+            left: 0;
+            top: calc(var(--gap-l) + 0.44em);
+            width: 1.05em;
+            height: var(--stroke);
+            background: currentColor;
+        }
+        .cta::after {
+            left: 0.62em;
+            top: calc(var(--gap-l) + 0.245em);
+            width: 0.44em;
+            height: 0.44em;
+            border: var(--stroke) solid currentColor;
+            border-width: var(--stroke) var(--stroke) 0 0;
+            transform: rotate(45deg);
         }
     </style>
 </head>
@@ -293,7 +325,7 @@
         <header class="head"><p class="brand"><span data-slot="brand">Чей это канал</span></p></header>
         <div class="main">
             <h2 class="heading" data-slot="heading">Одна мысль слайда</h2>
-            <p class="body" data-slot="body">Абзац, который её раскрывает: два-три предложения, не&nbsp;больше шести строк, <em>главное слово</em> выделено.</p>
+            <p class="body" data-slot="body">Абзац, который её раскрывает: два-три предложения, не&nbsp;больше восьми строк, <em>главное слово</em> выделено.</p>
             <p class="note" data-slot="note">Поясняющая строка: уточнение, пример или оговорка.</p>
         </div>
         <footer class="foot"><p class="label" data-slot="label">Рубрика или подпись</p><span class="count">2/5</span></footer>
@@ -334,7 +366,7 @@
             <h2 class="heading" data-slot="heading">Что делать дальше</h2>
             <p class="body" data-slot="line">Одно действие, к&nbsp;которому зовёт карусель, в&nbsp;одну-три строки.</p>
             <p class="note" data-slot="note">Поясняющая строка: что это даст.</p>
-            <span class="cta" data-slot="cta">Подпись кнопки</span>
+            <span class="cta" data-slot="cta">Действие одной строкой</span>
         </div>
         <footer class="foot"><p class="label" data-slot="label">Рубрика или подпись</p><span class="count">5/5</span></footer>
     </section>
