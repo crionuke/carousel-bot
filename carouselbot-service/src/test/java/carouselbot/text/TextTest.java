@@ -109,6 +109,8 @@ class TextTest {
                 .withRequestBody(matchingJsonPath("$.reply_markup.inline_keyboard", equalToJson("""
                         [[{"text":"%s","callback_data":"%s"}]]""".formatted(StatusService.REFRESH,
                         StatusService.TASK_REFRESH_DATA.formatted(task.getId())))))));
+        await().untilAsserted(() -> assertEquals(Optional.of(BotApiMock.messageIds.get()),
+                taskOf(message).orElseThrow().getNoticeMessageId()));
         final var press = awaitPressMessage(ADMIN, "q-first");
         assertNull(press.getText());
         assertNull(press.getTelegramMessageId());

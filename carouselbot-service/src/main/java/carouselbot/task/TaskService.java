@@ -96,6 +96,12 @@ public class TaskService {
     }
 
     @Transactional
+    public void attachNotice(final long id, final long telegramMessageId) {
+        getRequired(id).attachNotice(telegramMessageId);
+        log.info("Task {} notice {} attached", id, telegramMessageId);
+    }
+
+    @Transactional
     public void complete(final long id, final String title, final Usage usage) {
         getRequired(id).complete(title, usage);
         log.info("Task {} done", id);

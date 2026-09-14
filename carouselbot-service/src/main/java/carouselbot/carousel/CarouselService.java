@@ -1,10 +1,12 @@
 package carouselbot.carousel;
 
 import carouselbot.message.Message;
+import carouselbot.servicemessage.ServiceMessages;
 import carouselbot.site.CarouselLink;
 import carouselbot.slide.Slide;
 import carouselbot.slide.SlideService;
 import carouselbot.slide.SlideSpec;
+import carouselbot.task.Task;
 import carouselbot.task.TaskService;
 import carouselbot.task.Usage;
 import carouselbot.telegram.Html;
@@ -38,6 +40,7 @@ public class CarouselService {
     private final TaskService tasks;
     private final SlideService slides;
     private final CarouselLink links;
+    private final ServiceMessages serviceMessages;
     private final ObjectMapper objectMapper;
     @RestClient
     private final TelegramApi telegramApi;
@@ -69,6 +72,7 @@ public class CarouselService {
             telegramApi.sendMediaGroup(new SendMediaGroupRequest(message.getChatId(), replyTo(message), media, files)
                     .toForm(objectMapper));
             log.info("Task {} album sent: {} slides", taskId, files.size());
+            deleteNotice(task);
         } catch (final Exception e) {
             log.error("Task {} album not sent: {}", taskId, e.getMessage(), e);
         }
@@ -76,14 +80,20 @@ public class CarouselService {
 
     @Transactional
     public void reportFailure(final long taskId) {
-        final var message = tasks.getRequired(taskId).getMessage();
+        final var task = tasks.getRequired(taskId);
+        final var message = task.getMessage();
         try {
             telegramApi.sendMessage(SendMessageRequest.reply(message.getChatId(), message.getTelegramMessageId(),
                     FAILED.formatted(taskId)));
             log.info("Task {} failure reported", taskId);
+            deleteNotice(task);
         } catch (final Exception e) {
             log.error("Task {} failure not reported: {}", taskId, e.getMessage(), e);
         }
+    }
+
+    private void deleteNotice(final Task task) {
+        task.getNoticeMessageId().ifPresent(id -> serviceMessages.delete(task.getMessage().getChatId(), id));
     }
 
     static String captionOf(final long taskId, final String title, final int slides, final Optional<String> link) {

@@ -11,6 +11,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.eclipse.microprofile.rest.client.inject.RestClient;
 
 import java.time.Instant;
+import java.util.Optional;
 
 import static io.quarkus.scheduler.Scheduled.ConcurrentExecution.SKIP;
 
@@ -24,13 +25,14 @@ public class ServiceMessages {
     @RestClient
     private final TelegramApi telegramApi;
 
-    public void send(final SendMessageRequest request) {
+    public Optional<Long> send(final SendMessageRequest request) {
         final var sent = telegramApi.sendMessage(request).result();
         if (sent == null || sent.messageId() == null) {
             log.warn("Service message in chat {} carries no id, its deletion is not scheduled", request.chatId());
-            return;
+            return Optional.empty();
         }
         expire(request.chatId(), sent.messageId());
+        return Optional.of(sent.messageId());
     }
 
     public void expire(final long chatId, final long messageId) {

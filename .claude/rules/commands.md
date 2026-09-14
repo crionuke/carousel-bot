@@ -22,7 +22,8 @@ paths:
 - The notice that a Task was created is the other snapshot, of that Task alone: `StatusService.CREATED` and the
   Balance left, then the same line `/status` would give it, under a `StatusService.REFRESH` button of its own.
   The Task is named by number once, in that line. A press of either button re-dates the deletion of the message
-  it sits on, and a press naming a Task of another Author re-renders nothing.
+  it sits on, and a press naming a Task of another Author re-renders nothing. The notice of a Task is deleted at
+  once when its album or its Failure notice is sent; the TTL covers only the wait.
 - Every command the poller answers has a line in both command lists of `bot_setup.sh`; a command added or removed
   lands with those lines.
 - A command creates nothing an ordinary Message does not: the Author row comes from the contact itself, a repeated

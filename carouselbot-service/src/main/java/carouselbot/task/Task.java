@@ -52,6 +52,9 @@ public class Task {
 
     private String reason;
 
+    @Getter(AccessLevel.NONE)
+    private Long noticeMessageId;
+
     @Embedded
     private Usage usage;
 
@@ -84,6 +87,14 @@ public class Task {
 
     public Optional<String> getWrittenTitle() {
         return Title.written(title);
+    }
+
+    public Optional<Long> getNoticeMessageId() {
+        return Optional.ofNullable(noticeMessageId);
+    }
+
+    void attachNotice(final long telegramMessageId) {
+        noticeMessageId = telegramMessageId;
     }
 
     void take() {

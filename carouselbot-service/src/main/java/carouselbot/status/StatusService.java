@@ -66,7 +66,8 @@ public class StatusService {
     public void report(final Author author, final Message message, final Task task) {
         final var snapshot = taskSnapshot(author, task.getId()).orElseThrow();
         serviceMessages.send(SendMessageRequest.reply(author.getChatId(), message.getTelegramMessageId(), snapshot,
-                List.of(taskRefreshButton(task.getId()))));
+                        List.of(taskRefreshButton(task.getId()))))
+                .ifPresent(messageId -> tasks.attachNotice(task.getId(), messageId));
         log.info("Task {} reported to author {}", task.getId(), author.getId());
     }
 

@@ -8,6 +8,7 @@ import carouselbot.message.MessageRepository;
 import carouselbot.servicemessage.ServiceMessageRepository;
 import carouselbot.task.Task;
 import carouselbot.task.TaskRepository;
+import carouselbot.task.TaskService;
 import carouselbot.telegram.User;
 import com.github.tomakehurst.wiremock.matching.RequestPatternBuilder;
 import io.quarkus.narayana.jta.QuarkusTransaction;
@@ -17,6 +18,8 @@ import jakarta.inject.Inject;
 import org.junit.jupiter.api.Test;
 
 import java.nio.ByteBuffer;
+import java.time.Duration;
+import java.time.Instant;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.aMultipart;
 import static com.github.tomakehurst.wiremock.client.WireMock.binaryEqualTo;
@@ -42,6 +45,9 @@ class CarouselTest {
     static final long CHAT_ID = 951;
     static final long UNREACHABLE_CHAT_ID = 952;
     static final long TEXT_MESSAGE_ID = 4242;
+    static final long ALBUM_NOTICE_ID = 7001;
+    static final long FAILURE_NOTICE_ID = 7002;
+    static final long REFUSED_NOTICE_ID = 7003;
     static final String TEMPLATE = "basic";
     static final String TITLE = "a worker title";
 
@@ -53,6 +59,9 @@ class CarouselTest {
 
     @Inject
     TaskRepository tasks;
+
+    @Inject
+    TaskService taskService;
 
     @Inject
     ServiceMessageRepository serviceMessages;
@@ -141,12 +150,42 @@ class CarouselTest {
     }
 
     @Test
-    void albumTelegramRefusesLeavesTheTaskDone() {
+    void theAlbumDeletesTheNoticeOfTheTask() {
+        final var id = createTask(CHAT_ID);
+        attachNotice(id, CHAT_ID, ALBUM_NOTICE_ID);
+        given().get("/tasks/next").then().statusCode(200);
+
+        given().multiPart("slides", "01-title.png", PNG, "image/png")
+                .multiPart("slides", "02-text.png", PNG, "image/png")
+                .post("/tasks/" + id + "/result")
+                .then().statusCode(202);
+
+        BotApiMock.server.verify(1, deletion(CHAT_ID, ALBUM_NOTICE_ID));
+        assertEquals(0, scheduled(CHAT_ID, ALBUM_NOTICE_ID));
+    }
+
+    @Test
+    void theFailureNoticeDeletesTheNoticeOfTheTask() {
+        final var id = createTask(CHAT_ID);
+        attachNotice(id, CHAT_ID, FAILURE_NOTICE_ID);
+        given().get("/tasks/next").then().statusCode(200);
+
+        given().contentType("application/json").body("{\"reason\":\"no slides drawn\"}")
+                .post("/tasks/" + id + "/failure")
+                .then().statusCode(202);
+
+        BotApiMock.server.verify(1, deletion(CHAT_ID, FAILURE_NOTICE_ID));
+        assertEquals(0, scheduled(CHAT_ID, FAILURE_NOTICE_ID));
+    }
+
+    @Test
+    void albumTelegramRefusesLeavesTheTaskDoneAndTheNotice() {
         BotApiMock.server.stubFor(post(urlPathEqualTo("/sendMediaGroup")).atPriority(1)
                 .withMultipartRequestBody(aMultipart().withName("chat_id")
                         .withBody(equalTo(String.valueOf(UNREACHABLE_CHAT_ID))))
                 .willReturn(serverError()));
         final var id = createTask(UNREACHABLE_CHAT_ID);
+        attachNotice(id, UNREACHABLE_CHAT_ID, REFUSED_NOTICE_ID);
         given().get("/tasks/next").then().statusCode(200);
 
         given().multiPart("slides", "01-title.png", PNG, "image/png")
@@ -156,6 +195,8 @@ class CarouselTest {
 
         BotApiMock.server.verify(1, album(UNREACHABLE_CHAT_ID));
         given().get("/tasks").then().body("find { it.id == %d }.status".formatted(id), is("DONE"));
+        BotApiMock.server.verify(0, deletion(UNREACHABLE_CHAT_ID, REFUSED_NOTICE_ID));
+        assertEquals(1, scheduled(UNREACHABLE_CHAT_ID, REFUSED_NOTICE_ID));
     }
 
     @Test
@@ -206,6 +247,22 @@ class CarouselTest {
 
     private long scheduled() {
         return QuarkusTransaction.requiringNew().call(() -> serviceMessages.count("chatId", CHAT_ID));
+    }
+
+    private long scheduled(final long chatId, final long messageId) {
+        return QuarkusTransaction.requiringNew()
+                .call(() -> serviceMessages.count("chatId = ?1 and telegramMessageId = ?2", chatId, messageId));
+    }
+
+    private void attachNotice(final long id, final long chatId, final long messageId) {
+        taskService.attachNotice(id, messageId);
+        QuarkusTransaction.requiringNew()
+                .run(() -> serviceMessages.schedule(chatId, messageId, Instant.now().plus(Duration.ofMinutes(5))));
+    }
+
+    private RequestPatternBuilder deletion(final long chatId, final long messageId) {
+        return postRequestedFor(urlPathEqualTo("/deleteMessage"))
+                .withRequestBody(equalToJson("{\"chat_id\":%d,\"message_id\":%d}".formatted(chatId, messageId)));
     }
 
     private int notices() {
