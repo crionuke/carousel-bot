@@ -139,7 +139,7 @@ public class UpdatePoller {
         final var chatId = query.message().chat().id();
         final var author = authors.record(query.from(), chatId);
         messages.recordPress(author, chatId, payload);
-        if (StatusService.REFRESH_DATA.equals(query.data())) {
+        if (StatusService.handles(query.data())) {
             statuses.refresh(author, query);
         } else {
             texts.launch(author, query);

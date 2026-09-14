@@ -1,6 +1,8 @@
 package carouselbot.status;
 
 import carouselbot.author.Author;
+import carouselbot.balance.BalanceService;
+import carouselbot.message.Message;
 import carouselbot.servicemessage.ServiceMessages;
 import carouselbot.task.StatusView;
 import carouselbot.task.Task;
@@ -17,6 +19,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.eclipse.microprofile.rest.client.inject.RestClient;
 
 import java.time.Duration;
+import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 @ApplicationScoped
@@ -36,25 +40,53 @@ public class StatusService {
     public static final String SINCE_TAKEN = ", взята %s";
     public static final String SINCE_FINISHED = ", %s";
     public static final String REFRESH = "Обновить";
+    public static final String CREATED = "Задача №%d создана.";
+    public static final String AHEAD = " Перед ней в очереди: %d.";
 
     public static final String REFRESH_DATA = "status";
+    public static final String TASK_REFRESH_DATA = REFRESH_DATA + ":%d";
 
+    private static final String TASK_REFRESH_PREFIX = REFRESH_DATA + ":";
+
+    private final BalanceService balances;
     private final TaskService tasks;
     private final ServiceMessages serviceMessages;
     @RestClient
     private final TelegramApi telegramApi;
+
+    public static boolean handles(final String data) {
+        return data != null && (REFRESH_DATA.equals(data) || data.startsWith(TASK_REFRESH_PREFIX));
+    }
 
     public void report(final Author author) {
         serviceMessages.send(SendMessageRequest.withButton(author.getChatId(), snapshot(author), refreshButton()));
         log.info("Status reported to author {}", author.getId());
     }
 
+    public void report(final Author author, final Message message, final Task task) {
+        final var snapshot = taskSnapshot(author, task.getId()).orElseThrow();
+        serviceMessages.send(SendMessageRequest.reply(author.getChatId(), message.getTelegramMessageId(), snapshot,
+                List.of(taskRefreshButton(task.getId()))));
+        log.info("Task {} reported to author {}", task.getId(), author.getId());
+    }
+
     public void refresh(final Author author, final CallbackQuery query) {
         telegramApi.answerCallbackQuery(new AnswerCallbackQueryRequest(query.id(), null));
+        final var pressed = taskPressed(query.data());
+        final var snapshot = pressed.map(taskId -> taskSnapshot(author, taskId))
+                .orElseGet(() -> Optional.of(snapshot(author)));
+        if (snapshot.isEmpty()) {
+            log.warn("Refresh by author {} ignored: callback data {} names no task of theirs", author.getId(),
+                    query.data());
+            return;
+        }
+        final var chatId = query.message().chat().id();
         final var messageId = query.message().messageId();
+        final var button = pressed.map(StatusService::taskRefreshButton).orElseGet(StatusService::refreshButton);
+        serviceMessages.expire(chatId, messageId);
         try {
-            telegramApi.editMessageText(EditMessageTextRequest.withButton(query.message().chat().id(), messageId,
-                    snapshot(author), refreshButton()));
+            telegramApi.editMessageText(
+                    EditMessageTextRequest.withButton(chatId, messageId, snapshot.get(), button));
             log.info("Status {} re-rendered for author {}", messageId, author.getId());
         } catch (final Exception e) {
             log.warn("Status {} not re-rendered: {}", messageId, e.getMessage());
@@ -66,8 +98,32 @@ public class StatusService {
         return listed.isEmpty() ? EMPTY : listed.stream().map(StatusService::line).collect(Collectors.joining("\n"));
     }
 
+    private Optional<String> taskSnapshot(final Author author, final long taskId) {
+        return tasks.findForAuthor(taskId, author.getId()).map(view -> CREATED.formatted(view.id()) + ahead(view)
+                + balances.remaining(author) + "\n" + line(view));
+    }
+
+    private String ahead(final StatusView task) {
+        return task.status() == Task.Status.WAITING ? AHEAD.formatted(tasks.countAhead(task.id())) : "";
+    }
+
+    private static Optional<Long> taskPressed(final String data) {
+        if (data == null || !data.startsWith(TASK_REFRESH_PREFIX)) {
+            return Optional.empty();
+        }
+        try {
+            return Optional.of(Long.parseLong(data.substring(TASK_REFRESH_PREFIX.length())));
+        } catch (final NumberFormatException e) {
+            return Optional.empty();
+        }
+    }
+
     private static InlineKeyboardButton refreshButton() {
         return new InlineKeyboardButton(REFRESH, REFRESH_DATA);
+    }
+
+    private static InlineKeyboardButton taskRefreshButton(final long taskId) {
+        return new InlineKeyboardButton(REFRESH, TASK_REFRESH_DATA.formatted(taskId));
     }
 
     private static String line(final StatusView task) {

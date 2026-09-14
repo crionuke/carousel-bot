@@ -5,6 +5,7 @@ import carouselbot.author.Author;
 import carouselbot.author.AuthorRepository;
 import carouselbot.message.Message;
 import carouselbot.message.MessageRepository;
+import carouselbot.status.StatusService;
 import carouselbot.task.Task;
 import carouselbot.task.TaskRepository;
 import carouselbot.task.TaskService;
@@ -106,8 +107,11 @@ class BalanceTest {
         await().untilAsserted(() -> assertEquals(config.initial() - 1, balanceOf(403)));
         final var left = config.initial() - 1;
         await().untilAsserted(() -> BotApiMock.server.verify(1, sent(403,
-                TextService.CREATED.formatted(task.getId(), taskService.countAhead(task))
-                        + " " + BalanceService.REMAINING.formatted(left, BalanceService.carousels(left)))
+                StatusService.CREATED.formatted(task.getId())
+                        + StatusService.AHEAD.formatted(taskService.countAhead(task.getId()))
+                        + " " + BalanceService.REMAINING.formatted(left, BalanceService.carousels(left)) + "\n"
+                        + StatusService.LINE.formatted(task.getId(), "a text to pay for",
+                                StatusService.STATUS_WAITING, ""))
                 .withRequestBody(matchingJsonPath("$.reply_parameters.message_id",
                         equalTo(String.valueOf(telegramMessageId))))));
     }

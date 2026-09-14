@@ -3,8 +3,11 @@ package carouselbot.status;
 import carouselbot.BotApiMock;
 import carouselbot.author.Author;
 import carouselbot.author.AuthorRepository;
+import carouselbot.balance.BalanceConfig;
+import carouselbot.balance.BalanceService;
 import carouselbot.message.Message;
 import carouselbot.message.MessageRepository;
+import carouselbot.servicemessage.ServiceMessageRepository;
 import carouselbot.task.Task;
 import carouselbot.task.TaskRepository;
 import carouselbot.task.Title;
@@ -27,6 +30,7 @@ import static com.github.tomakehurst.wiremock.client.WireMock.okJson;
 import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 import static org.awaitility.Awaitility.await;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 @QuarkusTest
 @QuarkusTestResource(BotApiMock.class)
@@ -36,6 +40,8 @@ class StatusTest {
     static final long QUIET = 601;
     static final long REFRESHING = 602;
     static final long TITLED = 603;
+    static final long TASK_REFRESHING = 604;
+    static final long FOREIGN = 605;
     static final long STATUS_MESSAGE_ID = 888;
     static final String TEMPLATE = "basic";
     static final String LONG_TEXT = "Пять привычек, которые сделают день продуктивнее любой системы планирования";
@@ -48,6 +54,12 @@ class StatusTest {
 
     @Inject
     TaskRepository tasks;
+
+    @Inject
+    ServiceMessageRepository serviceMessages;
+
+    @Inject
+    BalanceConfig config;
 
     @Test
     void statusListsTheQueueTheTaskInWorkAndTheThreeLastFinished() {
@@ -112,6 +124,82 @@ class StatusTest {
         await().untilAsserted(() -> BotApiMock.server.verify(1,
                 postRequestedFor(urlPathEqualTo("/answerCallbackQuery"))
                         .withRequestBody(equalToJson("{\"callback_query_id\":\"q-refresh\"}"))));
+    }
+
+    @Test
+    void taskRefreshPressReRendersTheNoticeWithTheCurrentStatus() {
+        final var author = recordAuthor(TASK_REFRESHING);
+        final var inWork = task(author, "Взятая", Task.Status.IN_WORK, minutesAgo(2), null);
+
+        sendPress("q-task", TASK_REFRESHING, StatusService.TASK_REFRESH_DATA.formatted(inWork.getId()));
+
+        awaitReRendered(TASK_REFRESHING, StatusService.CREATED.formatted(inWork.getId()) + remaining() + "\n"
+                        + line(inWork, "Взятая", StatusService.STATUS_IN_WORK,
+                                taken(StatusService.MINUTES_AGO.formatted(2))),
+                StatusService.TASK_REFRESH_DATA.formatted(inWork.getId()));
+    }
+
+    @Test
+    void taskRefreshPressOnATaskOfAnotherAuthorReRendersNothing() {
+        final var stranger = recordAuthor(FOREIGN);
+        final var foreign = task(stranger, "Чужая", Task.Status.WAITING, null, null);
+        recordAuthor(TASK_REFRESHING);
+        final var edits = edits(TASK_REFRESHING);
+
+        sendPress("q-foreign-task", TASK_REFRESHING, StatusService.TASK_REFRESH_DATA.formatted(foreign.getId()));
+
+        awaitAnswered("q-foreign-task");
+        assertEquals(edits, edits(TASK_REFRESHING));
+    }
+
+    @Test
+    void refreshPressPutsOffTheDeletionOfTheMessage() {
+        recordAuthor(TASK_REFRESHING);
+        final var early = Instant.now().plus(Duration.ofSeconds(10));
+        QuarkusTransaction.requiringNew()
+                .run(() -> serviceMessages.schedule(TASK_REFRESHING, STATUS_MESSAGE_ID, early));
+
+        sendPress("q-put-off", TASK_REFRESHING, StatusService.REFRESH_DATA);
+
+        await().until(() -> deleteAt(TASK_REFRESHING, STATUS_MESSAGE_ID).isAfter(early));
+        assertEquals(1, scheduled(TASK_REFRESHING, STATUS_MESSAGE_ID));
+    }
+
+    private String remaining() {
+        return " " + BalanceService.REMAINING.formatted(config.initial(),
+                BalanceService.carousels(config.initial()));
+    }
+
+    private void awaitReRendered(final long chatId, final String text, final String data) {
+        await().untilAsserted(() -> BotApiMock.server.verify(1,
+                postRequestedFor(urlPathEqualTo("/editMessageText"))
+                        .withRequestBody(matchingJsonPath("$.chat_id", equalTo(String.valueOf(chatId))))
+                        .withRequestBody(matchingJsonPath("$.message_id", equalTo(String.valueOf(STATUS_MESSAGE_ID))))
+                        .withRequestBody(matchingJsonPath("$.text", equalTo(text)))
+                        .withRequestBody(matchingJsonPath("$.reply_markup.inline_keyboard[0][0].callback_data",
+                                equalTo(data)))));
+    }
+
+    private void awaitAnswered(final String queryId) {
+        await().untilAsserted(() -> BotApiMock.server.verify(1,
+                postRequestedFor(urlPathEqualTo("/answerCallbackQuery"))
+                        .withRequestBody(equalToJson("{\"callback_query_id\":\"%s\"}".formatted(queryId)))));
+    }
+
+    private int edits(final long chatId) {
+        return BotApiMock.server.findAll(postRequestedFor(urlPathEqualTo("/editMessageText"))
+                .withRequestBody(matchingJsonPath("$.chat_id", equalTo(String.valueOf(chatId))))).size();
+    }
+
+    private Instant deleteAt(final long chatId, final long messageId) {
+        return QuarkusTransaction.requiringNew()
+                .call(() -> serviceMessages.find("chatId = ?1 and telegramMessageId = ?2", chatId, messageId)
+                        .firstResult().getDeleteAt());
+    }
+
+    private long scheduled(final long chatId, final long messageId) {
+        return QuarkusTransaction.requiringNew()
+                .call(() -> serviceMessages.count("chatId = ?1 and telegramMessageId = ?2", chatId, messageId));
     }
 
     private static String taken(final String ago) {

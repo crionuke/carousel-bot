@@ -47,9 +47,9 @@ public class TaskService {
     }
 
     @Transactional
-    public long countAhead(final Task task) {
+    public long countAhead(final long taskId) {
         return repository.countByStatus(Task.Status.IN_WORK)
-                + repository.countByStatusAndIdLessThan(Task.Status.WAITING, task.getId());
+                + repository.countByStatusAndIdLessThan(Task.Status.WAITING, taskId);
     }
 
     @Transactional
@@ -65,6 +65,13 @@ public class TaskService {
                         repository.findLastFinishedByAuthorId(authorId, FINISHED_LISTED).stream())
                 .map(StatusView::of)
                 .toList();
+    }
+
+    @Transactional
+    public Optional<StatusView> findForAuthor(final long taskId, final long authorId) {
+        return repository.findByIdOptional(taskId)
+                .filter(task -> task.getMessage().getAuthorId() == authorId)
+                .map(StatusView::of);
     }
 
     @Transactional

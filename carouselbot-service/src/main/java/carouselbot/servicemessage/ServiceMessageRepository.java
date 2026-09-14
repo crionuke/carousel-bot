@@ -12,7 +12,11 @@ public class ServiceMessageRepository implements PanacheRepository<ServiceMessag
 
     @Transactional
     public void schedule(final long chatId, final long telegramMessageId, final Instant deleteAt) {
-        persist(new ServiceMessage(chatId, telegramMessageId, deleteAt));
+        final var redated = update("deleteAt = ?1, updatedAt = ?1 where chatId = ?2 and telegramMessageId = ?3",
+                deleteAt, chatId, telegramMessageId);
+        if (redated == 0) {
+            persist(new ServiceMessage(chatId, telegramMessageId, deleteAt));
+        }
     }
 
     @Transactional

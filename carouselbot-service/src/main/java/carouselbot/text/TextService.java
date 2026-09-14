@@ -5,7 +5,7 @@ import carouselbot.balance.BalanceService;
 import carouselbot.message.Message;
 import carouselbot.message.MessageService;
 import carouselbot.servicemessage.ServiceMessages;
-import carouselbot.task.Task;
+import carouselbot.status.StatusService;
 import carouselbot.task.TaskService;
 import carouselbot.template.Template;
 import carouselbot.template.TemplateService;
@@ -25,13 +25,13 @@ import org.eclipse.microprofile.rest.client.inject.RestClient;
 public class TextService {
 
     public static final String CONFIRMATION = "Выбери шаблон — соберу карусель из этого текста.";
-    public static final String CREATED = "Задача №%d создана. Перед ней в очереди: %d.";
     public static final String ALREADY_CREATED = "Уже запущено: задача №%d.";
     public static final String TEXT_ONLY = "Пришли текст — картинки, стикеры и файлы я не читаю.";
 
     private final BalanceService balances;
     private final MessageService messages;
     private final ServiceMessages serviceMessages;
+    private final StatusService statuses;
     private final TaskService tasks;
     private final TemplateService templates;
     @RestClient
@@ -81,18 +81,12 @@ public class TextService {
         final var task = tasks.create(message, template.get().key(), !balances.unlimited(author));
         answer(query, null);
         deleteConfirmation(query);
-        task.ifPresentOrElse(created -> report(author, message, created), () -> balances.reportEmpty(author));
+        task.ifPresentOrElse(created -> statuses.report(author, message, created),
+                () -> balances.reportEmpty(author));
     }
 
     private static InlineKeyboardButton button(final Message message, final Template template) {
         return new InlineKeyboardButton(template.title(), new Press(message.getId(), template.key()).data());
-    }
-
-    private void report(final Author author, final Message message, final Task task) {
-        final var ahead = tasks.countAhead(task);
-        serviceMessages.send(SendMessageRequest.reply(author.getChatId(), message.getTelegramMessageId(),
-                CREATED.formatted(task.getId(), ahead) + balances.remaining(author)));
-        log.info("Task {} reported to author {}: {} ahead", task.getId(), author.getId(), ahead);
     }
 
     private void answer(final CallbackQuery query, final String text) {

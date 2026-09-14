@@ -6,6 +6,7 @@ import carouselbot.author.AuthorRepository;
 import carouselbot.message.Message;
 import carouselbot.message.MessageRepository;
 import carouselbot.servicemessage.ServiceMessageRepository;
+import carouselbot.status.StatusService;
 import carouselbot.task.Task;
 import carouselbot.task.TaskRepository;
 import carouselbot.task.TaskService;
@@ -102,10 +103,12 @@ class TextTest {
         assertEquals(SECOND_COMMON, task.getTemplateKey());
         awaitAnswer("q-first", null);
         awaitConfirmationDeleted(ADMIN, CONFIRMATION_MESSAGE_ID, deleted + 1);
-        await().untilAsserted(() -> BotApiMock.server.verify(1,
-                sent(ADMIN, TextService.CREATED.formatted(task.getId(), taskService.countAhead(task)))
-                        .withRequestBody(matchingJsonPath("$.reply_parameters.message_id",
-                                equalTo(String.valueOf(telegramMessageId))))));
+        await().untilAsserted(() -> BotApiMock.server.verify(1, sent(ADMIN, created(task, "press me"))
+                .withRequestBody(matchingJsonPath("$.reply_parameters.message_id",
+                        equalTo(String.valueOf(telegramMessageId))))
+                .withRequestBody(matchingJsonPath("$.reply_markup.inline_keyboard", equalToJson("""
+                        [[{"text":"%s","callback_data":"%s"}]]""".formatted(StatusService.REFRESH,
+                        StatusService.TASK_REFRESH_DATA.formatted(task.getId())))))));
         final var press = awaitPressMessage(ADMIN, "q-first");
         assertNull(press.getText());
         assertNull(press.getTelegramMessageId());
@@ -148,7 +151,7 @@ class TextTest {
 
         final var task = awaitTask(message);
         awaitConfirmationDeleted(ADMIN, DROPPED_MESSAGE_ID, 1);
-        awaitReplies(ADMIN, TextService.CREATED.formatted(task.getId(), taskService.countAhead(task)), 1);
+        awaitReplies(ADMIN, created(task, "confirmation is gone"), 1);
     }
 
     @Test
@@ -289,6 +292,12 @@ class TextTest {
 
     private long taskCount() {
         return QuarkusTransaction.requiringNew().call(() -> tasks.count());
+    }
+
+    private String created(final Task task, final String title) {
+        return StatusService.CREATED.formatted(task.getId())
+                + StatusService.AHEAD.formatted(taskService.countAhead(task.getId())) + "\n"
+                + StatusService.LINE.formatted(task.getId(), title, StatusService.STATUS_WAITING, "");
     }
 
     private RequestPatternBuilder sent(final long chatId, final String text) {
