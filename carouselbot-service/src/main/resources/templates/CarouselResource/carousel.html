@@ -144,7 +144,7 @@
         .tap.back { left: 0; }
         .tap.on { right: 0; }
 
-        .save, .all {
+        .save, .all, .share {
             display: inline-flex;
             align-items: center;
             gap: 8px;
@@ -229,9 +229,14 @@
 
         .dot[aria-current]::before { opacity: 1; }
 
-        .all {
+        .links {
             grid-column: 3;
             justify-self: end;
+            display: flex;
+            gap: 20px;
+        }
+
+        .all, .share {
             border-color: transparent;
             padding: 0;
             color: var(--chrome-dim);
@@ -258,7 +263,7 @@
                 padding-bottom: calc(var(--safe-b) + 20px);
             }
 
-            .dots, .all { grid-column: 1; justify-self: center; }
+            .dots, .links { grid-column: 1; justify-self: center; }
         }
     |}</style>
 </head>
@@ -301,8 +306,11 @@
         <a class="dot" href="#s{slide.number}" aria-label="{slide.label}"></a>
         {/for}
     </nav>
-    <a class="all plain" href="{carousel.archiveUrl}" download>{carousel.downloadAll}</a>
-    <button class="all gallery" type="button" hidden><span>{carousel.saveAll}</span></button>
+    <div class="links">
+        {#if carousel.shared}<a class="share" href="{carousel.shareUrl}">{carousel.share}</a>{/if}
+        <a class="all plain" href="{carousel.archiveUrl}" download>{carousel.downloadAll}</a>
+        <button class="all gallery" type="button" hidden><span>{carousel.saveAll}</span></button>
+    </div>
 </footer>
 
 <script>{|

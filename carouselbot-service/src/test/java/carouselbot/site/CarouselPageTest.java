@@ -123,6 +123,19 @@ class CarouselPageTest {
     }
 
     @Test
+    void offersTheShareLinkBesideTheDownload() {
+        final var id = publish(COVER, SECOND);
+        final var token = token(id);
+
+        given().get("/c/" + token)
+                .then()
+                .statusCode(200)
+                .body(containsString(">" + CarouselView.SHARE + "</a>"))
+                .body(containsString("https://t.me/share/url?url=https%3A%2F%2Ft.me%2F" + BotApiMock.BOT_USERNAME
+                        + "%3Fstart%3D" + token));
+    }
+
+    @Test
     void offersTheGalleryBesideTheDownload() {
         final var id = publish(COVER, SECOND);
 

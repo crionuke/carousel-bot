@@ -140,7 +140,8 @@ It is swiped, tapped on its left and right thirds, stepped through the dots unde
 — the arrows at its edges; the dots are anchors and the strip snaps on its own, so a Page with no scripting still
 turns. Every Slide carries `Скачать` under it, and `Скачать все` takes the whole Carousel as `carousel-N.zip`
 whose entries are the Slide names and nothing more. Both downloads sit under the same `/c/` prefix and behind the
-same token, so the Envoy routes below are unchanged.
+same token, so the Envoy routes below are unchanged. Beside `Скачать все` the foot offers `Поделиться`, the same
+share link the album caption carries, where `telegram.bot-username` is set.
 
 The link rides in the album's caption, under the line naming the Task: `sendMediaGroup` takes no `reply_markup`, so
 no button can carry it, and a caption travels with the Slides when the album is forwarded on. The caption goes with

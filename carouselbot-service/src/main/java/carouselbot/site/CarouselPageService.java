@@ -3,6 +3,7 @@ package carouselbot.site;
 import carouselbot.slide.SlideService;
 import carouselbot.task.Task;
 import carouselbot.task.TaskService;
+import carouselbot.telegram.ShareLink;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.transaction.Transactional;
 import lombok.AllArgsConstructor;
@@ -17,12 +18,13 @@ public class CarouselPageService {
 
     private final TaskService tasks;
     private final SlideService slides;
+    private final ShareLink shareLinks;
 
     @Transactional
     public CarouselView getRequired(final String token) {
         final var task = getRequiredTask(token);
         log.info("Task {} page served", task.getId());
-        return CarouselView.of(task, slides.listNamesOfTask(task.getId()));
+        return CarouselView.of(task, slides.listNamesOfTask(task.getId()), shareLinks.get(token));
     }
 
     @Transactional
