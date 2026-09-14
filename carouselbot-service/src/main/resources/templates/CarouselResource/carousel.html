@@ -172,6 +172,9 @@
             position: absolute;
             top: 50%;
             translate: 0 -50%;
+            /* The back arrow stands before the strip in the markup and both are positioned, so
+               without this the strip paints over it and takes its presses. */
+            z-index: 1;
             width: 44px;
             height: 44px;
             border: 1px solid var(--line);
@@ -373,7 +376,12 @@
 
         document.querySelectorAll(".arrow, .tap").forEach(function (button) {
             button.addEventListener("click", function () {
-                show(current + (button.classList.contains("on") ? 1 : -1));
+                // The edges show the neighbours, each by its far half, so a press there fetches
+                // that Slide: left would otherwise step forward and right back. The arrows sit in
+                // no cell and always step.
+                var n = cells.indexOf(button.closest(".cell"));
+                var step = current + (button.classList.contains("on") ? 1 : -1);
+                show(n === -1 || n === current ? step : n);
             });
         });
 
