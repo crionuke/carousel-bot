@@ -41,6 +41,7 @@ class CarouselPageTest {
     static final String COVER = "01-title.png";
     static final String SECOND = "02-text.png";
     static final String FOREIGN = "01-cover.png";
+    static final String TITLE = "Как мы удвоили выручку";
 
     static final AtomicLong telegramMessageIds = new AtomicLong(7000);
 
@@ -68,6 +69,29 @@ class CarouselPageTest {
                 .body(containsString(SlideView.URL.formatted(token, SECOND)));
     }
 
+    @Test
+    void namesTheCarouselByTheTitleTheWorkerWrote() {
+        final var id = publish(COVER, SECOND, TITLE);
+
+        given().get("/c/" + token(id))
+                .then()
+                .statusCode(200)
+                .body(containsString(TITLE))
+                .body(containsString(CarouselView.NUMBER.formatted(id)));
+    }
+
+    @Test
+    void namesAnUntitledCarouselByItsNumberAlone() {
+        final var id = publish(COVER, SECOND);
+
+        given().get("/c/" + token(id))
+                .then()
+                .statusCode(200)
+                .body(containsString(CarouselView.HEADING.formatted(id)));
+    }
+
+    // Also the guard on the title: Task.getTitle falls back to the head of the Text, and a Page
+    // that took that fallback would leak the Text on every Carousel the Worker left unnamed.
     @Test
     void keepsTheTextOffThePage() {
         final var id = publish(COVER, SECOND);
@@ -180,12 +204,19 @@ class CarouselPageTest {
     }
 
     private long publish(final String cover, final String second) {
+        return publish(cover, second, null);
+    }
+
+    private long publish(final String cover, final String second, final String title) {
         final var id = createTask();
         given().get("/tasks/next").then().statusCode(200);
-        given().multiPart("slides", cover, PNG, "image/png")
-                .multiPart("slides", second, PNG, "image/png")
-                .post("/tasks/" + id + "/result")
-                .then().statusCode(202);
+        final var result = given().multiPart("slides", cover, PNG, "image/png")
+                .multiPart("slides", second, PNG, "image/png");
+        if (title != null) {
+            // curl in the Worker posts raw UTF-8; say so here or RestAssured encodes Cyrillic away.
+            result.multiPart("title", title, "text/plain; charset=UTF-8");
+        }
+        result.post("/tasks/" + id + "/result").then().statusCode(202);
         return id;
     }
 

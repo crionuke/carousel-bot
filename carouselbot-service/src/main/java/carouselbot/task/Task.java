@@ -18,6 +18,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 
 import java.time.Instant;
+import java.util.Optional;
 import java.util.UUID;
 
 @Entity
@@ -79,6 +80,10 @@ public class Task {
 
     public String getTitle() {
         return Title.of(title, message.getText());
+    }
+
+    public Optional<String> getWrittenTitle() {
+        return Title.written(title);
     }
 
     void take() {

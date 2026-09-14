@@ -32,6 +32,9 @@
 
         body {
             margin: 0;
+            /* svh keeps the strip from jumping when a phone browser hides its own bar; the plain
+               unit before it is what a browser too old for svh reads. */
+            height: 100vh;
             height: 100svh;
             display: grid;
             /* The column is capped here and the stage below carries min-width: 0, or the rigid
@@ -52,18 +55,29 @@
             background: linear-gradient(var(--mount-edge), var(--mount));
         }
 
+        /* The title is the Worker's line, up to 60 characters: it takes one line and is cut
+           where the rail ends rather than pushing the number and the counter off it. */
         h1 {
             margin: 0;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
             font-size: 15px;
             font-weight: 500;
         }
 
-        .count {
-            margin: 0 0 0 auto;
+        .number, .count {
+            margin: 0;
+            flex: 0 0 auto;
             color: var(--chrome-dim);
             font-variant-numeric: tabular-nums;
-            display: none;
         }
+
+        /* Whichever of the two comes first carries the pair to the far end of the rail. */
+        .rail p:first-of-type { margin-left: auto; }
+
+        .count { display: none; }
 
         .js .count { display: block; }
 
@@ -227,6 +241,7 @@
 <body>
 <header class="rail">
     <h1>{carousel.heading}</h1>
+    {#if carousel.named}<p class="number">{carousel.number}</p>{/if}
     <p class="count"><span id="at">1</span>/{carousel.slides.size}</p>
 </header>
 
@@ -278,25 +293,32 @@
             arrows[1].disabled = i === cells.length - 1;
         }
 
+        // Where the strip must stand for this Slide to sit in its middle — the snap point itself.
+        function restOf(cell) {
+            return cell.offsetLeft + cell.offsetWidth / 2 - strip.clientWidth / 2;
+        }
+
         function show(i) {
             var next = Math.max(0, Math.min(cells.length - 1, i));
             // Mark before scrolling: a second press must count from where this one is going,
             // not from where the strip still is.
             mark(next);
-            cells[next].scrollIntoView({
-                behavior: calm.matches ? "auto" : "smooth",
-                inline: "center",
-                block: "nearest"
-            });
+            var rest = restOf(cells[next]);
+            // scrollTo onto the snap point, not scrollIntoView: WebKit re-snaps what
+            // scrollIntoView asks for and swallows the step back.
+            if (calm.matches || !("scrollBehavior" in document.documentElement.style)) {
+                strip.scrollLeft = rest;
+            } else {
+                strip.scrollTo({left: rest, behavior: "smooth"});
+            }
         }
 
         // The Slide whose middle sits closest to the middle of the strip is the one being read.
         function nearest() {
-            var middle = strip.scrollLeft + strip.clientWidth / 2;
             var best = 0;
             var closest = Infinity;
             cells.forEach(function (cell, n) {
-                var away = Math.abs(cell.offsetLeft + cell.offsetWidth / 2 - middle);
+                var away = Math.abs(restOf(cell) - strip.scrollLeft);
                 if (away < closest) { closest = away; best = n; }
             });
             return best;

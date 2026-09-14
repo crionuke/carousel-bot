@@ -131,8 +131,8 @@ docker exec carouselbot_postgres psql -U carouselbot -c \
 A delivered Carousel is published at `/c/{token}`: the Slides as they were drawn, 1080×1350 PNG, served from the
 `slide` rows rather than from Telegram. The token is 32 random hex characters given to the Task when its Carousel
 is accepted — a failed Task never gets one. The URL is public to whoever holds it, so the page is `noindex` and
-carries nothing but the Slides under `Карусель №N`: not the Text and not the Task's title, which is the head of the
-Text whenever the Worker left none.
+never carries the Text. It is headed by the title the Worker wrote, with `№N` beside it; a Carousel the Worker
+left unnamed is headed `Карусель №N` instead, because the stand-in for a missing title is the head of the Text.
 
 The Slides lie in one horizontal strip on a mid-grey board, one centred and its neighbours showing at the edges.
 It is swiped, tapped on its left and right thirds, stepped through the dots under it, and — where there is a mouse
