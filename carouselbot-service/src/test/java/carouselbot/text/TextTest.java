@@ -42,8 +42,8 @@ class TextTest {
     static final long CONFIRMATION_MESSAGE_ID = 777;
     static final long DROPPED_MESSAGE_ID = 778;
     static final String OWN_BY_ADMIN = "mine";
-    static final String COMMON = "basic";
-    static final String SECOND_COMMON = "poster";
+    static final String COMMON = "dark";
+    static final String SECOND_COMMON = "light";
 
     @Inject
     AuthorRepository authors;
@@ -70,8 +70,8 @@ class TextTest {
                         equalTo(String.valueOf(telegramMessageId))))
                 .withRequestBody(matchingJsonPath("$.reply_markup.inline_keyboard", equalToJson("""
                         [[{"text":"Своя","callback_data":"%1$d:mine"},
-                          {"text":"Базовый","callback_data":"%1$d:basic"},
-                          {"text":"Постер","callback_data":"%1$d:poster"}]]""".formatted(message.getId()))))));
+                          {"text":"Светлая","callback_data":"%1$d:light"},
+                          {"text":"Тёмная","callback_data":"%1$d:dark"}]]""".formatted(message.getId()))))));
         assertTrue(taskOf(message).isEmpty());
         assertEquals(0, scheduled(ADMIN, telegramMessageId));
     }
@@ -83,8 +83,8 @@ class TextTest {
         final var message = awaitMessage(STRANGER, "a text of another author");
         await().untilAsserted(() -> BotApiMock.server.verify(1, sent(STRANGER, TextService.CONFIRMATION)
                 .withRequestBody(matchingJsonPath("$.reply_markup.inline_keyboard", equalToJson("""
-                        [[{"text":"Базовый","callback_data":"%1$d:basic"},
-                          {"text":"Постер","callback_data":"%1$d:poster"}]]"""
+                        [[{"text":"Светлая","callback_data":"%1$d:light"},
+                          {"text":"Тёмная","callback_data":"%1$d:dark"}]]"""
                         .formatted(message.getId()))))));
     }
 

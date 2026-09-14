@@ -39,7 +39,7 @@ class BalanceTest {
 
     static final long ADMIN = BotApiMock.FOURTH_ADMIN_TELEGRAM_ID;
     static final long CONFIRMATION_MESSAGE_ID = 778;
-    static final String TEMPLATE = "basic";
+    static final String TEMPLATE = "light";
 
     @Inject
     AuthorRepository authors;

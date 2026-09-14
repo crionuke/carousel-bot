@@ -43,7 +43,7 @@ class TaskApiTest {
     static final int TAR_BLOCK = 512;
     static final int TAR_SIZE_AT = 124;
     static final int TAR_SIZE_LENGTH = 12;
-    static final String TEMPLATE = "basic";
+    static final String TEMPLATE = "light";
 
     @Inject
     AuthorRepository authors;
@@ -99,7 +99,7 @@ class TaskApiTest {
 
         final var files = unpack(archive);
         assertEquals(List.of("TEMPLATE.md", "index.html"), List.copyOf(files.keySet()));
-        assertTrue(new String(files.get("TEMPLATE.md"), StandardCharsets.UTF_8).contains("title: Базовый"));
+        assertTrue(new String(files.get("TEMPLATE.md"), StandardCharsets.UTF_8).contains("title: Светлая"));
         assertEquals(0, archive.length % TAR_BLOCK);
     }
 

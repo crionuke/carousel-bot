@@ -68,11 +68,11 @@ A Carousel is drawn with a Template: a directory of files in the service's image
 `<template data-kind="…">` sample per kind of Slide it offers, the pictures and fonts those samples use, and
 `TEMPLATE.md` — the title in front matter, the rules the model follows below it.
 
-| Key      | Title   | What it draws                                        |
-|----------|---------|------------------------------------------------------|
-| `basic`  | Базовый | Black text on white, no pictures                     |
-| `poster` | Постер  | Large type over the Template's own `background.png`  |
-| `enbot`  | Enbot   | An English line taken apart, for one Author          |
+| Key     | Title   | What it draws                                        |
+|---------|---------|------------------------------------------------------|
+| `light` | Светлая | Dark type on warm paper, one accent                  |
+| `dark`  | Тёмная  | The same layout, light type on warm black            |
+| `enbot` | Enbot   | An English line taken apart, for one Author          |
 
 `common/<key>/` is offered to every Author, `authors/<telegram id>/<key>/` to that Author alone. A key is
 lowercase ASCII words joined with hyphens, at most 32 characters, and no two Templates share one. The service

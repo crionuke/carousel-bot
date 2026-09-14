@@ -1,7 +1,7 @@
 ---
-title: Постер
+title: Тёмная
 ---
 
-# Poster
+# Dark
 
 The second common set the tests choose from.

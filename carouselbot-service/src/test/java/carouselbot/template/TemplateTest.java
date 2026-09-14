@@ -28,14 +28,14 @@ class TemplateTest {
     void readsTheTemplatesTheServiceShips() {
         final var templates = TemplateReader.readClasspath("templates");
 
-        assertEquals(Set.of("basic", "poster", "enbot"), templates.keySet());
-        assertEquals("Базовый", templates.get("basic").title());
-        assertEquals("Постер", templates.get("poster").title());
+        assertEquals(Set.of("light", "dark", "enbot"), templates.keySet());
+        assertEquals("Светлая", templates.get("light").title());
+        assertEquals("Тёмная", templates.get("dark").title());
         assertEquals("Enbot", templates.get("enbot").title());
-        assertTrue(templates.get("basic").common());
+        assertTrue(templates.get("light").common());
         assertEquals(100000001L, templates.get("enbot").owner());
-        assertTrue(new String(templates.get("poster").archive(), StandardCharsets.ISO_8859_1)
-                .contains("background.png"));
+        assertTrue(new String(templates.get("dark").archive(), StandardCharsets.ISO_8859_1)
+                .contains("onest.woff2"));
     }
 
     @Test
