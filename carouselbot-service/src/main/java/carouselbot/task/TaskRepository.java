@@ -32,6 +32,10 @@ public class TaskRepository implements PanacheRepository<Task> {
                 List.of(Task.Status.DONE, Task.Status.FAILED)).page(Page.ofSize(limit)).list();
     }
 
+    public List<Task> findAllByStatusOrderById(final Task.Status status) {
+        return list("status = ?1 order by id", status);
+    }
+
     public Optional<Task> findFirstByStatusOrderById(final Task.Status status) {
         return find("status = ?1 order by id", status).firstResultOptional();
     }

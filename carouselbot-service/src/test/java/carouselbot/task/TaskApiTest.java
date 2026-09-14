@@ -3,10 +3,12 @@ package carouselbot.task;
 import carouselbot.BotApiMock;
 import carouselbot.author.Author;
 import carouselbot.author.AuthorRepository;
+import carouselbot.carousel.CarouselService;
 import carouselbot.message.Message;
 import carouselbot.message.MessageRepository;
 import carouselbot.slide.SlideRepository;
 import carouselbot.telegram.User;
+import com.github.tomakehurst.wiremock.matching.RequestPatternBuilder;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.common.QuarkusTestResource;
 import io.quarkus.test.junit.QuarkusTest;
@@ -23,6 +25,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import static com.github.tomakehurst.wiremock.client.WireMock.equalToJson;
+import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
+import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.empty;
@@ -72,14 +77,13 @@ class TaskApiTest {
     }
 
     @Test
-    void handsOutTheOldestWaitingTaskAndKeepsIt() {
+    void handsOutTheOldestWaitingTask() {
         final var first = createTask("first\nline \"quoted\"");
         final var second = createTask("second");
 
         given().get("/tasks/next").then().statusCode(200)
                 .body("id", is((int) first)).body("status", is("IN_WORK"))
                 .body("templateKey", is(TEMPLATE)).body("text", nullValue());
-        given().get("/tasks/next").then().statusCode(200).body("id", is((int) first));
         given().get("/tasks").then().statusCode(200).body("size()", is(2))
                 .body("[0].id", is((int) first)).body("[0].status", is("IN_WORK")).body("[0].createdAt", notNullValue())
                 .body("[0].title", is("first line \"quoted\""))
@@ -87,6 +91,33 @@ class TaskApiTest {
                 .body("[0].slides", empty());
         given().get("/tasks/" + first + "/text").then().statusCode(200)
                 .contentType("text/plain").body(is("first\nline \"quoted\""));
+    }
+
+    @Test
+    void nextFailsTheTaskInWorkAndReportsIt() {
+        final var first = createTask("first");
+        final var second = createTask("second");
+        given().get("/tasks/next").then().statusCode(200).body("id", is((int) first));
+        final var balance = balanceOfAuthor();
+
+        given().get("/tasks/next").then().statusCode(200).body("id", is((int) second));
+
+        given().get("/tasks").then().statusCode(200)
+                .body("[0].status", is("FAILED")).body("[0].reason", is(TaskService.ABANDONED))
+                .body("[1].status", is("IN_WORK"));
+        assertEquals(balance + 1, balanceOfAuthor());
+        BotApiMock.server.verify(1, failureNotice(first));
+    }
+
+    @Test
+    void nextFailsTheTaskInWorkEvenWhenNothingWaits() {
+        final var id = createTask("a text");
+        given().get("/tasks/next").then().statusCode(200);
+
+        given().get("/tasks/next").then().statusCode(204);
+
+        given().get("/tasks").then().body("[0].status", is("FAILED")).body("[0].reason", is(TaskService.ABANDONED));
+        BotApiMock.server.verify(1, failureNotice(id));
     }
 
     @Test
@@ -365,6 +396,12 @@ class TaskApiTest {
             at += (size + TAR_BLOCK - 1) / TAR_BLOCK * TAR_BLOCK;
         }
         return files;
+    }
+
+    private static RequestPatternBuilder failureNotice(final long id) {
+        return postRequestedFor(urlPathEqualTo("/sendMessage"))
+                .withRequestBody(equalToJson("{\"chat_id\":%d,\"text\":\"%s\",\"reply_parameters\":{\"message_id\":1}}"
+                        .formatted(TELEGRAM_ID, CarouselService.FAILED.formatted(id))));
     }
 
     private int balanceOfAuthor() {

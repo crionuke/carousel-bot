@@ -19,6 +19,7 @@ import java.util.stream.Stream;
 public class TaskService {
 
     public static final int FINISHED_LISTED = 10;
+    public static final String ABANDONED = "abandoned: the Worker asked for a Task while this one was in work";
 
     private final TaskRepository repository;
     private final SlideService slides;
@@ -79,9 +80,16 @@ public class TaskService {
     }
 
     @Transactional
+    public List<Long> failAbandoned() {
+        return repository.findAllByStatusOrderById(Task.Status.IN_WORK).stream()
+                .map(task -> fail(task, ABANDONED, null))
+                .toList();
+    }
+
+    @Transactional
     public Optional<NextTaskView> takeNext() {
-        return repository.findFirstByStatusOrderById(Task.Status.IN_WORK)
-                .or(() -> repository.findFirstByStatusOrderById(Task.Status.WAITING).map(this::take))
+        return repository.findFirstByStatusOrderById(Task.Status.WAITING)
+                .map(this::take)
                 .map(NextTaskView::of);
     }
 
@@ -109,10 +117,14 @@ public class TaskService {
 
     @Transactional
     public void fail(final long id, final String reason, final Usage usage) {
-        final var task = getRequired(id);
+        fail(getRequired(id), reason, usage);
+    }
+
+    private long fail(final Task task, final String reason, final Usage usage) {
         task.fail(reason, usage);
-        log.warn("Task {} failed: {}", id, reason);
+        log.warn("Task {} failed: {}", task.getId(), reason);
         balances.refund(task.getMessage().getAuthorId());
+        return task.getId();
     }
 
     private Task take(final Task task) {

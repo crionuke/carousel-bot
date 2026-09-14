@@ -39,6 +39,7 @@ public class TaskResource {
     @GET
     @Path("/next")
     public Response next() {
+        tasks.failAbandoned().forEach(carousels::reportFailure);
         return tasks.takeNext()
                 .map(task -> Response.ok(task).build())
                 .orElseGet(() -> Response.noContent().build());

@@ -83,15 +83,16 @@ that re-renders that notice where it stands, and that notice leaves the chat wit
 notice that answers the Task. It waits, is in work, is done or is failed; the Worker takes the oldest waiting one.
 The line carries how many Tasks are ahead of it while it waits, and nothing where it is first. The Worker titles
 it along with the Carousel — one line to call it by in `/status` and in the album caption; without one the head
-of its Text serves. The Worker is one, so a Task in work is the Worker's own: after a restart the Worker gets that
-Task back, not the next waiting one.
+of its Text serves. The Worker is one and asks for a Task only between Tasks, so a Task still in work when it asks
+was abandoned: the service fails it, Failure notice and all, before answering, whether or not a waiting Task
+follows.
 _Avoid_: Job, request, order, generation, lock, lease
 
 **Worker**:
 The one container running Claude Code: it asks the service for a Task, draws the Carousel, and returns it or a
 Failure. It carries nothing from one Task to the next — every drawing starts in an empty directory of its own —
-and deletes nothing: the directory stays on a volume with the Text, the Slides and what Claude Code said in it, a
-Task drawn twice keeping both.
+and deletes nothing: the directory stays on a volume with the Text, the Slides and what Claude Code said in it,
+the directory of a drawing the Worker died in included.
 _Avoid_: Agent, generator, renderer, bot, runner
 
 **Usage**:
@@ -103,7 +104,8 @@ _Avoid_: Cost, spend, metrics, stats, tokens
 
 **Failure**:
 The Worker's answer that no Carousel came out of a Task, or the service's verdict that what the Worker returned is
-no Carousel, with the reason in words either way. A Task with a Failure is failed and is not retried on its own.
+no Carousel or that a Task still in work when the Worker asks for one was abandoned, with the reason in words
+either way. A Task with a Failure is failed and is not retried on its own.
 _Avoid_: Error, exception, crash
 
 ### People

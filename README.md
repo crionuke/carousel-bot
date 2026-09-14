@@ -43,8 +43,8 @@ Carousels; the album and the notice of a Failure stay.
 ## Task files
 
 Every drawing gets a directory of its own, `/home/worker/tasks/<task id>/<UTC time it started>/`, and nothing
-ever deletes it — a Task the Worker restarted on and drew twice keeps both. That is where to look when a Carousel
-comes out wrong:
+ever deletes it — the directory of a drawing the Worker died in stays as well. That is where to look when a
+Carousel comes out wrong:
 
 | File          | What it holds                                                    |
 |---------------|------------------------------------------------------------------|
@@ -167,7 +167,7 @@ the Text, for the same reason the page does not, and names no Task: `Карус�
 | Endpoint                   | Caller | Purpose                                                                                 |
 |----------------------------|--------|-----------------------------------------------------------------------------------------|
 | `GET /tasks`               | Admin  | All Tasks, oldest first; on the server via `docker exec carouselbot_service`            |
-| `GET /tasks/next`          | Worker | The Task in work, else the oldest waiting Task taken into work, as `{id, status}`; 204 when none |
+| `GET /tasks/next`          | Worker | Every Task in work is failed as abandoned and its Failure reported; then the oldest waiting Task taken into work, as `{id, status}`; 204 when none waits |
 | `GET /tasks/{id}/text`     | Worker | The Text of the Task as `text/plain`; 404 when there is no such Task                    |
 | `GET /tasks/{id}/template` | Worker | The Template of the Task as an uncompressed `application/x-tar`; 404 when there is no such Task, and when its Template is gone the Task is failed |
 | `POST /tasks/{id}/result`  | Worker | The Slides as multipart `slides` parts, with the title and what it spent; 202 and the album sent, or 400 and the Task failed |
