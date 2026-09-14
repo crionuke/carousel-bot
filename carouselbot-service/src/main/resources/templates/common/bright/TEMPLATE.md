@@ -5,9 +5,11 @@ order: 3
 
 # Bright
 
-Black type on acid yellow, a hot-pink starburst for the one object, Unbounded: a sticker poster in a feed, on one
-grid — the brand line above, the count below, the content flush left between them. Unbounded is wide: a line of
-the title holds about thirteen characters, and a word longer than that is hyphenated, so a title is short words.
+Black type on acid yellow, a hot-pink starburst for the brand mark, Unbounded: a sticker poster in a feed, on one
+grid — the brand line above, the label and the count below, the content flush left between them. The headline
+is the one strong thing on a Slide: the running text is half its size and held to a narrower measure, the brand,
+the label and the count a quarter of it. Unbounded is wide: a line of the title holds about twelve characters,
+and a word longer than that is hyphenated, so a title is short words.
 
 ## Kinds
 
@@ -16,7 +18,7 @@ the title holds about thirteen characters, and a word longer than that is hyphen
 | `title` | What the Carousel is about                               | First, always                                    |
 | `text`  | One thought and the paragraph that unfolds it            | The body of the Carousel, most Slides            |
 | `list`  | A heading and the items the Text itself enumerates       | Where the Text lists; at most one in three       |
-| `quote` | The one line the Carousel is made for, painted in accent | Once, at the turn of the Text; never two in a row |
+| `quote` | A line the Carousel is made for, on pink ground           | The rhythm: one in every three or four Slides, never two in a row, never first or last |
 | `call`  | What to do next                                          | Last, always                                     |
 
 ## Slots
@@ -37,7 +39,7 @@ Every kind
 | Slot      | Required | Limit   | What goes here                                   |
 |-----------|----------|---------|--------------------------------------------------|
 | `kicker`  | no       | 1 line  | The topic or the rubric, a few words             |
-| `heading` | yes      | 3 lines | The title of the Carousel                        |
+| `heading` | yes      | 3 lines | The title of the Carousel; alone on the Slide it is set a third larger, so a title alone is a few words |
 | `lede`    | no       | 2 lines | What is inside and why it is worth the swipe     |
 
 `text`
@@ -45,7 +47,7 @@ Every kind
 | Slot      | Required | Limit   | What goes here                                   |
 |-----------|----------|---------|--------------------------------------------------|
 | `heading` | no       | 2 lines | The thought of the Slide                         |
-| `body`    | yes      | 6 lines | The paragraph that unfolds it                    |
+| `body`    | yes      | 8 lines | The paragraph that unfolds it; alone on the Slide it is set larger, at the optical centre |
 | `note`    | no       | 2 lines | An aside under it: an example, a caveat, a source |
 
 `list`
@@ -53,14 +55,14 @@ Every kind
 | Slot      | Required | Limit                        | What goes here                          |
 |-----------|----------|------------------------------|-----------------------------------------|
 | `heading` | yes      | 2 lines                      | What the items have in common           |
-| `items`   | yes      | 3–5 `<li>`, 8 lines in all   | The items, one `<li>` each              |
+| `items`   | yes      | 3–5 `<li>`, 10 lines in all  | The items, one `<li>` each: a `<ul>` with square bullets, or an `<ol>` numbered 01, 02, 03 where the Text counts or orders them |
 | `note`    | no       | 2 lines                      | An aside under the list                 |
 
 `quote`
 
 | Slot     | Required | Limit   | What goes here                                    |
 |----------|----------|---------|---------------------------------------------------|
-| `line`   | yes      | 4 lines | The line itself                                   |
+| `line`   | yes      | 4 lines | The line itself; alone on the Slide it is set a third larger |
 | `source` | no       | 1 line  | Whose line it is, only where the Text names them  |
 
 `call`
@@ -70,7 +72,7 @@ Every kind
 | `heading` | yes      | 2 lines | The one action the Carousel calls to             |
 | `line`    | no       | 3 lines | What that action gives                           |
 | `note`    | no       | 2 lines | An aside under it: a condition, a date, a price  |
-| `cta`     | no       | 1 line  | The action as a button label, the Text's words   |
+| `cta`     | no       | 2 lines | The action as one heavy line behind an arrow, at the foot of the Slide, in the Text's words |
 
 ## Rules
 
@@ -81,7 +83,8 @@ Every kind
 - `.count` carries `<order>/<total>` and is filled on every Slide.
 - One thought per Slide: a thought that does not fit the frame is two Slides, never a smaller font.
 - `<em>` paints the words a Slide is built around as a black block with yellow type, at most once per Slide, in
-  `lede`, `body`, `items` and `line`; the rest of the text carries no markup. On the `quote` Slide the block
-  gives way to pink type.
+  `lede`, `body`, `items` and `line`; the rest of the text carries no markup.
+- The `quote` Slide is the pink beat in the yellow run: place one after every three or four other Slides, on a
+  line worth the flip of the ground, never two in a row and never as the first or the last Slide.
 - In Russian text a preposition or conjunction of one or two letters is followed by `&nbsp;`.
 - Nothing but the body is edited: the styles, the font and its licence are the Template's.

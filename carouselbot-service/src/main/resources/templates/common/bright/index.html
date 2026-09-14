@@ -26,14 +26,17 @@
         * { box-sizing: border-box; }
         body { margin: 0; background: #222; font-family: "Unbounded", "Helvetica Neue", sans-serif; -webkit-font-smoothing: antialiased; }
 
-        /* The grid: a safe area of 88px, a band for the brand above and one for the count below, the content between. */
+        /* The grid: a safe area of 80px, a band for the brand above and one for the count below, the content between.
+           Every text starts at the safe area's left edge; the label and the count share the footer's baseline. */
         .slide {
             --accent: var(--brand);
-            --safe: 88px;
-            --band: 72px;
+            --ink-soft: color-mix(in srgb, var(--ink) 70%, var(--paper));
+            --safe: 80px;
+            --band: 48px;
             --gap-s: 24px;
             --gap-m: 40px;
             --gap-l: 56px;
+            --measure: 78%;
             position: relative;
             overflow: hidden;
             display: grid;
@@ -45,72 +48,82 @@
             padding: var(--safe);
             background: var(--paper);
             color: var(--ink);
-            font-size: 26px;
+            font-size: 20px;
         }
-        /* The one decorative object: a starburst sticker hung off the top-right corner. */
+        /* The one decorative object: a starburst sticker hung off the top-right corner, a brand mark, not a second subject. */
         .slide::before {
             content: "";
             position: absolute;
-            top: -210px;
-            right: -210px;
-            width: 560px;
-            height: 560px;
+            top: -150px;
+            right: -150px;
+            width: 400px;
+            height: 400px;
             background: var(--accent);
             clip-path: polygon(50.0% 0.0%, 58.0% 9.8%, 69.1% 3.8%, 72.8% 15.9%, 85.4% 14.6%, 84.1% 27.2%, 96.2% 30.9%, 90.2% 42.0%, 100.0% 50.0%, 90.2% 58.0%, 96.2% 69.1%, 84.1% 72.8%, 85.4% 85.4%, 72.8% 84.1%, 69.1% 96.2%, 58.0% 90.2%, 50.0% 100.0%, 42.0% 90.2%, 30.9% 96.2%, 27.2% 84.1%, 14.6% 85.4%, 15.9% 72.8%, 3.8% 69.1%, 9.8% 58.0%, 0.0% 50.0%, 9.8% 42.0%, 3.8% 30.9%, 15.9% 27.2%, 14.6% 14.6%, 27.2% 15.9%, 30.9% 3.8%, 42.0% 9.8%);
             z-index: 0;
         }
         .slide > * { position: relative; z-index: 1; }
 
-        /* The bands: brand top left, label bottom left, count bottom right as a black pill. */
+        /* The bands: brand top left, label bottom left, count bottom right as a small black pill. All of it reads third. */
         .head, .foot {
             display: flex;
             align-items: center;
             justify-content: space-between;
             gap: var(--gap-s);
-            font-weight: 600;
+            font-weight: 400;
+            line-height: 1;
+            color: var(--ink-soft);
         }
         .brand {
             display: flex;
             align-items: center;
-            gap: 18px;
+            gap: 14px;
             margin: 0;
         }
         .brand::before {
             content: "";
             flex: none;
-            width: 22px;
-            height: 22px;
-            border-radius: 6px;
+            width: 16px;
+            height: 16px;
+            border-radius: 4px;
             background: var(--ink);
         }
         .label { margin: 0; min-width: 0; white-space: nowrap; overflow: hidden; }
         .count {
             flex: none;
             margin: 0 0 0 auto;
-            padding: 0 26px;
+            padding: 0 16px;
             border-radius: 999px;
             background: var(--ink);
-            line-height: 64px;
-            font-size: 30px;
-            font-weight: 700;
+            line-height: 40px;
+            font-weight: 600;
             font-variant-numeric: tabular-nums;
             color: var(--paper);
         }
 
-        /* The content: flush left, from the top; the cover and the quote from the bottom. */
+        /* The content: flush left, from the top; the quote from the bottom; the cover, and a text Slide that is one
+           paragraph alone, at the optical centre. Running text is held to a measure, headings take the width. */
         .main {
             display: flex;
             flex-direction: column;
             align-items: flex-start;
             min-height: 0;
         }
-        .title-slide .main > :first-child, .quote-slide .main > :first-child { margin-top: auto; }
+        .quote-slide .main > :first-child { margin-top: auto; }
+        .title-slide .main, .text-slide .main:has(> .body:only-child) {
+            justify-content: center;
+            padding-bottom: 12%;
+        }
         .main > * { max-width: 100%; hyphens: auto; hyphenate-limit-chars: 10 4 4; }
+        .lede, .body, .note, .items, .source { max-width: var(--measure); }
+        .title-slide .main > .title:only-child { font-size: 112px; }
+        .quote-slide .main > .line:only-child { font-size: 96px; }
+        .text-slide .main > .body:only-child { font-size: 44px; font-weight: 400; line-height: 1.3; }
 
-        /* The one highlight: a marker of ink under the words. */
+        /* The one highlight: a marker of ink under the words, with air around the letters. */
         em {
             font-style: normal;
-            padding: 0 0.12em;
+            padding: 0.06em 0.22em;
             border-radius: 0.2em;
             background: var(--ink);
             color: var(--paper);
@@ -122,77 +135,91 @@
         .tag {
             display: inline-block;
             margin: 0 0 var(--gap-m);
-            padding: 0 22px;
-            border-radius: 14px;
+            padding: 0 20px;
+            border-radius: 12px;
             background: var(--ink);
-            line-height: 60px;
+            line-height: 52px;
+            font-size: 22px;
             font-weight: 600;
             color: var(--paper);
         }
 
-        /* title: the heaviest weight over the lightest. */
+        /* Type: headline 1, body about a half, meta about a quarter. Headings heavy and tight, running text light and loose. */
         .title {
             margin: 0;
-            font-size: 78px;
+            font-size: 84px;
             font-weight: 900;
-            line-height: 1.02;
-            letter-spacing: -0.03em;
+            line-height: 0.96;
+            letter-spacing: -0.04em;
             text-wrap: balance;
         }
         .lede {
             margin: var(--gap-m) 0 0;
-            font-size: 36px;
+            font-size: 34px;
             font-weight: 300;
-            line-height: 1.35;
+            line-height: 1.45;
             text-wrap: pretty;
         }
-
-        /* text, list, call */
         .heading {
             margin: 0 0 var(--gap-m);
-            font-size: 56px;
+            font-size: 64px;
             font-weight: 900;
-            line-height: 1.08;
-            letter-spacing: -0.03em;
+            line-height: 0.98;
+            letter-spacing: -0.04em;
             text-wrap: balance;
         }
         .body {
             margin: 0;
-            font-size: 38px;
-            font-weight: 400;
-            line-height: 1.35;
+            font-size: 32px;
+            font-weight: 300;
+            line-height: 1.45;
             text-wrap: pretty;
         }
         .note {
             margin: var(--gap-s) 0 0;
-            font-size: 28px;
+            font-size: 24px;
             font-weight: 300;
-            line-height: 1.35;
+            line-height: 1.4;
             text-wrap: pretty;
         }
+
+        /* Lists: a square bullet where the Text lists, a two-digit number where it counts. */
         .items {
             margin: 0;
             padding: 0;
             list-style: none;
+            counter-reset: item;
         }
         .items li {
             position: relative;
-            margin: 0 0 24px;
-            padding-left: 56px;
-            font-size: 38px;
-            line-height: 1.35;
+            margin: 0 0 36px;
+            padding-left: 64px;
+            font-size: 32px;
+            font-weight: 300;
+            line-height: 1.45;
             text-wrap: pretty;
         }
         .items li:last-child { margin-bottom: 0; }
-        .items li::before {
+        ul.items li::before {
             content: "";
             position: absolute;
             left: 0;
-            top: 0.5em;
-            width: 22px;
-            height: 22px;
-            border-radius: 6px;
+            top: 0.3em;
+            width: 28px;
+            height: 28px;
+            border-radius: 7px;
             background: var(--ink);
+        }
+        ol.items li { padding-left: 96px; }
+        ol.items li::before {
+            counter-increment: item;
+            content: counter(item, decimal-leading-zero);
+            position: absolute;
+            left: 0;
+            top: 0;
+            font-weight: 900;
+            letter-spacing: -0.03em;
+            font-variant-numeric: tabular-nums;
         }
 
         /* quote: the ground flips to the accent, the sticker to the paper's yellow, the type stays black. */
@@ -203,34 +230,53 @@
         .quote-slide .count, .quote-slide em { color: var(--accent); }
         .line {
             margin: 0;
-            font-size: 68px;
+            font-size: 72px;
             font-weight: 900;
-            line-height: 1.08;
-            letter-spacing: -0.03em;
+            line-height: 0.98;
+            letter-spacing: -0.04em;
             text-wrap: balance;
         }
+        /* The block of a highlight stands 1.37em tall in Unbounded: a line that carries one gets the leading to hold it. */
+        .line:has(em) { line-height: 1.28; }
+        .line em { padding-block: 0; }
         .source {
             margin: var(--gap-m) 0 0;
-            font-size: 30px;
+            font-size: 24px;
             font-weight: 300;
+            line-height: 1.4;
         }
 
-        /* call */
+        /* call: the action as one heavy typographic line at the foot of the content, an arrow drawn in ink before it. */
         .cta {
+            position: relative;
             display: block;
-            width: 100%;
-            margin: var(--gap-l) 0 0;
-            padding: 0 32px;
-            border-radius: 20px;
+            margin: auto 0 0;
+            padding: var(--gap-l) 0 0 1.5em;
+            font-size: 56px;
+            font-weight: 900;
+            line-height: 1;
+            letter-spacing: -0.04em;
+            text-wrap: balance;
+        }
+        .cta::before, .cta::after {
+            content: "";
+            position: absolute;
+        }
+        .cta::before {
+            left: 0;
+            top: calc(var(--gap-l) + 0.44em);
+            width: 1.05em;
+            height: 0.13em;
             background: var(--ink);
-            line-height: 120px;
-            font-size: 40px;
-            font-weight: 800;
-            text-align: center;
-            white-space: nowrap;
-            overflow: hidden;
-            color: var(--paper);
-            box-shadow: 14px 14px 0 var(--accent);
+        }
+        .cta::after {
+            left: 0.62em;
+            top: calc(var(--gap-l) + 0.245em);
+            width: 0.44em;
+            height: 0.44em;
+            border: 0.13em solid var(--ink);
+            border-width: 0.13em 0.13em 0 0;
+            transform: rotate(45deg);
         }
     </style>
 </head>
@@ -256,7 +302,7 @@
         <header class="head"><p class="brand"><span data-slot="brand">Чей это канал</span></p></header>
         <div class="main">
             <h2 class="heading" data-slot="heading">Одна мысль слайда</h2>
-            <p class="body" data-slot="body">Абзац, который её раскрывает: два-три предложения, не&nbsp;больше шести строк, <em>главное слово</em> выделено.</p>
+            <p class="body" data-slot="body">Абзац, который её раскрывает: два-три предложения, не&nbsp;больше восьми строк, <em>главное слово</em> выделено.</p>
             <p class="note" data-slot="note">Поясняющая строка: уточнение, пример или оговорка.</p>
         </div>
         <footer class="foot"><p class="label" data-slot="label">Рубрика или подпись</p><span class="count">2/5</span></footer>
@@ -297,7 +343,7 @@
             <h2 class="heading" data-slot="heading">Что делать дальше</h2>
             <p class="body" data-slot="line">Одно действие, к&nbsp;которому зовёт карусель, в&nbsp;одну-три строки.</p>
             <p class="note" data-slot="note">Поясняющая строка: что это даст.</p>
-            <span class="cta" data-slot="cta">Подпись кнопки</span>
+            <span class="cta" data-slot="cta">Действие одной строкой</span>
         </div>
         <footer class="foot"><p class="label" data-slot="label">Рубрика или подпись</p><span class="count">5/5</span></footer>
     </section>
