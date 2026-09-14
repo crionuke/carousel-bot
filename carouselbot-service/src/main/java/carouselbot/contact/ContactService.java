@@ -2,6 +2,8 @@ package carouselbot.contact;
 
 import carouselbot.author.Author;
 import carouselbot.servicemessage.ServiceMessages;
+import carouselbot.telegram.Card;
+import carouselbot.telegram.Html;
 import carouselbot.telegram.SendMessageRequest;
 import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
@@ -14,8 +16,8 @@ import java.util.Optional;
 @Slf4j
 public class ContactService {
 
-    public static final String CONTACT = "Связаться можно здесь: %s.";
-    public static final String NO_CONTACT = "Контакт не указан.";
+    public static final String CONTACT = "Контакт";
+    public static final String NO_CONTACT = "Не указан";
 
     private final ContactConfig config;
     private final ServiceMessages serviceMessages;
@@ -25,11 +27,11 @@ public class ContactService {
     }
 
     public void report(final Author author) {
-        serviceMessages.send(new SendMessageRequest(author.getChatId(), reply()));
+        serviceMessages.send(SendMessageRequest.of(author.getChatId(), reply()));
         log.info("Contact reported to author {}", author.getId());
     }
 
     String reply() {
-        return text().map(CONTACT::formatted).orElse(NO_CONTACT);
+        return Card.of(CONTACT, text().map(Html::escape).orElse(NO_CONTACT));
     }
 }

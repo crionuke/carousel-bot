@@ -11,6 +11,7 @@ import carouselbot.status.StatusService;
 import carouselbot.task.Task;
 import carouselbot.task.TaskRepository;
 import carouselbot.task.TaskService;
+import carouselbot.telegram.Card;
 import com.github.tomakehurst.wiremock.matching.RequestPatternBuilder;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.common.QuarkusTestResource;
@@ -230,7 +231,7 @@ class TextTest {
                 + "\"message\":{\"message_id\":%d,\"chat\":{\"id\":%d,\"type\":\"private\"},"
                 + "\"text\":\"%s\"},\"data\":\"%s\"}}")
                 .formatted(updateId, queryId, telegramId, confirmationMessageId, telegramId,
-                        TextService.CONFIRMATION, data);
+                        TextService.CONFIRMATION.replace("\n", "\\n"), data);
         stubUpdate(updateId, update);
     }
 
@@ -299,9 +300,10 @@ class TextTest {
 
     private String created(final Task task, final String title) {
         final var left = balanceOf(AUTHOR);
-        return StatusService.CREATED + " " + BalanceService.REMAINING.formatted(left, BalanceService.carousels(left))
-                + "\n" + StatusService.LINE.formatted(task.getId(), title, StatusService.STATUS_WAITING,
-                StatusService.ahead(taskService.countAhead(task.getId())));
+        return Card.of(StatusService.CREATED,
+                StatusService.LINE.formatted(task.getId(), title, StatusService.STATUS_WAITING,
+                        StatusService.ahead(taskService.countAhead(task.getId()))),
+                BalanceService.REMAINING.formatted(left, BalanceService.carousels(left)));
     }
 
     private RequestPatternBuilder sent(final long chatId, final String text) {

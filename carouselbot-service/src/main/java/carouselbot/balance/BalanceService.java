@@ -4,6 +4,8 @@ import carouselbot.author.Author;
 import carouselbot.author.AuthorService;
 import carouselbot.contact.ContactService;
 import carouselbot.servicemessage.ServiceMessages;
+import carouselbot.telegram.Card;
+import carouselbot.telegram.Html;
 import carouselbot.telegram.SendMessageRequest;
 import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
@@ -14,10 +16,12 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class BalanceService {
 
-    public static final String LEFT = "Баланс: %d %s.";
-    public static final String EMPTY = "Баланс исчерпан.";
-    public static final String EMPTY_WITH_CONTACT = "Баланс исчерпан. Пополнение по запросу: %s.";
-    public static final String REMAINING = "Остаток: %d %s.";
+    public static final String BALANCE = "Баланс";
+    public static final String LEFT = "%d %s";
+    public static final String EMPTY = "Баланс исчерпан";
+    public static final String REFILL = "Пополнение по запросу";
+    public static final String REFILL_FROM = REFILL + ": %s";
+    public static final String REMAINING = "Остаток: %d %s";
 
     private final AuthorService authors;
     private final ContactService contacts;
@@ -48,25 +52,25 @@ public class BalanceService {
 
     public String remaining(final Author author) {
         final var left = authors.balanceOf(author.getId());
-        return " " + REMAINING.formatted(left, carousels(left));
+        return REMAINING.formatted(left, carousels(left));
     }
 
     public void report(final Author author) {
         final var left = authors.balanceOf(author.getId());
-        send(author, left == 0 ? emptyText() : LEFT.formatted(left, carousels(left)));
+        send(author, left == 0 ? emptyCard() : Card.of(BALANCE, LEFT.formatted(left, carousels(left))));
         log.info("Balance reported to author {}", author.getId());
     }
 
     public void reportEmpty(final Author author) {
-        send(author, emptyText());
+        send(author, emptyCard());
         log.info("Author {} told the balance is empty", author.getId());
     }
 
-    private String emptyText() {
-        return contacts.text().map(EMPTY_WITH_CONTACT::formatted).orElse(EMPTY);
+    private String emptyCard() {
+        return Card.of(EMPTY, contacts.text().map(Html::escape).map(REFILL_FROM::formatted).orElse(REFILL));
     }
 
     private void send(final Author author, final String text) {
-        serviceMessages.send(new SendMessageRequest(author.getChatId(), text));
+        serviceMessages.send(SendMessageRequest.of(author.getChatId(), text));
     }
 }

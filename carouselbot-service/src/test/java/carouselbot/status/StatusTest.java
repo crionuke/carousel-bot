@@ -13,6 +13,7 @@ import carouselbot.task.Task;
 import carouselbot.task.TaskRepository;
 import carouselbot.task.TaskService;
 import carouselbot.task.Title;
+import carouselbot.telegram.Card;
 import carouselbot.telegram.Html;
 import com.github.tomakehurst.wiremock.matching.RequestPatternBuilder;
 import io.quarkus.narayana.jta.QuarkusTransaction;
@@ -165,7 +166,8 @@ class StatusTest {
 
         sendPress("q-refresh", REFRESHING, StatusService.REFRESH_DATA);
 
-        final var snapshot = line(waiting, "Появилась", StatusService.STATUS_WAITING, ahead(waiting));
+        final var snapshot = Card.of(StatusService.TASKS,
+                line(waiting, "Появилась", StatusService.STATUS_WAITING, ahead(waiting)));
         await().untilAsserted(() -> BotApiMock.server.verify(1,
                 postRequestedFor(urlPathEqualTo("/editMessageText"))
                         .withRequestBody(matchingJsonPath("$.chat_id", equalTo(String.valueOf(REFRESHING))))
@@ -185,9 +187,9 @@ class StatusTest {
 
         sendPress("q-task", TASK_REFRESHING, StatusService.TASK_REFRESH_DATA.formatted(inWork.getId()));
 
-        awaitReRendered(TASK_REFRESHING, StatusService.CREATED + remaining() + "\n"
-                        + line(inWork, "Взятая", StatusService.STATUS_IN_WORK,
-                                taken(StatusService.MINUTES_AGO.formatted(2))),
+        awaitReRendered(TASK_REFRESHING, Card.of(StatusService.CREATED,
+                        line(inWork, "Взятая", StatusService.STATUS_IN_WORK,
+                                taken(StatusService.MINUTES_AGO.formatted(2))), remaining()),
                 StatusService.TASK_REFRESH_DATA.formatted(inWork.getId()));
     }
 
@@ -218,8 +220,7 @@ class StatusTest {
     }
 
     private String remaining() {
-        return " " + BalanceService.REMAINING.formatted(config.initial(),
-                BalanceService.carousels(config.initial()));
+        return BalanceService.REMAINING.formatted(config.initial(), BalanceService.carousels(config.initial()));
     }
 
     private void awaitReRendered(final long chatId, final String text, final String data) {
@@ -286,8 +287,8 @@ class StatusTest {
         return Instant.now().minus(Duration.ofSeconds(seconds));
     }
 
-    private void awaitSnapshot(final long chatId, final String text) {
-        await().untilAsserted(() -> BotApiMock.server.verify(1, sent(chatId, text)
+    private void awaitSnapshot(final long chatId, final String tasks) {
+        await().untilAsserted(() -> BotApiMock.server.verify(1, sent(chatId, Card.of(StatusService.TASKS, tasks))
                 .withRequestBody(matchingJsonPath("$.reply_markup.inline_keyboard[0][0].text",
                         equalTo(StatusService.REFRESH)))
                 .withRequestBody(matchingJsonPath("$.reply_markup.inline_keyboard[0][0].callback_data",

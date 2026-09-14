@@ -10,6 +10,7 @@ import carouselbot.slide.SlideSpec;
 import carouselbot.task.Task;
 import carouselbot.task.TaskService;
 import carouselbot.task.Usage;
+import carouselbot.telegram.Card;
 import carouselbot.telegram.Html;
 import carouselbot.telegram.InputFile;
 import carouselbot.telegram.InputMediaPhoto;
@@ -27,24 +28,20 @@ import org.eclipse.microprofile.rest.client.inject.RestClient;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.Collectors;
 import java.util.stream.IntStream;
-import java.util.stream.Stream;
 
 @ApplicationScoped
 @RequiredArgsConstructor
 @Slf4j
 public class CarouselService {
 
-    public static final String HEAD = "<b>%s</b>";
     public static final String DELIVERED = "Задача №%d, карусель из %d слайдов";
     public static final String SHARED = "Карусель из %d слайдов";
     public static final String UNNAMED = "Карусель №%d";
     public static final String SLIDES = "%d слайдов";
     public static final String OPEN = "Открыть карусель";
     public static final String SHARE = "Поделиться";
-    public static final String SEPARATOR = " · ";
-    public static final String FAILED = "Задача №%d не выполнена.";
+    public static final String FAILED = "Задача №%d не выполнена";
 
     private final TaskService tasks;
     private final SlideService slides;
@@ -110,7 +107,7 @@ public class CarouselService {
         final var message = task.getMessage();
         try {
             telegramApi.sendMessage(SendMessageRequest.reply(message.getChatId(), message.getTelegramMessageId(),
-                    FAILED.formatted(taskId)));
+                    Card.of(task.getTitle(), FAILED.formatted(taskId))));
             log.info("Task {} failure reported", taskId);
             deleteNotice(task);
         } catch (final Exception e) {
@@ -136,22 +133,17 @@ public class CarouselService {
 
     static String captionOf(final long taskId, final String title, final int slides, final Optional<String> page,
                             final Optional<String> share) {
-        return lines(HEAD.formatted(Html.escape(title)), DELIVERED.formatted(taskId, slides), page, share);
+        return Card.of(title, DELIVERED.formatted(taskId, slides), links(page, share));
     }
 
     static String sharedCaptionOf(final long taskId, final Optional<String> title, final int slides,
                                   final Optional<String> page, final Optional<String> share) {
-        return title.map(written -> lines(HEAD.formatted(Html.escape(written)), SHARED.formatted(slides), page, share))
-                .orElseGet(() -> lines(HEAD.formatted(UNNAMED.formatted(taskId)), SLIDES.formatted(slides), page,
-                        share));
+        return title.map(written -> Card.of(written, SHARED.formatted(slides), links(page, share)))
+                .orElseGet(() -> Card.of(UNNAMED.formatted(taskId), SLIDES.formatted(slides), links(page, share)));
     }
 
-    private static String lines(final String head, final String detail, final Optional<String> page,
-                                final Optional<String> share) {
-        final var links = Stream.of(page.map(url -> Html.link(OPEN, url)), share.map(url -> Html.link(SHARE, url)))
-                .flatMap(Optional::stream)
-                .collect(Collectors.joining(SEPARATOR));
-        return head + "\n" + detail + (links.isEmpty() ? "" : "\n\n" + links);
+    private static String links(final Optional<String> page, final Optional<String> share) {
+        return Card.links(page.map(url -> Html.link(OPEN, url)), share.map(url -> Html.link(SHARE, url)));
     }
 
     private static InputFile fileOf(final Slide slide) {

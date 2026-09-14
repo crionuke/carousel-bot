@@ -8,6 +8,8 @@ import carouselbot.message.Message;
 import carouselbot.message.MessageRepository;
 import carouselbot.task.Task;
 import carouselbot.task.TaskRepository;
+import carouselbot.telegram.Card;
+import carouselbot.telegram.Html;
 import carouselbot.telegram.User;
 import com.github.tomakehurst.wiremock.matching.MultipartValuePattern;
 import com.github.tomakehurst.wiremock.matching.RequestPatternBuilder;
@@ -47,7 +49,6 @@ class ShareTest {
     static final String TEXT = "a text";
     static final String TITLE = "Привычки";
     static final String MARKED_TITLE = "a <b> & c";
-    static final String ESCAPED_TITLE = "a &lt;b&gt; &amp; c";
 
     @Inject
     AuthorRepository authors;
@@ -85,7 +86,7 @@ class ShareTest {
         await().untilAsserted(() -> BotApiMock.server.verify(1, album(ADDRESSED)
                 .withRequestBodyPart(aMultipart().withName("media")
                         .withBody(matchingJsonPath("$[0].caption",
-                                equalTo(CarouselService.HEAD.formatted(CarouselService.UNNAMED.formatted(id)) + "\n"
+                                equalTo(Html.bold(CarouselService.UNNAMED.formatted(id)) + "\n"
                                         + CarouselService.SLIDES.formatted(2) + tail(id))))
                         .withBody(matchingJsonPath("$[0].caption", notContaining(TEXT))).build())));
     }
@@ -98,7 +99,7 @@ class ShareTest {
 
         await().untilAsserted(() -> BotApiMock.server.verify(1, album(OWNER)
                 .withRequestBodyPart(aMultipart().withName("media")
-                        .withBody(matchingJsonPath("$[0].caption", equalTo(sharedCaption(id, ESCAPED_TITLE, 2))))
+                        .withBody(matchingJsonPath("$[0].caption", equalTo(sharedCaption(id, MARKED_TITLE, 2))))
                         .build())));
         BotApiMock.server.verify(1, album(OWNER).withRequestBodyPart(replyToTheText())
                 .withRequestBodyPart(aMultipart().withName("media").withBody(matchingJsonPath("$[0].caption",
@@ -114,13 +115,13 @@ class ShareTest {
     }
 
     private String sharedCaption(final long id, final String title, final int slides) {
-        return CarouselService.HEAD.formatted(title) + "\n" + CarouselService.SHARED.formatted(slides) + tail(id);
+        return Html.bold(title) + "\n" + CarouselService.SHARED.formatted(slides) + tail(id);
     }
 
     private String tail(final long id) {
         final var token = token(id);
         return "\n\n<a href=\"%s/c/%s\">%s</a>".formatted(BotApiMock.SITE_BASE_URL, token, CarouselService.OPEN)
-                + CarouselService.SEPARATOR
+                + Card.SEPARATOR
                 + "<a href=\"https://t.me/share/url?url=https%%3A%%2F%%2Ft.me%%2F%s%%3Fstart%%3D%s\">%s</a>"
                         .formatted(BotApiMock.BOT_USERNAME, token, CarouselService.SHARE);
     }

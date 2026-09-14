@@ -1,6 +1,7 @@
 package carouselbot.text;
 
 import carouselbot.author.Author;
+import carouselbot.author.AuthorService;
 import carouselbot.balance.BalanceService;
 import carouselbot.message.Message;
 import carouselbot.message.MessageService;
@@ -11,6 +12,7 @@ import carouselbot.template.Template;
 import carouselbot.template.TemplateService;
 import carouselbot.telegram.AnswerCallbackQueryRequest;
 import carouselbot.telegram.CallbackQuery;
+import carouselbot.telegram.Card;
 import carouselbot.telegram.InlineKeyboardButton;
 import carouselbot.telegram.SendMessageRequest;
 import carouselbot.telegram.TelegramApi;
@@ -24,9 +26,9 @@ import org.eclipse.microprofile.rest.client.inject.RestClient;
 @Slf4j
 public class TextService {
 
-    public static final String CONFIRMATION = "Выбери шаблон — соберу карусель из этого текста.";
+    public static final String CONFIRMATION = Card.of("Выбери шаблон", "Соберу карусель из этого текста");
     public static final String ALREADY_CREATED = "Уже запущено: задача №%d.";
-    public static final String TEXT_ONLY = "Пришли текст — картинки, стикеры и файлы я не читаю.";
+    public static final String TEXT_ONLY = Card.of(AuthorService.SEND_TEXT, "Картинки, стикеры и файлы я не читаю");
 
     private final BalanceService balances;
     private final MessageService messages;
@@ -55,7 +57,7 @@ public class TextService {
     }
 
     public void askForText(final Author author) {
-        serviceMessages.send(new SendMessageRequest(author.getChatId(), TEXT_ONLY));
+        serviceMessages.send(SendMessageRequest.of(author.getChatId(), TEXT_ONLY));
         log.info("Author {} asked for a text", author.getId());
     }
 

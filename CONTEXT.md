@@ -78,9 +78,10 @@ _Avoid_: Theme, layout, design, preset, style
 
 **Task**:
 One request to draw a Carousel from one Text, made when the Author presses one of the Template buttons under the
-bot's reply to that Text; the Author hears back the line `/status` would name it by, under an `Обновить` button
-that re-renders that notice where it stands, and that notice leaves the chat with the Carousel or the Failure
-notice that answers the Task. It waits, is in work, is done or is failed; the Worker takes the oldest waiting one.
+bot's reply to that Text; the Author hears back `Задача создана` over the line `/status` would name it by and
+the Balance left, under an `Обновить` button that re-renders that notice where it stands, and that notice leaves
+the chat with the Carousel or the Failure notice that answers the Task. It waits, is in work, is done or is
+failed; the Worker takes the oldest waiting one.
 The line carries how many Tasks are ahead of it while it waits, and nothing where it is first. The Worker titles
 it along with the Carousel — one line to call it by in `/status` and in the album caption; without one the head
 of its Text serves. The Worker is one and asks for a Task only between Tasks, so a Task still in work when it asks
@@ -105,7 +106,8 @@ _Avoid_: Cost, spend, metrics, stats, tokens
 **Failure**:
 The Worker's answer that no Carousel came out of a Task, or the service's verdict that what the Worker returned is
 no Carousel or that a Task still in work when the Worker asks for one was abandoned, with the reason in words
-either way. A Task with a Failure is failed and is not retried on its own.
+either way. A Task with a Failure is failed and is not retried on its own; its Author is answered in reply to the
+Text with the Task's title over `Задача №N не выполнена`, and never with the reason.
 _Avoid_: Error, exception, crash
 
 ### People

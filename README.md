@@ -20,11 +20,17 @@ Postgres and the edge proxy are not this repo's: on the server they come from th
 [Deploy](#deploy)). The internal API has no route there, so only the Worker and the deploy user reach it.
 
 An Author's Text is answered with a reply carrying one button per Template offered to the Author; pressing one
-picks the Template, creates the Task and the Author hears back the line `/status` would give it — its id, its
-title and its state, with how many Tasks are ahead of it while it waits — under an `Обновить` button that
-re-renders the notice where it stands, the same button `/status` carries. The Slides the Worker returns are
-checked, stored and sent to the Author as one album of photos in reply to the Text; a failed Task is answered with
-a reply naming it, without the reason.
+picks the Template, creates the Task and the Author hears back `Задача создана` over the line `/status` would give
+it — its id, its title and its state, with how many Tasks are ahead of it while it waits — and the Balance left,
+under an `Обновить` button that re-renders the notice where it stands, the same button `/status` carries. The
+Slides the Worker returns are checked, stored and sent to the Author as one album of photos in reply to the Text; a
+failed Task is answered with a reply that heads with its title and says only that it failed, never why.
+
+Every message the bot writes is laid out as one card: a head in bold, a detail under it and, after a blank line, a
+foot where there is one — the links of an album caption, the Balance left under the notice of a new Task. Every
+message goes with `parse_mode=HTML` and the link preview off, a list of Carousels being no place for a preview of
+the first one, and whatever is written into a message — a title, `contact.text` — is escaped: a title nobody
+wrote is the head of the Text, and one stray `<` would cost the whole message.
 
 The Worker titles the Task too: a second, cheap Claude Code run over the Text, sent back with the Slides and shown
 in the album caption and in `/status`. A Task whose title is missing or blank is named by the head of its Text
@@ -116,9 +122,9 @@ grants nothing else.
 | Command    | Answer                                                                                                       |
 |------------|--------------------------------------------------------------------------------------------------------------|
 | `/start`   | What the bot does, the same to every Author; with a Carousel's token after it, that Carousel as an album too |
-| `/balance` | Carousels left, or that the Balance is exhausted                                                             |
+| `/balance` | Carousels left, or that the Balance is exhausted and whom to ask                                             |
 | `/contact` | `contact.text`, or that none is configured                                                                   |
-| `/status`  | The Author's Tasks, with a refresh button                                                                    |
+| `/status`  | The Author's Tasks, or that there is none yet, with a refresh button                                         |
 
 Every command takes the `@botname` suffix; the command list Telegram shows comes from
 [`bot_setup.sh`](#bot-setup). Nothing in the bot refills a Balance — an Admin does it in the database:
@@ -145,16 +151,12 @@ same token, so the Envoy routes below are unchanged. Beside `Скачать вс
 share link the album caption carries, where `telegram.bot-username` is set.
 
 The link rides in the album's caption: `sendMediaGroup` takes no `reply_markup`, so no button can carry it, and a
-caption travels with the Slides when the album is forwarded on. The caption is a card — the title in bold, then
-`Задача №N, карусель из N слайдов`, then after a blank line the links `Открыть карусель · Поделиться`, each only
-where it has an address. It goes with `parse_mode=HTML` and the title is escaped into it — that title is the head
-of the Text whenever the Worker wrote none, and an unescaped `<` costs the whole album, not just the link. With
-`site.base-url` unset the page still answers, the caption simply carries no page link.
+caption travels with the Slides when the album is forwarded on. The caption heads with the title, then
+`Задача №N, карусель из N слайдов`, and its foot is the links `Открыть карусель · Поделиться`, each only where it
+has an address. With `site.base-url` unset the page still answers, the caption simply carries no page link.
 
 The same address rides in `/status`, where the title of a finished Task is itself the link, so a Carousel is opened
-long after its album has scrolled away. That message and the notice of a new Task go with `parse_mode=HTML` too,
-every title in them escaped, and with the link preview turned off — a list of Carousels is no place for a preview
-card of the first one.
+long after its album has scrolled away.
 
 `Поделиться` opens Telegram's share dialog on `t.me/<username>?start=<token>`; whoever opens that link gets the
 invitation and then the Carousel as an album, whoever drew it. The link needs `telegram.bot-username` and is

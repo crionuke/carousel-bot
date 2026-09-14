@@ -7,6 +7,8 @@ import carouselbot.carousel.CarouselService;
 import carouselbot.message.Message;
 import carouselbot.message.MessageRepository;
 import carouselbot.slide.SlideRepository;
+import carouselbot.telegram.Card;
+import carouselbot.telegram.Html;
 import carouselbot.telegram.User;
 import com.github.tomakehurst.wiremock.matching.RequestPatternBuilder;
 import io.quarkus.narayana.jta.QuarkusTransaction;
@@ -25,7 +27,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-import static com.github.tomakehurst.wiremock.client.WireMock.equalToJson;
+import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
+import static com.github.tomakehurst.wiremock.client.WireMock.matchingJsonPath;
 import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 import static io.restassured.RestAssured.given;
@@ -109,7 +112,7 @@ class TaskApiTest {
                 .body("[0].status", is("FAILED")).body("[0].reason", is(TaskService.ABANDONED))
                 .body("[1].status", is("IN_WORK"));
         assertEquals(balance + 1, balanceOfAuthor());
-        BotApiMock.server.verify(1, failureNotice(first));
+        BotApiMock.server.verify(1, failureNotice(first, "first"));
     }
 
     @Test
@@ -421,9 +424,16 @@ class TaskApiTest {
     }
 
     private static RequestPatternBuilder failureNotice(final long id) {
+        return failureNotice(id, "a text");
+    }
+
+    private static RequestPatternBuilder failureNotice(final long id, final String title) {
         return postRequestedFor(urlPathEqualTo("/sendMessage"))
-                .withRequestBody(equalToJson("{\"chat_id\":%d,\"text\":\"%s\",\"reply_parameters\":{\"message_id\":1}}"
-                        .formatted(TELEGRAM_ID, CarouselService.FAILED.formatted(id))));
+                .withRequestBody(matchingJsonPath("$.chat_id", equalTo(String.valueOf(TELEGRAM_ID))))
+                .withRequestBody(matchingJsonPath("$.text",
+                        equalTo(Card.of(title, CarouselService.FAILED.formatted(id)))))
+                .withRequestBody(matchingJsonPath("$.parse_mode", equalTo(Html.MODE)))
+                .withRequestBody(matchingJsonPath("$.reply_parameters.message_id", equalTo("1")));
     }
 
     private int balanceOfAuthor() {

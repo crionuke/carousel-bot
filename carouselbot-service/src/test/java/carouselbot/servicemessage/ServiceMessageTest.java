@@ -2,6 +2,7 @@ package carouselbot.servicemessage;
 
 import carouselbot.BotApiMock;
 import carouselbot.contact.ContactService;
+import carouselbot.telegram.Card;
 import carouselbot.telegram.TelegramConfig;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.common.QuarkusTestResource;
@@ -44,7 +45,7 @@ class ServiceMessageTest {
     void aCommandAndTheServiceReplyToItAreBothScheduledForDeletion() {
         final var commandId = sendText(TELEGRAM_ID, "/contact");
 
-        awaitReply(TELEGRAM_ID, ContactService.CONTACT.formatted(BotApiMock.CONTACT_TEXT));
+        awaitReply(TELEGRAM_ID, Card.of(ContactService.CONTACT, BotApiMock.CONTACT_TEXT));
         final var scheduled = awaitScheduled(TELEGRAM_ID, commandId);
         assertTrue(scheduled.getDeleteAt().isAfter(Instant.now()));
         assertTrue(scheduled.getDeleteAt().isBefore(Instant.now().plus(config.serviceMessageTtl())));

@@ -9,6 +9,7 @@ import carouselbot.status.StatusService;
 import carouselbot.task.Task;
 import carouselbot.task.TaskRepository;
 import carouselbot.task.TaskService;
+import carouselbot.telegram.Card;
 import carouselbot.text.TextService;
 import com.github.tomakehurst.wiremock.matching.RequestPatternBuilder;
 import io.quarkus.narayana.jta.QuarkusTransaction;
@@ -75,16 +76,14 @@ class BalanceTest {
     void balanceCommandReportsWhatIsLeft() {
         sendText(401, "/balance");
 
-        awaitReply(401, BalanceService.LEFT.formatted(config.initial(),
-                BalanceService.carousels(config.initial())));
+        awaitReply(401, left());
     }
 
     @Test
     void balanceCommandCarriesTheBotName() {
         sendText(402, "/balance@carouselbot");
 
-        awaitReply(402, BalanceService.LEFT.formatted(config.initial(),
-                BalanceService.carousels(config.initial())));
+        awaitReply(402, left());
     }
 
     @Test
@@ -97,11 +96,10 @@ class BalanceTest {
         final var task = awaitTask(message);
         await().untilAsserted(() -> assertEquals(config.initial() - 1, balanceOf(403)));
         final var left = config.initial() - 1;
-        await().untilAsserted(() -> BotApiMock.server.verify(1, sent(403, StatusService.CREATED
-                        + " " + BalanceService.REMAINING.formatted(left, BalanceService.carousels(left)) + "\n"
-                        + StatusService.LINE.formatted(task.getId(), "a text to pay for",
-                                StatusService.STATUS_WAITING,
-                                StatusService.ahead(taskService.countAhead(task.getId()))))
+        await().untilAsserted(() -> BotApiMock.server.verify(1, sent(403, Card.of(StatusService.CREATED,
+                        StatusService.LINE.formatted(task.getId(), "a text to pay for", StatusService.STATUS_WAITING,
+                                StatusService.ahead(taskService.countAhead(task.getId()))),
+                        BalanceService.REMAINING.formatted(left, BalanceService.carousels(left))))
                 .withRequestBody(matchingJsonPath("$.reply_parameters.message_id",
                         equalTo(String.valueOf(telegramMessageId))))));
     }
@@ -160,8 +158,13 @@ class BalanceTest {
         await().untilAsserted(() -> assertEquals(before - 1, balanceOf(ADMIN)));
     }
 
+    private String left() {
+        return Card.of(BalanceService.BALANCE,
+                BalanceService.LEFT.formatted(config.initial(), BalanceService.carousels(config.initial())));
+    }
+
     private String empty() {
-        return BalanceService.EMPTY_WITH_CONTACT.formatted(BotApiMock.CONTACT_TEXT);
+        return Card.of(BalanceService.EMPTY, BalanceService.REFILL_FROM.formatted(BotApiMock.CONTACT_TEXT));
     }
 
     private static String press(final Message message) {
@@ -183,7 +186,7 @@ class BalanceTest {
                 + "\"message\":{\"message_id\":%d,\"chat\":{\"id\":%d,\"type\":\"private\"},"
                 + "\"text\":\"%s\"},\"data\":\"%s\"}}")
                 .formatted(updateId, queryId, telegramId, CONFIRMATION_MESSAGE_ID, telegramId,
-                        TextService.CONFIRMATION, data));
+                        TextService.CONFIRMATION.replace("\n", "\\n"), data));
     }
 
     private void stubUpdate(final long updateId, final String update) {

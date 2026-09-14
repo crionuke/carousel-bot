@@ -10,6 +10,7 @@ import carouselbot.task.Task;
 import carouselbot.task.TaskService;
 import carouselbot.telegram.AnswerCallbackQueryRequest;
 import carouselbot.telegram.CallbackQuery;
+import carouselbot.telegram.Card;
 import carouselbot.telegram.EditMessageTextRequest;
 import carouselbot.telegram.Html;
 import carouselbot.telegram.InlineKeyboardButton;
@@ -29,7 +30,8 @@ import java.util.stream.Collectors;
 @Slf4j
 public class StatusService {
 
-    public static final String EMPTY = "Задач нет.";
+    public static final String TASKS = "Задачи";
+    public static final String EMPTY = "Пока ни одной";
     public static final String LINE = "№%d «%s» — %s%s";
     public static final String STATUS_WAITING = "в очереди";
     public static final String STATUS_IN_WORK = "в работе";
@@ -41,7 +43,7 @@ public class StatusService {
     public static final String SINCE_TAKEN = ", взята %s";
     public static final String SINCE_FINISHED = ", %s";
     public static final String REFRESH = "Обновить";
-    public static final String CREATED = "Задача создана.";
+    public static final String CREATED = "Задача создана";
     public static final String AHEAD = ", перед ней %d";
 
     public static final String REFRESH_DATA = "status";
@@ -61,13 +63,13 @@ public class StatusService {
     }
 
     public void report(final Author author) {
-        serviceMessages.send(SendMessageRequest.html(author.getChatId(), snapshot(author), refreshButton()));
+        serviceMessages.send(SendMessageRequest.of(author.getChatId(), snapshot(author), refreshButton()));
         log.info("Status reported to author {}", author.getId());
     }
 
     public void report(final Author author, final Message message, final Task task) {
         final var snapshot = taskSnapshot(author, task.getId()).orElseThrow();
-        serviceMessages.send(SendMessageRequest.htmlReply(author.getChatId(), message.getTelegramMessageId(), snapshot,
+        serviceMessages.send(SendMessageRequest.reply(author.getChatId(), message.getTelegramMessageId(), snapshot,
                         taskRefreshButton(task.getId())))
                 .ifPresent(messageId -> tasks.attachNotice(task.getId(), messageId));
         log.info("Task {} reported to author {}", task.getId(), author.getId());
@@ -88,7 +90,7 @@ public class StatusService {
         final var button = pressed.map(StatusService::taskRefreshButton).orElseGet(StatusService::refreshButton);
         serviceMessages.expire(chatId, messageId);
         try {
-            telegramApi.editMessageText(EditMessageTextRequest.html(chatId, messageId, snapshot.get(), button));
+            telegramApi.editMessageText(EditMessageTextRequest.of(chatId, messageId, snapshot.get(), button));
             log.info("Status {} re-rendered for author {}", messageId, author.getId());
         } catch (final Exception e) {
             log.warn("Status {} not re-rendered: {}", messageId, e.getMessage());
@@ -97,12 +99,13 @@ public class StatusService {
 
     private String snapshot(final Author author) {
         final var listed = tasks.listForAuthor(author.getId());
-        return listed.isEmpty() ? EMPTY : listed.stream().map(this::line).collect(Collectors.joining("\n"));
+        return Card.of(TASKS,
+                listed.isEmpty() ? EMPTY : listed.stream().map(this::line).collect(Collectors.joining("\n")));
     }
 
     private Optional<String> taskSnapshot(final Author author, final long taskId) {
         return tasks.findForAuthor(taskId, author.getId())
-                .map(view -> CREATED + balances.remaining(author) + "\n" + line(view));
+                .map(view -> Card.of(CREATED, line(view), balances.remaining(author)));
     }
 
     private static Optional<Long> taskPressed(final String data) {

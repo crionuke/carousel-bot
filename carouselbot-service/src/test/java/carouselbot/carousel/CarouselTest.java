@@ -1,6 +1,8 @@
 package carouselbot.carousel;
 
 import carouselbot.BotApiMock;
+import carouselbot.telegram.Card;
+import carouselbot.telegram.Html;
 import carouselbot.author.Author;
 import carouselbot.author.AuthorRepository;
 import carouselbot.message.Message;
@@ -134,7 +136,7 @@ class CarouselTest {
                 .then().statusCode(202);
 
         BotApiMock.server.verify(1, album(CHAT_ID).withRequestBodyPart(aMultipart().withName("media")
-                .withBody(matchingJsonPath("$[0].caption", equalTo(caption(id, "a &lt;b&gt; &amp; c", 2)))).build()));
+                .withBody(matchingJsonPath("$[0].caption", equalTo(caption(id, "a <b> & c", 2)))).build()));
     }
 
     @Test
@@ -229,8 +231,8 @@ class CarouselTest {
     }
 
     private String caption(final long id, final String title, final int slides) {
-        return CarouselService.HEAD.formatted(title) + "\n" + CarouselService.DELIVERED.formatted(id, slides)
-                + "\n\n" + pageLink(id) + CarouselService.SEPARATOR + shareLink(id);
+        return Html.bold(title) + "\n" + CarouselService.DELIVERED.formatted(id, slides)
+                + "\n\n" + pageLink(id) + Card.SEPARATOR + shareLink(id);
     }
 
     private String pageLink(final long id) {
@@ -283,8 +285,12 @@ class CarouselTest {
 
     private RequestPatternBuilder failureNotice(final long id) {
         return postRequestedFor(urlPathEqualTo("/sendMessage"))
-                .withRequestBody(equalToJson("{\"chat_id\":%d,\"text\":\"%s\",\"reply_parameters\":{\"message_id\":%d}}"
-                        .formatted(CHAT_ID, CarouselService.FAILED.formatted(id), TEXT_MESSAGE_ID)));
+                .withRequestBody(matchingJsonPath("$.chat_id", equalTo(String.valueOf(CHAT_ID))))
+                .withRequestBody(matchingJsonPath("$.text",
+                        equalTo(Card.of("a text", CarouselService.FAILED.formatted(id)))))
+                .withRequestBody(matchingJsonPath("$.parse_mode", equalTo(Html.MODE)))
+                .withRequestBody(matchingJsonPath("$.reply_parameters.message_id",
+                        equalTo(String.valueOf(TEXT_MESSAGE_ID))));
     }
 
     static byte[] png(final int width, final int height) {

@@ -1,6 +1,7 @@
 package carouselbot.contact;
 
 import carouselbot.BotApiMock;
+import carouselbot.telegram.Card;
 import carouselbot.text.TextService;
 import io.quarkus.test.common.QuarkusTestResource;
 import io.quarkus.test.junit.QuarkusTest;
@@ -25,14 +26,14 @@ class ContactTest {
     void contactCommandReportsTheContact() {
         sendText(500, "/contact");
 
-        awaitReply(500, ContactService.CONTACT.formatted(BotApiMock.CONTACT_TEXT));
+        awaitReply(500, contact());
     }
 
     @Test
     void contactCommandCarriesTheBotName() {
         sendText(501, "/contact@carouselbot");
 
-        awaitReply(501, ContactService.CONTACT.formatted(BotApiMock.CONTACT_TEXT));
+        awaitReply(501, contact());
     }
 
     @Test
@@ -40,13 +41,17 @@ class ContactTest {
         sendText(502, "/contacted");
 
         awaitReply(502, TextService.CONFIRMATION);
-        awaitReply(502, ContactService.CONTACT.formatted(BotApiMock.CONTACT_TEXT), 0);
+        awaitReply(502, contact(), 0);
     }
 
     @Test
     void anUnsetOrBlankContactIsSaidPlainly() {
-        assertEquals(ContactService.NO_CONTACT, replyConfiguredWith(null));
-        assertEquals(ContactService.NO_CONTACT, replyConfiguredWith(" "));
+        assertEquals(Card.of(ContactService.CONTACT, ContactService.NO_CONTACT), replyConfiguredWith(null));
+        assertEquals(Card.of(ContactService.CONTACT, ContactService.NO_CONTACT), replyConfiguredWith(" "));
+    }
+
+    private static String contact() {
+        return Card.of(ContactService.CONTACT, BotApiMock.CONTACT_TEXT);
     }
 
     private String replyConfiguredWith(final String text) {
