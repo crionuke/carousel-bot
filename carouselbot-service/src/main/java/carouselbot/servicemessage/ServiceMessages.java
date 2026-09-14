@@ -50,7 +50,14 @@ public class ServiceMessages {
     }
 
     @Scheduled(every = "1s", concurrentExecution = SKIP)
-    void sweep() {
-        repository.findDue(Instant.now()).forEach(due -> delete(due.getChatId(), due.getTelegramMessageId()));
+    void sweep() throws InterruptedException {
+        final var due = repository.findDue(Instant.now()).iterator();
+        while (due.hasNext()) {
+            final var message = due.next();
+            delete(message.getChatId(), message.getTelegramMessageId());
+            if (due.hasNext()) {
+                Thread.sleep(config.serviceMessageDeletePause());
+            }
+        }
     }
 }

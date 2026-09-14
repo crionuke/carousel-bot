@@ -210,17 +210,18 @@ docker exec carouselbot_service curl --fail-with-body --silent http://localhost:
 
 carouselbot-service, [application.yaml](carouselbot-service/src/main/resources/application.yaml):
 
-| Property                       | Default                     | Meaning                                                                      |
-|--------------------------------|-----------------------------|------------------------------------------------------------------------------|
-| `admin.telegram-ids`           | `${ADMIN_TELEGRAM_IDS:}`    | Telegram ids of the Admins, comma-separated                                  |
-| `balance.initial`              | `${BALANCE_INITIAL:5}`      | Carousels a new Author starts with                                           |
-| `contact.text`                 | `${CONTACT_TEXT:}`          | How to reach the maintainer                                                  |
-| `site.base-url`                | `${SITE_BASE_URL:}`         | Where the service answers on the public internet                             |
-| `template.root`                | `templates`                 | Classpath directory the Templates are read from                              |
-| `telegram.bot-token`           | `${TELEGRAM_BOT_TOKEN}`     | Telegram Bot API token                                                       |
-| `telegram.bot-username`        | `${TELEGRAM_BOT_USERNAME:}` | The bot's username without `@`; without it the caption carries no share link |
-| `telegram.poll-timeout`        | `30`                        | `getUpdates` long-poll timeout, seconds                                      |
-| `telegram.service-message-ttl` | `5m`                        | How long a Service Message stays in the chat                                 |
+| Property                                | Default                     | Meaning                                                                      |
+|-----------------------------------------|-----------------------------|------------------------------------------------------------------------------|
+| `admin.telegram-ids`                    | `${ADMIN_TELEGRAM_IDS:}`    | Telegram ids of the Admins, comma-separated                                  |
+| `balance.initial`                       | `${BALANCE_INITIAL:5}`      | Carousels a new Author starts with                                           |
+| `contact.text`                          | `${CONTACT_TEXT:}`          | How to reach the maintainer                                                  |
+| `site.base-url`                         | `${SITE_BASE_URL:}`         | Where the service answers on the public internet                             |
+| `template.root`                         | `templates`                 | Classpath directory the Templates are read from                              |
+| `telegram.bot-token`                    | `${TELEGRAM_BOT_TOKEN}`     | Telegram Bot API token                                                       |
+| `telegram.bot-username`                 | `${TELEGRAM_BOT_USERNAME:}` | The bot's username without `@`; without it the caption carries no share link |
+| `telegram.poll-timeout`                 | `30`                        | `getUpdates` long-poll timeout, seconds                                      |
+| `telegram.service-message-ttl`          | `5m`                        | How long a Service Message stays in the chat                                 |
+| `telegram.service-message-delete-pause` | `100ms`                     | Pause between two Service Message deletes of one sweep                       |
 
 The datasource is filled by `DATASOURCE_JDBC_URL`, `DATASOURCE_USERNAME` and `DATASOURCE_PASSWORD`; a local run
 leaves them unset and gets a Dev Services Postgres.

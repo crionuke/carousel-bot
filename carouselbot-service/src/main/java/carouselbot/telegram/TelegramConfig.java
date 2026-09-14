@@ -15,4 +15,6 @@ public interface TelegramConfig {
     Optional<String> botUsername();
 
     Duration serviceMessageTtl();
+
+    Duration serviceMessageDeletePause();
 }

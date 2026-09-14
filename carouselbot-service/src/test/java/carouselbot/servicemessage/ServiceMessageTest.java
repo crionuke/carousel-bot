@@ -10,6 +10,7 @@ import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
 import org.junit.jupiter.api.Test;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Optional;
 
@@ -23,6 +24,7 @@ import static com.github.tomakehurst.wiremock.client.WireMock.post;
 import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 import static org.awaitility.Awaitility.await;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @QuarkusTest
@@ -32,8 +34,11 @@ class ServiceMessageTest {
     static final long TELEGRAM_ID = 700;
     static final long SWEPT_CHAT_ID = 701;
     static final long REFUSED_CHAT_ID = 702;
+    static final long PACED_CHAT_ID = 703;
     static final long SWEPT_MESSAGE_ID = 70001;
     static final long REFUSED_MESSAGE_ID = 70002;
+    static final long FIRST_PACED_MESSAGE_ID = 70003;
+    static final long SECOND_PACED_MESSAGE_ID = 70004;
 
     @Inject
     ServiceMessageRepository repository;
@@ -71,6 +76,21 @@ class ServiceMessageTest {
 
         awaitDeleted(REFUSED_CHAT_ID, REFUSED_MESSAGE_ID);
         awaitForgotten(REFUSED_CHAT_ID);
+    }
+
+    @Test
+    void twoDueServiceMessagesAreDeletedAPauseApart() {
+        schedule(PACED_CHAT_ID, FIRST_PACED_MESSAGE_ID);
+        schedule(PACED_CHAT_ID, SECOND_PACED_MESSAGE_ID);
+
+        awaitDeleted(PACED_CHAT_ID, FIRST_PACED_MESSAGE_ID);
+        awaitDeleted(PACED_CHAT_ID, SECOND_PACED_MESSAGE_ID);
+        final var deletes = BotApiMock.server.findAll(postRequestedFor(urlPathEqualTo("/deleteMessage"))
+                .withRequestBody(matchingJsonPath("$.chat_id", equalTo(String.valueOf(PACED_CHAT_ID)))));
+        assertEquals(2, deletes.size());
+        final var apart = Duration.between(deletes.get(0).getLoggedDate().toInstant(),
+                deletes.get(1).getLoggedDate().toInstant());
+        assertTrue(apart.compareTo(config.serviceMessageDeletePause()) >= 0, "deleted %s apart".formatted(apart));
     }
 
     private void schedule(final long chatId, final long messageId) {

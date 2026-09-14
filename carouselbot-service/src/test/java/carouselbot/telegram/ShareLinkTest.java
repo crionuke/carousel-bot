@@ -63,6 +63,11 @@ class ShareLinkTest {
             public Duration serviceMessageTtl() {
                 return Duration.ZERO;
             }
+
+            @Override
+            public Duration serviceMessageDeletePause() {
+                return Duration.ZERO;
+            }
         };
     }
 }

@@ -74,3 +74,4 @@ telegram:
   bot-token: ${TELEGRAM_BOT_TOKEN}
   bot-username: ${TELEGRAM_BOT_USERNAME:}
   service-message-ttl: 5m
+  service-message-delete-pause: 100ms
