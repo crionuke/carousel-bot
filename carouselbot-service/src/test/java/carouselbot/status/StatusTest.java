@@ -24,6 +24,8 @@ import org.junit.jupiter.api.Test;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Objects;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
 import static com.github.tomakehurst.wiremock.client.WireMock.equalToJson;
@@ -47,6 +49,7 @@ class StatusTest {
     static final long FOREIGN = 605;
     static final long READY = 606;
     static final long MARKUP = 607;
+    static final long HISTORY = 608;
     static final long STATUS_MESSAGE_ID = 888;
     static final String TOKEN = "1f2e3d4c5b6a7908";
     static final String TEMPLATE = "basic";
@@ -74,14 +77,13 @@ class StatusTest {
     CarouselLink links;
 
     @Test
-    void statusListsTheQueueTheTaskInWorkAndTheThreeLastFinished() {
+    void statusListsTheQueueTheTaskInWorkAndTheFinishedNewestFirst() {
         final var author = recordAuthor(BUSY);
         final var inWork = task(author, LONG_TEXT, Task.Status.IN_WORK, minutesAgo(5), null);
         final var waiting = task(author, "Текст\nс переносом", Task.Status.WAITING, null, null);
         final var hours = task(author, "Давняя", Task.Status.DONE, minutesAgo(70), minutesAgo(65));
         final var justNow = task(author, "Свежая", Task.Status.FAILED, minutesAgo(3), secondsAgo(30));
         final var minutes = task(author, "Недавняя", Task.Status.DONE, minutesAgo(20), minutesAgo(17));
-        task(author, "Забытая", Task.Status.DONE, minutesAgo(95), minutesAgo(90));
 
         sendText(BUSY, "/status");
 
@@ -94,6 +96,22 @@ class StatusTest {
                         finished(StatusService.MINUTES_AGO.formatted(17))),
                 line(hours, "Давняя", StatusService.STATUS_DONE,
                         finished(StatusService.HOURS_AGO.formatted(1, 5)))));
+    }
+
+    @Test
+    void statusListsNoFinishedTaskPastTheLastListed() {
+        final var author = recordAuthor(HISTORY);
+        task(author, "Лишняя", Task.Status.DONE, minutesAgo(12), minutesAgo(11));
+        final var listed = IntStream.rangeClosed(1, TaskService.FINISHED_LISTED)
+                .mapToObj(ago -> line(
+                        task(author, "Готовая " + ago, Task.Status.DONE, minutesAgo(ago + 1), minutesAgo(ago)),
+                        "Готовая " + ago, StatusService.STATUS_DONE,
+                        finished(StatusService.MINUTES_AGO.formatted(ago))))
+                .collect(Collectors.joining("\n"));
+
+        sendText(HISTORY, "/status");
+
+        awaitSnapshot(HISTORY, listed);
     }
 
     @Test

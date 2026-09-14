@@ -21,7 +21,7 @@ paths:
   naming nothing adds nothing to the invitation. `/balance` is answered with the Author's
   Balance, or with `BalanceService.UNLIMITED` for an Admin; `/contact` with `contact.text`, or with
   `ContactService.NO_CONTACT` when the key is unset or blank; `/status` with the Author's own Tasks — every
-  `WAITING` and `IN_WORK` one, then the three finished last — under one `StatusService.REFRESH` button. A
+  `WAITING` and `IN_WORK` one, then the ten finished last — under one `StatusService.REFRESH` button. A
   `WAITING` Task names how many Tasks are ahead of it, and names nothing where it is first.
 - The `/status` answer is a snapshot: the button re-renders that same message and nothing else ever edits it; a
   Task with no title of its own is named by the head of its Text.

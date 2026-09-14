@@ -18,7 +18,7 @@ import java.util.stream.Stream;
 @Slf4j
 public class TaskService {
 
-    private static final int FINISHED_LISTED = 3;
+    public static final int FINISHED_LISTED = 10;
 
     private final TaskRepository repository;
     private final SlideService slides;
