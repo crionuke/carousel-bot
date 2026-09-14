@@ -45,4 +45,6 @@ Issues live in GitHub Issues for this repo. No milestones, no due dates.
   `carousel.example.com` to the service. `README.md` carries the block dev-server needs.
 - The `deploy` job then dispatches dev-server's `Deploy` workflow once per service, `carouselbot_service` and
   `carouselbot_worker`, each run syncing the bundle and recreating that one container. Postgres is left alone;
-  a migration rides in the service image.
+  a migration rides in the service image. The job dispatches one service at a time and watches that run to its
+  end, so a deploy that fails on the server fails the `build` workflow here — a green run means the new images
+  are live.
