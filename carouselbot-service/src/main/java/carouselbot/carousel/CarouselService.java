@@ -36,13 +36,14 @@ import java.util.stream.Stream;
 @Slf4j
 public class CarouselService {
 
-    public static final String DELIVERED = "Задача №%d «%s»: карусель из %d слайдов.";
-    public static final String SHARED_TITLED = "«%s» — карусель из %d слайдов.";
-    public static final String SHARED_UNNAMED = "Карусель №%d из %d слайдов.";
-    public static final String PAGE = "%s — без сжатия Telegram.";
+    public static final String HEAD = "<b>%s</b>";
+    public static final String DELIVERED = "Задача №%d, карусель из %d слайдов";
+    public static final String SHARED = "Карусель из %d слайдов";
+    public static final String UNNAMED = "Карусель №%d";
+    public static final String SLIDES = "%d слайдов";
     public static final String OPEN = "Открыть карусель";
-    public static final String FORWARD = "%s — отправить карусель в другой чат.";
     public static final String SHARE = "Поделиться";
+    public static final String SEPARATOR = " · ";
     public static final String FAILED = "Задача №%d не выполнена.";
 
     private final TaskService tasks;
@@ -135,22 +136,22 @@ public class CarouselService {
 
     static String captionOf(final long taskId, final String title, final int slides, final Optional<String> page,
                             final Optional<String> share) {
-        return lines(DELIVERED.formatted(taskId, Html.escape(title), slides), page, share);
+        return lines(HEAD.formatted(Html.escape(title)), DELIVERED.formatted(taskId, slides), page, share);
     }
 
     static String sharedCaptionOf(final long taskId, final Optional<String> title, final int slides,
                                   final Optional<String> page, final Optional<String> share) {
-        final var head = title.map(written -> SHARED_TITLED.formatted(Html.escape(written), slides))
-                .orElse(SHARED_UNNAMED.formatted(taskId, slides));
-        return lines(head, page, share);
+        return title.map(written -> lines(HEAD.formatted(Html.escape(written)), SHARED.formatted(slides), page, share))
+                .orElseGet(() -> lines(HEAD.formatted(UNNAMED.formatted(taskId)), SLIDES.formatted(slides), page,
+                        share));
     }
 
-    private static String lines(final String head, final Optional<String> page, final Optional<String> share) {
-        return Stream.of(Optional.of(head),
-                        page.map(url -> PAGE.formatted(Html.link(OPEN, url))),
-                        share.map(url -> FORWARD.formatted(Html.link(SHARE, url))))
+    private static String lines(final String head, final String detail, final Optional<String> page,
+                                final Optional<String> share) {
+        final var links = Stream.of(page.map(url -> Html.link(OPEN, url)), share.map(url -> Html.link(SHARE, url)))
                 .flatMap(Optional::stream)
-                .collect(Collectors.joining("\n"));
+                .collect(Collectors.joining(SEPARATOR));
+        return head + "\n" + detail + (links.isEmpty() ? "" : "\n\n" + links);
     }
 
     private static InputFile fileOf(final Slide slide) {

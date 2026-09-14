@@ -225,13 +225,12 @@ class CarouselTest {
         BotApiMock.server.verify(1, failureNotice(id));
         BotApiMock.server.verify(0, album(CHAT_ID).withRequestBodyPart(aMultipart().withName("media")
                 .withBody(matchingJsonPath("$[0].caption",
-                        containing(CarouselService.DELIVERED.formatted(id, "a text", 1)))).build()));
+                        containing(CarouselService.DELIVERED.formatted(id, 1)))).build()));
     }
 
     private String caption(final long id, final String title, final int slides) {
-        return CarouselService.DELIVERED.formatted(id, title, slides) + "\n"
-                + CarouselService.PAGE.formatted(pageLink(id)) + "\n"
-                + CarouselService.FORWARD.formatted(shareLink(id));
+        return CarouselService.HEAD.formatted(title) + "\n" + CarouselService.DELIVERED.formatted(id, slides)
+                + "\n\n" + pageLink(id) + CarouselService.SEPARATOR + shareLink(id);
     }
 
     private String pageLink(final long id) {

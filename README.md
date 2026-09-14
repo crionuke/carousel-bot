@@ -143,21 +143,23 @@ whose entries are the Slide names and nothing more. Both downloads sit under the
 same token, so the Envoy routes below are unchanged. Beside `Скачать все` the foot offers `Поделиться`, the same
 share link the album caption carries, where `telegram.bot-username` is set.
 
-The link rides in the album's caption, under the line naming the Task: `sendMediaGroup` takes no `reply_markup`, so
-no button can carry it, and a caption travels with the Slides when the album is forwarded on. The caption goes with
-`parse_mode=HTML` and the Task's title is escaped into it — that title is the head of the Text whenever the Worker
-wrote none, and an unescaped `<` costs the whole album, not just the link. With `site.base-url` unset the page
-still answers, the caption simply carries no link.
+The link rides in the album's caption: `sendMediaGroup` takes no `reply_markup`, so no button can carry it, and a
+caption travels with the Slides when the album is forwarded on. The caption is a card — the title in bold, then
+`Задача №N, карусель из N слайдов`, then after a blank line the links `Открыть карусель · Поделиться`, each only
+where it has an address. It goes with `parse_mode=HTML` and the title is escaped into it — that title is the head
+of the Text whenever the Worker wrote none, and an unescaped `<` costs the whole album, not just the link. With
+`site.base-url` unset the page still answers, the caption simply carries no page link.
 
 The same address rides in `/status`, where the title of a finished Task is itself the link, so a Carousel is opened
 long after its album has scrolled away. That message and the notice of a new Task go with `parse_mode=HTML` too,
 every title in them escaped, and with the link preview turned off — a list of Carousels is no place for a preview
 card of the first one.
 
-A third line, `Поделиться`, opens Telegram's share dialog on `t.me/<username>?start=<token>`; whoever opens that
-link gets the invitation and then the Carousel as an album, whoever drew it. The line needs
-`telegram.bot-username` and is omitted without it. The shared album's caption names the title the Worker wrote or
-`Карусель №N` and never the Text, for the same reason the page does not.
+`Поделиться` opens Telegram's share dialog on `t.me/<username>?start=<token>`; whoever opens that link gets the
+invitation and then the Carousel as an album, whoever drew it. The link needs `telegram.bot-username` and is
+omitted without it. The shared album's caption heads with the title the Worker wrote or `Карусель №N` and never
+the Text, for the same reason the page does not, and names no Task: `Карусель из N слайдов` under a title,
+`N слайдов` under a number.
 
 ## API
 

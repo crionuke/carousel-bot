@@ -85,7 +85,8 @@ class ShareTest {
         await().untilAsserted(() -> BotApiMock.server.verify(1, album(ADDRESSED)
                 .withRequestBodyPart(aMultipart().withName("media")
                         .withBody(matchingJsonPath("$[0].caption",
-                                equalTo(CarouselService.SHARED_UNNAMED.formatted(id, 2) + tail(id))))
+                                equalTo(CarouselService.HEAD.formatted(CarouselService.UNNAMED.formatted(id)) + "\n"
+                                        + CarouselService.SLIDES.formatted(2) + tail(id))))
                         .withBody(matchingJsonPath("$[0].caption", notContaining(TEXT))).build())));
     }
 
@@ -101,7 +102,7 @@ class ShareTest {
                         .build())));
         BotApiMock.server.verify(1, album(OWNER).withRequestBodyPart(replyToTheText())
                 .withRequestBodyPart(aMultipart().withName("media").withBody(matchingJsonPath("$[0].caption",
-                        containing(CarouselService.DELIVERED.formatted(id, ESCAPED_TITLE, 2)))).build()));
+                        containing(CarouselService.DELIVERED.formatted(id, 2)))).build()));
     }
 
     @Test
@@ -113,16 +114,15 @@ class ShareTest {
     }
 
     private String sharedCaption(final long id, final String title, final int slides) {
-        return CarouselService.SHARED_TITLED.formatted(title, slides) + tail(id);
+        return CarouselService.HEAD.formatted(title) + "\n" + CarouselService.SHARED.formatted(slides) + tail(id);
     }
 
     private String tail(final long id) {
         final var token = token(id);
-        return "\n" + CarouselService.PAGE.formatted("<a href=\"%s/c/%s\">%s</a>"
-                .formatted(BotApiMock.SITE_BASE_URL, token, CarouselService.OPEN))
-                + "\n" + CarouselService.FORWARD.formatted(
-                "<a href=\"https://t.me/share/url?url=https%%3A%%2F%%2Ft.me%%2F%s%%3Fstart%%3D%s\">%s</a>"
-                        .formatted(BotApiMock.BOT_USERNAME, token, CarouselService.SHARE));
+        return "\n\n<a href=\"%s/c/%s\">%s</a>".formatted(BotApiMock.SITE_BASE_URL, token, CarouselService.OPEN)
+                + CarouselService.SEPARATOR
+                + "<a href=\"https://t.me/share/url?url=https%%3A%%2F%%2Ft.me%%2F%s%%3Fstart%%3D%s\">%s</a>"
+                        .formatted(BotApiMock.BOT_USERNAME, token, CarouselService.SHARE);
     }
 
     private long drawn(final String title) {
