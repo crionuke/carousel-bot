@@ -4,7 +4,8 @@ title: Светлая
 
 # Light
 
-Dark type on warm paper, one accent, Onest: the Text alone carries the Carousel.
+Dark type on warm paper, one accent, Onest: the Text alone carries the Carousel, on one grid — the brand line
+above, the footer below, the content flush left between them.
 
 ## Kinds
 
@@ -22,6 +23,13 @@ The Text goes into the elements carrying `data-slot`, and nowhere else. A limit 
 them: a slot over its limit is cut in wording, never in font size. An optional slot the Text has nothing for is
 removed with its element.
 
+Every kind
+
+| Slot    | Required | Limit  | What goes here                                                          |
+|---------|----------|--------|-------------------------------------------------------------------------|
+| `brand` | no       | 1 line | Whose Carousel it is: the channel, the project or the name the Text signs |
+| `label` | no       | 1 line | The rubric, the series or a caption, in the footer                      |
+
 `title`
 
 | Slot      | Required | Limit   | What goes here                                   |
@@ -36,13 +44,15 @@ removed with its element.
 |-----------|----------|---------|--------------------------------------------------|
 | `heading` | no       | 2 lines | The thought of the Slide                         |
 | `body`    | yes      | 6 lines | The paragraph that unfolds it                    |
+| `note`    | no       | 2 lines | An aside under it: an example, a caveat, a source |
 
 `list`
 
-| Slot      | Required | Limit                    | What goes here                          |
-|-----------|----------|--------------------------|-----------------------------------------|
-| `heading` | yes      | 2 lines                  | What the items have in common           |
-| `items`   | yes      | 3–5 `<li>`, 2 lines each | The items, one `<li>` each              |
+| Slot      | Required | Limit                        | What goes here                          |
+|-----------|----------|------------------------------|-----------------------------------------|
+| `heading` | yes      | 2 lines                      | What the items have in common           |
+| `items`   | yes      | 3–5 `<li>`, 8 lines in all   | The items, one `<li>` each              |
+| `note`    | no       | 2 lines                      | An aside under the list                 |
 
 `quote`
 
@@ -57,6 +67,7 @@ removed with its element.
 |-----------|----------|---------|--------------------------------------------------|
 | `heading` | yes      | 2 lines | The one action the Carousel calls to             |
 | `line`    | no       | 3 lines | What that action gives                           |
+| `note`    | no       | 2 lines | An aside under it: a condition, a date, a price  |
 | `cta`     | no       | 1 line  | The action as a button label, the Text's words   |
 
 ## Rules
@@ -66,8 +77,10 @@ removed with its element.
 - `data-name` is `<order>-<what>`: two digits from `01`, then lowercase ASCII words and digits joined with
   hyphens naming what the Slide shows.
 - `.count` carries `<order>/<total>` and is filled on every Slide.
+- `.figure`, the dot in the corner of a `text` and a `list` Slide, is the Template's: it stays unless the text
+  reaches it, then it is removed.
 - One thought per Slide: a thought that does not fit the frame is two Slides, never a smaller font.
-- `<em>` marks the one word a Slide is built around, at most once per Slide, in `lede`, `body`, `items` and
-  `line`; the rest of the text carries no markup.
+- `<em>` paints the words a Slide is built around in the accent, at most once per Slide, in `lede`, `body`,
+  `items` and `line`; the rest of the text carries no markup.
 - In Russian text a preposition or conjunction of one or two letters is followed by `&nbsp;`.
 - Nothing but the body is edited: the styles, the font and its licence are the Template's.
