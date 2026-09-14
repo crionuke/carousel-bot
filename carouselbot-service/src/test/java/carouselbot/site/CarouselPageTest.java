@@ -42,6 +42,7 @@ class CarouselPageTest {
     static final String SECOND = "02-text.png";
     static final String FOREIGN = "01-cover.png";
     static final String TITLE = "Как мы удвоили выручку";
+    static final String LABELLED = "<span>%s</span>";
 
     static final AtomicLong telegramMessageIds = new AtomicLong(7000);
 
@@ -128,8 +129,9 @@ class CarouselPageTest {
         given().get("/c/" + token(id))
                 .then()
                 .statusCode(200)
-                .body(containsString(SlideView.SAVE))
-                .body(containsString(CarouselView.SAVE_ALL))
+                // `Сохранить` opens `Сохранить все` as well: without the whole span either would pass on the other.
+                .body(containsString(LABELLED.formatted(SlideView.SAVE)))
+                .body(containsString(LABELLED.formatted(CarouselView.SAVE_ALL)))
                 .body(containsString(CarouselView.SAVING))
                 .body(containsString(CarouselView.FAILED))
                 .body(containsString(Download.SLIDE.formatted(id, COVER)))

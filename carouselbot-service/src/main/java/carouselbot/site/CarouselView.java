@@ -10,7 +10,7 @@ public record CarouselView(long id, String token, String title, List<SlideView> 
     public static final String HEADING = "Карусель №%d";
     public static final String NUMBER = "№%d";
     public static final String DOWNLOAD_ALL = "Скачать все";
-    public static final String SAVE_ALL = "Все в галерею";
+    public static final String SAVE_ALL = "Сохранить все";
     public static final String SAVING = "Сохраняю";
     public static final String FAILED = "Не вышло";
     public static final String PREVIOUS = "Предыдущий слайд";

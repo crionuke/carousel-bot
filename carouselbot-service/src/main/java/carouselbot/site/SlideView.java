@@ -4,7 +4,7 @@ public record SlideView(String name, int number, String label, String filename, 
 
     public static final String LABEL = "Слайд %d";
     public static final String DOWNLOAD = "Скачать";
-    public static final String SAVE = "В галерею";
+    public static final String SAVE = "Сохранить";
 
     static final String URL = CarouselResource.PATH + "/%s/slides/%s";
     static final String DOWNLOAD_URL = CarouselResource.PATH + "/%s/download/%s";

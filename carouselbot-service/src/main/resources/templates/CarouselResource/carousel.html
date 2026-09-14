@@ -383,6 +383,10 @@
     // The only way a picture reaches the gallery of a phone is the system share sheet, and only some
     // browsers hand files to it. Where none can, this never runs and the download links stay.
     (function () {
+        // The other half of the rule the arrows follow: a screen with a mouse is a desktop, which has
+        // no gallery, and a sheet there would only stand between the Author and the file.
+        if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) { return; }
+
         var probe;
         try {
             probe = new File(["1"], "probe.png", {type: "image/png"});
