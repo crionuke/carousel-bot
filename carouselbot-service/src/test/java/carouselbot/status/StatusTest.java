@@ -4,16 +4,20 @@ import carouselbot.BotApiMock;
 import carouselbot.author.Author;
 import carouselbot.author.AuthorRepository;
 import carouselbot.balance.BalanceConfig;
-import carouselbot.balance.BalanceService;
+import carouselbot.card.Created;
+import carouselbot.card.Label;
+import carouselbot.card.Language;
+import carouselbot.card.Status;
+import carouselbot.card.StatusLine;
 import carouselbot.message.Message;
 import carouselbot.message.MessageRepository;
 import carouselbot.servicemessage.ServiceMessageRepository;
 import carouselbot.site.CarouselLink;
+import carouselbot.task.StatusView;
 import carouselbot.task.Task;
 import carouselbot.task.TaskRepository;
 import carouselbot.task.TaskService;
 import carouselbot.task.Title;
-import carouselbot.telegram.Card;
 import carouselbot.telegram.Html;
 import com.github.tomakehurst.wiremock.matching.RequestPatternBuilder;
 import io.quarkus.narayana.jta.QuarkusTransaction;
@@ -24,8 +28,9 @@ import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.Objects;
-import java.util.stream.Collectors;
+import java.util.Optional;
 import java.util.stream.IntStream;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
@@ -88,15 +93,13 @@ class StatusTest {
 
         sendText(BUSY, "/status");
 
-        awaitSnapshot(BUSY, String.join("\n",
-                line(inWork, LONG_TEXT.substring(0, Title.LENGTH) + Title.CUT,
-                        StatusService.STATUS_IN_WORK, taken(StatusService.MINUTES_AGO.formatted(5))),
-                line(waiting, "Текст с переносом", StatusService.STATUS_WAITING, ahead(waiting)),
-                line(justNow, "Свежая", StatusService.STATUS_FAILED, finished(StatusService.JUST_NOW)),
-                line(minutes, "Недавняя", StatusService.STATUS_DONE,
-                        finished(StatusService.MINUTES_AGO.formatted(17))),
-                line(hours, "Давняя", StatusService.STATUS_DONE,
-                        finished(StatusService.HOURS_AGO.formatted(1, 5)))));
+        awaitSnapshot(BUSY, List.of(
+                line(inWork, LONG_TEXT.substring(0, Title.LENGTH) + Title.CUT, Task.Status.IN_WORK, minutesAgo(5),
+                        null),
+                line(waiting, "Текст с переносом", Task.Status.WAITING, null, null),
+                line(justNow, "Свежая", Task.Status.FAILED, minutesAgo(3), secondsAgo(30)),
+                line(minutes, "Недавняя", Task.Status.DONE, minutesAgo(20), minutesAgo(17)),
+                line(hours, "Давняя", Task.Status.DONE, minutesAgo(70), minutesAgo(65))));
     }
 
     @Test
@@ -106,9 +109,8 @@ class StatusTest {
         final var listed = IntStream.rangeClosed(1, TaskService.FINISHED_LISTED)
                 .mapToObj(ago -> line(
                         task(author, "Готовая " + ago, Task.Status.DONE, minutesAgo(ago + 1), minutesAgo(ago)),
-                        "Готовая " + ago, StatusService.STATUS_DONE,
-                        finished(StatusService.MINUTES_AGO.formatted(ago))))
-                .collect(Collectors.joining("\n"));
+                        "Готовая " + ago, Task.Status.DONE, minutesAgo(ago + 1), minutesAgo(ago)))
+                .toList();
 
         sendText(HISTORY, "/status");
 
@@ -122,8 +124,7 @@ class StatusTest {
 
         sendText(TITLED, "/status");
 
-        awaitSnapshot(TITLED,
-                line(done, "Привычки", StatusService.STATUS_DONE, finished(StatusService.MINUTES_AGO.formatted(4))));
+        awaitSnapshot(TITLED, List.of(line(done, "Привычки", Task.Status.DONE, minutesAgo(5), minutesAgo(4))));
     }
 
     @Test
@@ -133,8 +134,7 @@ class StatusTest {
 
         sendText(READY, "/status");
 
-        awaitSnapshot(READY, linkedLine(ready, "Готовая", TOKEN, StatusService.STATUS_DONE,
-                finished(StatusService.MINUTES_AGO.formatted(8))));
+        awaitSnapshot(READY, List.of(linkedLine(ready, "Готовая", TOKEN, minutesAgo(9), minutesAgo(8))));
     }
 
     @Test
@@ -144,8 +144,7 @@ class StatusTest {
 
         sendText(MARKUP, "/status");
 
-        awaitSnapshot(MARKUP, line(done, "Теги <b> и <i>", StatusService.STATUS_DONE,
-                finished(StatusService.MINUTES_AGO.formatted(5))));
+        awaitSnapshot(MARKUP, List.of(line(done, "Теги <b> и <i>", Task.Status.DONE, minutesAgo(6), minutesAgo(5))));
     }
 
     @Test
@@ -154,20 +153,20 @@ class StatusTest {
 
         sendText(QUIET, "/status");
 
-        awaitSnapshot(QUIET, StatusService.EMPTY);
+        awaitSnapshot(QUIET, List.of());
     }
 
     @Test
     void refreshPressReRendersTheSameMessage() {
         final var author = recordAuthor(REFRESHING);
         sendText(REFRESHING, "/status");
-        awaitSnapshot(REFRESHING, StatusService.EMPTY);
+        awaitSnapshot(REFRESHING, List.of());
         final var waiting = task(author, "Появилась", Task.Status.WAITING, null, null);
 
         sendPress("q-refresh", REFRESHING, StatusService.REFRESH_DATA);
 
-        final var snapshot = Card.of(StatusService.TASKS,
-                line(waiting, "Появилась", StatusService.STATUS_WAITING, ahead(waiting)));
+        final var snapshot = new Status(List.of(line(waiting, "Появилась", Task.Status.WAITING, null, null)))
+                .render(Language.RU);
         await().untilAsserted(() -> BotApiMock.server.verify(1,
                 postRequestedFor(urlPathEqualTo("/editMessageText"))
                         .withRequestBody(matchingJsonPath("$.chat_id", equalTo(String.valueOf(REFRESHING))))
@@ -187,9 +186,9 @@ class StatusTest {
 
         sendPress("q-task", TASK_REFRESHING, StatusService.TASK_REFRESH_DATA.formatted(inWork.getId()));
 
-        awaitReRendered(TASK_REFRESHING, Card.of(StatusService.CREATED,
-                        line(inWork, "Взятая", StatusService.STATUS_IN_WORK,
-                                taken(StatusService.MINUTES_AGO.formatted(2))), remaining()),
+        awaitReRendered(TASK_REFRESHING,
+                new Created(line(inWork, "Взятая", Task.Status.IN_WORK, minutesAgo(2), null), config.initial())
+                        .render(Language.RU),
                 StatusService.TASK_REFRESH_DATA.formatted(inWork.getId()));
     }
 
@@ -217,10 +216,6 @@ class StatusTest {
 
         await().until(() -> deleteAt(TASK_REFRESHING, STATUS_MESSAGE_ID).isAfter(early));
         assertEquals(1, scheduled(TASK_REFRESHING, STATUS_MESSAGE_ID));
-    }
-
-    private String remaining() {
-        return BalanceService.REMAINING.formatted(config.initial(), BalanceService.carousels(config.initial()));
     }
 
     private void awaitReRendered(final long chatId, final String text, final String data) {
@@ -257,26 +252,20 @@ class StatusTest {
                 .call(() -> serviceMessages.count("chatId = ?1 and telegramMessageId = ?2", chatId, messageId));
     }
 
-    private String ahead(final Task task) {
-        return StatusService.ahead(taskService.countAhead(task.getId()));
+    private StatusLine line(final Task task, final String title, final Task.Status status, final Instant takenAt,
+                            final Instant finishedAt) {
+        return new StatusLine(view(task, title, status, takenAt, finishedAt), Optional.empty());
     }
 
-    private static String taken(final String ago) {
-        return StatusService.SINCE_TAKEN.formatted(ago);
+    private StatusLine linkedLine(final Task task, final String title, final String token, final Instant takenAt,
+                                  final Instant finishedAt) {
+        return new StatusLine(view(task, title, Task.Status.DONE, takenAt, finishedAt), links.get(token));
     }
 
-    private static String finished(final String ago) {
-        return StatusService.SINCE_FINISHED.formatted(ago);
-    }
-
-    private static String line(final Task task, final String title, final String status, final String ago) {
-        return StatusService.LINE.formatted(task.getId(), Html.escape(title), status, ago);
-    }
-
-    private String linkedLine(final Task task, final String title, final String token, final String status,
-                              final String ago) {
-        final var link = Html.link(title, links.get(token).orElseThrow());
-        return StatusService.LINE.formatted(task.getId(), link, status, ago);
+    private StatusView view(final Task task, final String title, final Task.Status status, final Instant takenAt,
+                            final Instant finishedAt) {
+        final var ahead = status == Task.Status.WAITING ? taskService.countAhead(task.getId()) : 0;
+        return new StatusView(task.getId(), title, null, status, ahead, takenAt, finishedAt);
     }
 
     private static Instant minutesAgo(final int minutes) {
@@ -287,10 +276,10 @@ class StatusTest {
         return Instant.now().minus(Duration.ofSeconds(seconds));
     }
 
-    private void awaitSnapshot(final long chatId, final String tasks) {
-        await().untilAsserted(() -> BotApiMock.server.verify(1, sent(chatId, Card.of(StatusService.TASKS, tasks))
+    private void awaitSnapshot(final long chatId, final List<StatusLine> lines) {
+        await().untilAsserted(() -> BotApiMock.server.verify(1, sent(chatId, new Status(lines).render(Language.RU))
                 .withRequestBody(matchingJsonPath("$.reply_markup.inline_keyboard[0][0].text",
-                        equalTo(StatusService.REFRESH)))
+                        equalTo(Label.REFRESH.text(Language.RU))))
                 .withRequestBody(matchingJsonPath("$.reply_markup.inline_keyboard[0][0].callback_data",
                         equalTo(StatusService.REFRESH_DATA)))));
     }

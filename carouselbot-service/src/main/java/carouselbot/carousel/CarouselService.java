@@ -1,6 +1,11 @@
 package carouselbot.carousel;
 
 import carouselbot.author.Author;
+import carouselbot.card.Delivered;
+import carouselbot.card.Failed;
+import carouselbot.card.Language;
+import carouselbot.card.Links;
+import carouselbot.card.Shared;
 import carouselbot.message.Message;
 import carouselbot.servicemessage.ServiceMessages;
 import carouselbot.site.CarouselLink;
@@ -10,8 +15,6 @@ import carouselbot.slide.SlideSpec;
 import carouselbot.task.Task;
 import carouselbot.task.TaskService;
 import carouselbot.task.Usage;
-import carouselbot.telegram.Card;
-import carouselbot.telegram.Html;
 import carouselbot.telegram.InputFile;
 import carouselbot.telegram.InputMediaPhoto;
 import carouselbot.telegram.ReplyParameters;
@@ -34,14 +37,6 @@ import java.util.stream.IntStream;
 @RequiredArgsConstructor
 @Slf4j
 public class CarouselService {
-
-    public static final String DELIVERED = "Задача №%d, карусель из %d слайдов";
-    public static final String SHARED = "Карусель из %d слайдов";
-    public static final String UNNAMED = "Карусель №%d";
-    public static final String SLIDES = "%d слайдов";
-    public static final String OPEN = "Открыть карусель";
-    public static final String SHARE = "Поделиться";
-    public static final String FAILED = "Задача №%d не выполнена";
 
     private final TaskService tasks;
     private final SlideService slides;
@@ -71,8 +66,8 @@ public class CarouselService {
         final var task = tasks.getRequired(taskId);
         final var message = task.getMessage();
         final var files = filesOf(taskId);
-        final var caption = captionOf(taskId, task.getTitle(), files.size(), links.get(task.getToken()),
-                shareLinks.get(task.getToken()));
+        final var caption = new Delivered(taskId, task.getTitle(), files.size(), linksOf(task.getToken()))
+                .render(Language.RU);
         try {
             sendAlbum(message.getChatId(), replyTo(message), files, caption);
             log.info("Task {} album sent: {} slides", taskId, files.size());
@@ -91,8 +86,8 @@ public class CarouselService {
         }
         final var task = found.get();
         final var files = filesOf(task.getId());
-        final var caption = sharedCaptionOf(task.getId(), task.getWrittenTitle(), files.size(), links.get(token),
-                shareLinks.get(token));
+        final var caption = new Shared(task.getId(), task.getWrittenTitle(), files.size(), linksOf(token))
+                .render(Language.RU);
         try {
             sendAlbum(author.getChatId(), null, files, caption);
             log.info("Task {} album shared with author {}: {} slides", task.getId(), author.getId(), files.size());
@@ -107,7 +102,7 @@ public class CarouselService {
         final var message = task.getMessage();
         try {
             telegramApi.sendMessage(SendMessageRequest.reply(message.getChatId(), message.getTelegramMessageId(),
-                    Card.of(task.getTitle(), FAILED.formatted(taskId))));
+                    new Failed(taskId, task.getTitle()).render(Language.RU)));
             log.info("Task {} failure reported", taskId);
             deleteNotice(task);
         } catch (final Exception e) {
@@ -131,19 +126,8 @@ public class CarouselService {
         task.getNoticeMessageId().ifPresent(id -> serviceMessages.delete(task.getMessage().getChatId(), id));
     }
 
-    static String captionOf(final long taskId, final String title, final int slides, final Optional<String> page,
-                            final Optional<String> share) {
-        return Card.of(title, DELIVERED.formatted(taskId, slides), links(page, share));
-    }
-
-    static String sharedCaptionOf(final long taskId, final Optional<String> title, final int slides,
-                                  final Optional<String> page, final Optional<String> share) {
-        return title.map(written -> Card.of(written, SHARED.formatted(slides), links(page, share)))
-                .orElseGet(() -> Card.of(UNNAMED.formatted(taskId), SLIDES.formatted(slides), links(page, share)));
-    }
-
-    private static String links(final Optional<String> page, final Optional<String> share) {
-        return Card.links(page.map(url -> Html.link(OPEN, url)), share.map(url -> Html.link(SHARE, url)));
+    private Links linksOf(final String token) {
+        return new Links(links.get(token), shareLinks.get(token));
     }
 
     private static InputFile fileOf(final Slide slide) {

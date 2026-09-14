@@ -3,14 +3,18 @@ package carouselbot.balance;
 import carouselbot.BotApiMock;
 import carouselbot.author.Author;
 import carouselbot.author.AuthorRepository;
+import carouselbot.card.Balance;
+import carouselbot.card.BalanceEmpty;
+import carouselbot.card.Confirmation;
+import carouselbot.card.Created;
+import carouselbot.card.Language;
+import carouselbot.card.StatusLine;
 import carouselbot.message.Message;
 import carouselbot.message.MessageRepository;
-import carouselbot.status.StatusService;
+import carouselbot.task.StatusView;
 import carouselbot.task.Task;
 import carouselbot.task.TaskRepository;
 import carouselbot.task.TaskService;
-import carouselbot.telegram.Card;
-import carouselbot.text.TextService;
 import com.github.tomakehurst.wiremock.matching.RequestPatternBuilder;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.common.QuarkusTestResource;
@@ -96,10 +100,10 @@ class BalanceTest {
         final var task = awaitTask(message);
         await().untilAsserted(() -> assertEquals(config.initial() - 1, balanceOf(403)));
         final var left = config.initial() - 1;
-        await().untilAsserted(() -> BotApiMock.server.verify(1, sent(403, Card.of(StatusService.CREATED,
-                        StatusService.LINE.formatted(task.getId(), "a text to pay for", StatusService.STATUS_WAITING,
-                                StatusService.ahead(taskService.countAhead(task.getId()))),
-                        BalanceService.REMAINING.formatted(left, BalanceService.carousels(left))))
+        final var view = new StatusView(task.getId(), "a text to pay for", null, Task.Status.WAITING,
+                taskService.countAhead(task.getId()), null, null);
+        await().untilAsserted(() -> BotApiMock.server.verify(1,
+                sent(403, new Created(new StatusLine(view, Optional.empty()), left).render(Language.RU))
                 .withRequestBody(matchingJsonPath("$.reply_parameters.message_id",
                         equalTo(String.valueOf(telegramMessageId))))));
     }
@@ -114,7 +118,7 @@ class BalanceTest {
 
         final var message = awaitMessage(404, "a text with no balance");
         awaitReply(404, empty());
-        BotApiMock.server.verify(0, sent(404, TextService.CONFIRMATION)
+        BotApiMock.server.verify(0, sent(404, new Confirmation().render(Language.RU))
                 .withRequestBody(matchingJsonPath("$.reply_markup.inline_keyboard[0][0].callback_data",
                         equalTo(press(message)))));
     }
@@ -159,12 +163,11 @@ class BalanceTest {
     }
 
     private String left() {
-        return Card.of(BalanceService.BALANCE,
-                BalanceService.LEFT.formatted(config.initial(), BalanceService.carousels(config.initial())));
+        return new Balance(config.initial()).render(Language.RU);
     }
 
     private String empty() {
-        return Card.of(BalanceService.EMPTY, BalanceService.REFILL_FROM.formatted(BotApiMock.CONTACT_TEXT));
+        return new BalanceEmpty(Optional.of(BotApiMock.CONTACT_TEXT)).render(Language.RU);
     }
 
     private static String press(final Message message) {
@@ -186,7 +189,7 @@ class BalanceTest {
                 + "\"message\":{\"message_id\":%d,\"chat\":{\"id\":%d,\"type\":\"private\"},"
                 + "\"text\":\"%s\"},\"data\":\"%s\"}}")
                 .formatted(updateId, queryId, telegramId, CONFIRMATION_MESSAGE_ID, telegramId,
-                        TextService.CONFIRMATION.replace("\n", "\\n"), data));
+                        new Confirmation().render(Language.RU).replace("\n", "\\n"), data));
     }
 
     private void stubUpdate(final long updateId, final String update) {

@@ -131,3 +131,21 @@ that makes a Task takes one and a Failure gives it back, so the Balance covers e
 At zero the bot makes no Task and says so, naming whom to ask; nothing in the bot refills it, an
 Admin does it by hand in the database.
 _Avoid_: Credit, quota, limit, generation, token
+
+### Voice
+
+**Card**:
+What the bot says in one message, laid out one way: the head in bold, the detail under it and, after a blank line,
+the foot where there is one. Every kind of message is one Card — the invitation, the confirmation under a Text,
+`Задача создана`, the `/status` snapshot, the album caption, the notice of a Failure — one class in
+`carouselbot.card` that renders itself in a Language; the words on a button and the toast that answers a press are
+fragments of the same kind. The head is escaped when the Card is rendered; the detail and the foot are HTML the Card
+has escaped itself. No line of a Card ends in a full stop.
+_Avoid_: Reply text, message template, string, i18n key
+
+**Language**:
+What a Card is rendered in. Russian is the only one so far, and every Card is rendered in it whatever the Author's
+`languageCode` says. A Card renders for a Language and nothing else: a second Language is one more constant and one
+more text in every Card, which the compiler names one by one, and no Card ever falls back to another Language's
+words.
+_Avoid_: Locale, i18n, translation, fallback

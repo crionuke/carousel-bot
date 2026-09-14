@@ -1,8 +1,11 @@
 package carouselbot.text;
 
 import carouselbot.author.Author;
-import carouselbot.author.AuthorService;
 import carouselbot.balance.BalanceService;
+import carouselbot.card.AlreadyCreated;
+import carouselbot.card.Confirmation;
+import carouselbot.card.Language;
+import carouselbot.card.TextOnly;
 import carouselbot.message.Message;
 import carouselbot.message.MessageService;
 import carouselbot.servicemessage.ServiceMessages;
@@ -12,7 +15,6 @@ import carouselbot.template.Template;
 import carouselbot.template.TemplateService;
 import carouselbot.telegram.AnswerCallbackQueryRequest;
 import carouselbot.telegram.CallbackQuery;
-import carouselbot.telegram.Card;
 import carouselbot.telegram.InlineKeyboardButton;
 import carouselbot.telegram.SendMessageRequest;
 import carouselbot.telegram.TelegramApi;
@@ -25,10 +27,6 @@ import org.eclipse.microprofile.rest.client.inject.RestClient;
 @RequiredArgsConstructor
 @Slf4j
 public class TextService {
-
-    public static final String CONFIRMATION = Card.of("Выбери шаблон", "Соберу карусель из этого текста");
-    public static final String ALREADY_CREATED = "Уже запущено: задача №%d.";
-    public static final String TEXT_ONLY = Card.of(AuthorService.SEND_TEXT, "Картинки, стикеры и файлы я не читаю");
 
     private final BalanceService balances;
     private final MessageService messages;
@@ -50,14 +48,15 @@ public class TextService {
                     message.getId(), author.getId());
             return;
         }
+        final var buttons = offered.stream().map(template -> button(message, template)).toList();
         serviceMessages.send(SendMessageRequest.reply(author.getChatId(), message.getTelegramMessageId(),
-                CONFIRMATION, offered.stream().map(template -> button(message, template)).toList()));
+                new Confirmation().render(Language.RU), buttons));
         log.info("Text received in message {}: {} characters, {} templates offered", message.getId(),
                 message.getText().length(), offered.size());
     }
 
     public void askForText(final Author author) {
-        serviceMessages.send(SendMessageRequest.of(author.getChatId(), TEXT_ONLY));
+        serviceMessages.send(SendMessageRequest.of(author.getChatId(), new TextOnly().render(Language.RU)));
         log.info("Author {} asked for a text", author.getId());
     }
 
@@ -76,7 +75,7 @@ public class TextService {
         final var existing = tasks.getByMessageId(message.getId());
         if (existing.isPresent()) {
             log.info("Press repeated: task {} exists for message {}", existing.get().getId(), message.getId());
-            answer(query, ALREADY_CREATED.formatted(existing.get().getId()));
+            answer(query, new AlreadyCreated(existing.get().getId()).text(Language.RU));
             deleteConfirmation(query);
             return;
         }

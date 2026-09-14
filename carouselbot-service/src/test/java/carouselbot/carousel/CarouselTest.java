@@ -1,16 +1,19 @@
 package carouselbot.carousel;
 
 import carouselbot.BotApiMock;
-import carouselbot.telegram.Card;
-import carouselbot.telegram.Html;
 import carouselbot.author.Author;
 import carouselbot.author.AuthorRepository;
+import carouselbot.card.Delivered;
+import carouselbot.card.Failed;
+import carouselbot.card.Language;
+import carouselbot.card.Links;
 import carouselbot.message.Message;
 import carouselbot.message.MessageRepository;
 import carouselbot.servicemessage.ServiceMessageRepository;
 import carouselbot.task.Task;
 import carouselbot.task.TaskRepository;
 import carouselbot.task.TaskService;
+import carouselbot.telegram.Html;
 import carouselbot.telegram.User;
 import com.github.tomakehurst.wiremock.matching.RequestPatternBuilder;
 import io.quarkus.narayana.jta.QuarkusTransaction;
@@ -22,6 +25,7 @@ import org.junit.jupiter.api.Test;
 import java.nio.ByteBuffer;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Optional;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.aMultipart;
 import static com.github.tomakehurst.wiremock.client.WireMock.binaryEqualTo;
@@ -121,7 +125,7 @@ class CarouselTest {
                 .then().statusCode(202);
 
         BotApiMock.server.verify(1, album(CHAT_ID).withRequestBodyPart(aMultipart().withName("media")
-                .withBody(matchingJsonPath("$[0].caption", containing(pageLink(id)))).build()));
+                .withBody(matchingJsonPath("$[0].caption", containing(links(id).text(Language.RU)))).build()));
         assertEquals(notices, notices());
     }
 
@@ -227,21 +231,18 @@ class CarouselTest {
         BotApiMock.server.verify(1, failureNotice(id));
         BotApiMock.server.verify(0, album(CHAT_ID).withRequestBodyPart(aMultipart().withName("media")
                 .withBody(matchingJsonPath("$[0].caption",
-                        containing(CarouselService.DELIVERED.formatted(id, 1)))).build()));
+                        containing(new Delivered(id, "", 1, links(id)).detail(Language.RU)))).build()));
     }
 
     private String caption(final long id, final String title, final int slides) {
-        return Html.bold(title) + "\n" + CarouselService.DELIVERED.formatted(id, slides)
-                + "\n\n" + pageLink(id) + Card.SEPARATOR + shareLink(id);
+        return new Delivered(id, title, slides, links(id)).render(Language.RU);
     }
 
-    private String pageLink(final long id) {
-        return "<a href=\"%s/c/%s\">%s</a>".formatted(BotApiMock.SITE_BASE_URL, token(id), CarouselService.OPEN);
-    }
-
-    private String shareLink(final long id) {
-        return "<a href=\"https://t.me/share/url?url=https%%3A%%2F%%2Ft.me%%2F%s%%3Fstart%%3D%s\">%s</a>"
-                .formatted(BotApiMock.BOT_USERNAME, token(id), CarouselService.SHARE);
+    private Links links(final long id) {
+        final var token = token(id);
+        return new Links(Optional.of("%s/c/%s".formatted(BotApiMock.SITE_BASE_URL, token)),
+                Optional.of("https://t.me/share/url?url=https%%3A%%2F%%2Ft.me%%2F%s%%3Fstart%%3D%s"
+                        .formatted(BotApiMock.BOT_USERNAME, token)));
     }
 
     private static String json(final String value) {
@@ -287,7 +288,7 @@ class CarouselTest {
         return postRequestedFor(urlPathEqualTo("/sendMessage"))
                 .withRequestBody(matchingJsonPath("$.chat_id", equalTo(String.valueOf(CHAT_ID))))
                 .withRequestBody(matchingJsonPath("$.text",
-                        equalTo(Card.of("a text", CarouselService.FAILED.formatted(id)))))
+                        equalTo(new Failed(id, "a text").render(Language.RU))))
                 .withRequestBody(matchingJsonPath("$.parse_mode", equalTo(Html.MODE)))
                 .withRequestBody(matchingJsonPath("$.reply_parameters.message_id",
                         equalTo(String.valueOf(TEXT_MESSAGE_ID))));

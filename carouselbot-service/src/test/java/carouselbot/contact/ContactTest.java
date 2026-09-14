@@ -1,8 +1,9 @@
 package carouselbot.contact;
 
 import carouselbot.BotApiMock;
-import carouselbot.telegram.Card;
-import carouselbot.text.TextService;
+import carouselbot.card.Confirmation;
+import carouselbot.card.Contact;
+import carouselbot.card.Language;
 import io.quarkus.test.common.QuarkusTestResource;
 import io.quarkus.test.junit.QuarkusTest;
 import org.junit.jupiter.api.Test;
@@ -40,22 +41,22 @@ class ContactTest {
     void contactedIsNoContactCommandButAText() {
         sendText(502, "/contacted");
 
-        awaitReply(502, TextService.CONFIRMATION);
+        awaitReply(502, new Confirmation().render(Language.RU));
         awaitReply(502, contact(), 0);
     }
 
     @Test
     void anUnsetOrBlankContactIsSaidPlainly() {
-        assertEquals(Card.of(ContactService.CONTACT, ContactService.NO_CONTACT), replyConfiguredWith(null));
-        assertEquals(Card.of(ContactService.CONTACT, ContactService.NO_CONTACT), replyConfiguredWith(" "));
+        assertEquals(new Contact(Optional.empty()), configuredWith(null).card());
+        assertEquals(new Contact(Optional.empty()), configuredWith(" ").card());
     }
 
     private static String contact() {
-        return Card.of(ContactService.CONTACT, BotApiMock.CONTACT_TEXT);
+        return new Contact(Optional.of(BotApiMock.CONTACT_TEXT)).render(Language.RU);
     }
 
-    private String replyConfiguredWith(final String text) {
-        return new ContactService(() -> Optional.ofNullable(text), null).reply();
+    private static ContactService configuredWith(final String text) {
+        return new ContactService(() -> Optional.ofNullable(text), null);
     }
 
     private void sendText(final long telegramId, final String text) {

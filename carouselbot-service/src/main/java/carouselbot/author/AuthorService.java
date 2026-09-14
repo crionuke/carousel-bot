@@ -1,8 +1,9 @@
 package carouselbot.author;
 
 import carouselbot.balance.BalanceConfig;
+import carouselbot.card.Invitation;
+import carouselbot.card.Language;
 import carouselbot.servicemessage.ServiceMessages;
-import carouselbot.telegram.Card;
 import carouselbot.telegram.SendMessageRequest;
 import carouselbot.telegram.User;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -14,10 +15,6 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 @Slf4j
 public class AuthorService {
-
-    public static final String SEND_TEXT = "Пришли текст";
-    public static final String INVITATION = Card.of(SEND_TEXT,
-            "Соберу из него карусель — до десяти PNG-слайдов одним альбомом, за несколько минут");
 
     private final AuthorRepository repository;
     private final BalanceConfig balance;
@@ -31,7 +28,7 @@ public class AuthorService {
     }
 
     public void greet(final Author author) {
-        serviceMessages.send(SendMessageRequest.of(author.getChatId(), INVITATION));
+        serviceMessages.send(SendMessageRequest.of(author.getChatId(), new Invitation().render(Language.RU)));
         log.info("Invitation sent to author {}", author.getId());
     }
 

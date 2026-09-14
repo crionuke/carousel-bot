@@ -2,7 +2,8 @@ package carouselbot;
 
 import carouselbot.author.Author;
 import carouselbot.author.AuthorRepository;
-import carouselbot.author.AuthorService;
+import carouselbot.card.Invitation;
+import carouselbot.card.Language;
 import carouselbot.message.Message;
 import carouselbot.message.MessageRepository;
 import io.quarkus.narayana.jta.QuarkusTransaction;
@@ -30,6 +31,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @QuarkusTestResource(BotApiMock.class)
 class StartTest {
 
+    static final String INVITATION = new Invitation().render(Language.RU);
+
     @Inject
     AuthorRepository authors;
 
@@ -45,7 +48,7 @@ class StartTest {
         assertEquals(BotApiMock.ADMIN_TELEGRAM_ID, author.getChatId());
         assertEquals("admin", author.getUsername());
         assertEquals("en-US", author.getLanguageCode());
-        awaitReplies(BotApiMock.ADMIN_TELEGRAM_ID, AuthorService.INVITATION, 1);
+        awaitReplies(BotApiMock.ADMIN_TELEGRAM_ID, INVITATION, 1);
         awaitMessages(author, "/start");
     }
 
@@ -57,7 +60,7 @@ class StartTest {
         assertEquals("Alice", author.getFirstName());
         assertEquals("Liddell", author.getLastName());
         assertNull(author.getUsername());
-        awaitReplies(100, AuthorService.INVITATION, 1);
+        awaitReplies(100, INVITATION, 1);
         awaitMessages(author, "/start param");
         BotApiMock.server.verify(0, postRequestedFor(urlPathEqualTo("/sendMediaGroup"))
                 .withRequestBodyPart(aMultipart().withName("chat_id").withBody(equalTo("100")).build()));
@@ -69,10 +72,10 @@ class StartTest {
         sendUpdate(message(110, "/start", bob));
         final var started = awaitAuthor(110);
         assertEquals("ru", started.getLanguageCode());
-        awaitReplies(110, AuthorService.INVITATION, 1);
+        awaitReplies(110, INVITATION, 1);
 
         sendUpdate(message(110, "/start", bob));
-        awaitReplies(110, AuthorService.INVITATION, 2);
+        awaitReplies(110, INVITATION, 2);
         assertEquals(started.getUpdatedAt(), awaitAuthor(110).getUpdatedAt());
 
         sendUpdate(message(110, "/start", "{\"id\":110,\"first_name\":\"Robert\"}"));
@@ -92,7 +95,7 @@ class StartTest {
 
         final var author = awaitAuthor(120);
         awaitMessages(author, "hello");
-        awaitReplies(120, AuthorService.INVITATION, 0);
+        awaitReplies(120, INVITATION, 0);
     }
 
     @Test
@@ -103,7 +106,7 @@ class StartTest {
 
         final var author = awaitAuthor(admin);
         awaitMessages(author, "/startle", "a text");
-        awaitReplies(admin, AuthorService.INVITATION, 0);
+        awaitReplies(admin, INVITATION, 0);
     }
 
     @Test
@@ -113,9 +116,9 @@ class StartTest {
         sendUpdate(message(131, "/start", "{\"id\":131}"));
 
         awaitAuthor(131);
-        awaitReplies(131, AuthorService.INVITATION, 1);
+        awaitReplies(131, INVITATION, 1);
         assertEquals(0, authorCount(130));
-        awaitReplies(-130, AuthorService.INVITATION, 0);
+        awaitReplies(-130, INVITATION, 0);
     }
 
     @Test

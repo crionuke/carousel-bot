@@ -3,11 +3,11 @@ package carouselbot.task;
 import carouselbot.BotApiMock;
 import carouselbot.author.Author;
 import carouselbot.author.AuthorRepository;
-import carouselbot.carousel.CarouselService;
+import carouselbot.card.Failed;
+import carouselbot.card.Language;
 import carouselbot.message.Message;
 import carouselbot.message.MessageRepository;
 import carouselbot.slide.SlideRepository;
-import carouselbot.telegram.Card;
 import carouselbot.telegram.Html;
 import carouselbot.telegram.User;
 import com.github.tomakehurst.wiremock.matching.RequestPatternBuilder;
@@ -431,7 +431,7 @@ class TaskApiTest {
         return postRequestedFor(urlPathEqualTo("/sendMessage"))
                 .withRequestBody(matchingJsonPath("$.chat_id", equalTo(String.valueOf(TELEGRAM_ID))))
                 .withRequestBody(matchingJsonPath("$.text",
-                        equalTo(Card.of(title, CarouselService.FAILED.formatted(id)))))
+                        equalTo(new Failed(id, title).render(Language.RU))))
                 .withRequestBody(matchingJsonPath("$.parse_mode", equalTo(Html.MODE)))
                 .withRequestBody(matchingJsonPath("$.reply_parameters.message_id", equalTo("1")));
     }

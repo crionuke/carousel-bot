@@ -3,15 +3,21 @@ package carouselbot.text;
 import carouselbot.BotApiMock;
 import carouselbot.author.Author;
 import carouselbot.author.AuthorRepository;
-import carouselbot.balance.BalanceService;
+import carouselbot.card.AlreadyCreated;
+import carouselbot.card.Confirmation;
+import carouselbot.card.Created;
+import carouselbot.card.Label;
+import carouselbot.card.Language;
+import carouselbot.card.StatusLine;
+import carouselbot.card.TextOnly;
 import carouselbot.message.Message;
 import carouselbot.message.MessageRepository;
 import carouselbot.servicemessage.ServiceMessageRepository;
 import carouselbot.status.StatusService;
+import carouselbot.task.StatusView;
 import carouselbot.task.Task;
 import carouselbot.task.TaskRepository;
 import carouselbot.task.TaskService;
-import carouselbot.telegram.Card;
 import com.github.tomakehurst.wiremock.matching.RequestPatternBuilder;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.common.QuarkusTestResource;
@@ -47,6 +53,7 @@ class TextTest {
     static final String OWN = "mine";
     static final String COMMON = "dark";
     static final String SECOND_COMMON = "light";
+    static final String CONFIRMATION = new Confirmation().render(Language.RU);
 
     @Inject
     AuthorRepository authors;
@@ -68,7 +75,7 @@ class TextTest {
         final var telegramMessageId = sendText(AUTHOR, "a text to draw");
 
         final var message = awaitMessage(AUTHOR, "a text to draw");
-        await().untilAsserted(() -> BotApiMock.server.verify(1, sent(AUTHOR, TextService.CONFIRMATION)
+        await().untilAsserted(() -> BotApiMock.server.verify(1, sent(AUTHOR, CONFIRMATION)
                 .withRequestBody(matchingJsonPath("$.reply_parameters.message_id",
                         equalTo(String.valueOf(telegramMessageId))))
                 .withRequestBody(matchingJsonPath("$.reply_markup.inline_keyboard", equalToJson("""
@@ -84,7 +91,7 @@ class TextTest {
         sendText(STRANGER, "a text of another author");
 
         final var message = awaitMessage(STRANGER, "a text of another author");
-        await().untilAsserted(() -> BotApiMock.server.verify(1, sent(STRANGER, TextService.CONFIRMATION)
+        await().untilAsserted(() -> BotApiMock.server.verify(1, sent(STRANGER, CONFIRMATION)
                 .withRequestBody(matchingJsonPath("$.reply_markup.inline_keyboard", equalToJson("""
                         [[{"text":"Светлая","callback_data":"%1$d:light"},
                           {"text":"Тёмная","callback_data":"%1$d:dark"}]]"""
@@ -109,7 +116,7 @@ class TextTest {
                 .withRequestBody(matchingJsonPath("$.reply_parameters.message_id",
                         equalTo(String.valueOf(telegramMessageId))))
                 .withRequestBody(matchingJsonPath("$.reply_markup.inline_keyboard", equalToJson("""
-                        [[{"text":"%s","callback_data":"%s"}]]""".formatted(StatusService.REFRESH,
+                        [[{"text":"%s","callback_data":"%s"}]]""".formatted(Label.REFRESH.text(Language.RU),
                         StatusService.TASK_REFRESH_DATA.formatted(task.getId())))))));
         await().untilAsserted(() -> assertEquals(Optional.of(BotApiMock.messageIds.get()),
                 taskOf(message).orElseThrow().getNoticeMessageId()));
@@ -140,7 +147,7 @@ class TextTest {
 
         sendPress("q-twice", AUTHOR, data(message, COMMON));
 
-        awaitAnswer("q-twice", TextService.ALREADY_CREATED.formatted(task.getId()));
+        awaitAnswer("q-twice", new AlreadyCreated(task.getId()).text(Language.RU));
         assertEquals(task.getId(), taskOf(message).orElseThrow().getId());
         awaitConfirmationDeleted(AUTHOR, CONFIRMATION_MESSAGE_ID, deleted + 2);
     }
@@ -201,7 +208,7 @@ class TextTest {
                 .formatted(telegramMessageId, AUTHOR)
                 + "\"chat\":{\"id\":%d,\"type\":\"private\"}}".formatted(AUTHOR));
 
-        awaitReplies(AUTHOR, TextService.TEXT_ONLY, 1);
+        awaitReplies(AUTHOR, new TextOnly().render(Language.RU), 1);
         await().untilAsserted(() -> assertEquals(1, scheduled(AUTHOR, telegramMessageId)));
     }
 
@@ -231,7 +238,7 @@ class TextTest {
                 + "\"message\":{\"message_id\":%d,\"chat\":{\"id\":%d,\"type\":\"private\"},"
                 + "\"text\":\"%s\"},\"data\":\"%s\"}}")
                 .formatted(updateId, queryId, telegramId, confirmationMessageId, telegramId,
-                        TextService.CONFIRMATION.replace("\n", "\\n"), data);
+                        CONFIRMATION.replace("\n", "\\n"), data);
         stubUpdate(updateId, update);
     }
 
@@ -300,10 +307,9 @@ class TextTest {
 
     private String created(final Task task, final String title) {
         final var left = balanceOf(AUTHOR);
-        return Card.of(StatusService.CREATED,
-                StatusService.LINE.formatted(task.getId(), title, StatusService.STATUS_WAITING,
-                        StatusService.ahead(taskService.countAhead(task.getId()))),
-                BalanceService.REMAINING.formatted(left, BalanceService.carousels(left)));
+        final var view = new StatusView(task.getId(), title, null, Task.Status.WAITING,
+                taskService.countAhead(task.getId()), null, null);
+        return new Created(new StatusLine(view, Optional.empty()), left).render(Language.RU);
     }
 
     private RequestPatternBuilder sent(final long chatId, final String text) {

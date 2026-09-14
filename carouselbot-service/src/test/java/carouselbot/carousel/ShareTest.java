@@ -3,13 +3,15 @@ package carouselbot.carousel;
 import carouselbot.BotApiMock;
 import carouselbot.author.Author;
 import carouselbot.author.AuthorRepository;
-import carouselbot.author.AuthorService;
+import carouselbot.card.Delivered;
+import carouselbot.card.Invitation;
+import carouselbot.card.Language;
+import carouselbot.card.Links;
+import carouselbot.card.Shared;
 import carouselbot.message.Message;
 import carouselbot.message.MessageRepository;
 import carouselbot.task.Task;
 import carouselbot.task.TaskRepository;
-import carouselbot.telegram.Card;
-import carouselbot.telegram.Html;
 import carouselbot.telegram.User;
 import com.github.tomakehurst.wiremock.matching.MultipartValuePattern;
 import com.github.tomakehurst.wiremock.matching.RequestPatternBuilder;
@@ -20,6 +22,7 @@ import jakarta.inject.Inject;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Optional;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.aMultipart;
 import static com.github.tomakehurst.wiremock.client.WireMock.binaryEqualTo;
@@ -86,8 +89,7 @@ class ShareTest {
         await().untilAsserted(() -> BotApiMock.server.verify(1, album(ADDRESSED)
                 .withRequestBodyPart(aMultipart().withName("media")
                         .withBody(matchingJsonPath("$[0].caption",
-                                equalTo(Html.bold(CarouselService.UNNAMED.formatted(id)) + "\n"
-                                        + CarouselService.SLIDES.formatted(2) + tail(id))))
+                                equalTo(new Shared(id, Optional.empty(), 2, links(id)).render(Language.RU))))
                         .withBody(matchingJsonPath("$[0].caption", notContaining(TEXT))).build())));
     }
 
@@ -103,7 +105,7 @@ class ShareTest {
                         .build())));
         BotApiMock.server.verify(1, album(OWNER).withRequestBodyPart(replyToTheText())
                 .withRequestBodyPart(aMultipart().withName("media").withBody(matchingJsonPath("$[0].caption",
-                        containing(CarouselService.DELIVERED.formatted(id, 2)))).build()));
+                        equalTo(new Delivered(id, MARKED_TITLE, 2, links(id)).render(Language.RU)))).build()));
     }
 
     @Test
@@ -115,15 +117,14 @@ class ShareTest {
     }
 
     private String sharedCaption(final long id, final String title, final int slides) {
-        return Html.bold(title) + "\n" + CarouselService.SHARED.formatted(slides) + tail(id);
+        return new Shared(id, Optional.of(title), slides, links(id)).render(Language.RU);
     }
 
-    private String tail(final long id) {
+    private Links links(final long id) {
         final var token = token(id);
-        return "\n\n<a href=\"%s/c/%s\">%s</a>".formatted(BotApiMock.SITE_BASE_URL, token, CarouselService.OPEN)
-                + Card.SEPARATOR
-                + "<a href=\"https://t.me/share/url?url=https%%3A%%2F%%2Ft.me%%2F%s%%3Fstart%%3D%s\">%s</a>"
-                        .formatted(BotApiMock.BOT_USERNAME, token, CarouselService.SHARE);
+        return new Links(Optional.of("%s/c/%s".formatted(BotApiMock.SITE_BASE_URL, token)),
+                Optional.of("https://t.me/share/url?url=https%%3A%%2F%%2Ft.me%%2F%s%%3Fstart%%3D%s"
+                        .formatted(BotApiMock.BOT_USERNAME, token)));
     }
 
     private long drawn(final String title) {
@@ -167,7 +168,7 @@ class ShareTest {
     private void awaitInvitations(final long chatId, final int count) {
         await().untilAsserted(() -> BotApiMock.server.verify(count, postRequestedFor(urlPathEqualTo("/sendMessage"))
                 .withRequestBody(matchingJsonPath("$.chat_id", equalTo(String.valueOf(chatId))))
-                .withRequestBody(matchingJsonPath("$.text", equalTo(AuthorService.INVITATION)))));
+                .withRequestBody(matchingJsonPath("$.text", equalTo(new Invitation().render(Language.RU))))));
     }
 
     private static MultipartValuePattern replyToTheText() {

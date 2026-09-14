@@ -11,7 +11,8 @@ paths:
   anything else: a new row on the first contact, else a refresh of `username`, `firstName`, `lastName` and
   `languageCode` from `from`; an absent field overwrites the stored one with `null`.
 - `languageCode` keeps the tag as Telegram sent it — `ru`, `en-US`, `pt-br` — never lowercased and never cut to
-  the base language. Nothing the bot says depends on it yet: every reply is in Russian.
+  the base language. Nothing the bot says depends on it yet: every Card is rendered in `Language.RU`, the only
+  Language there is.
 - The refresh writes only when a value differs; an unchanged profile leaves `updated_at` untouched.
 - Every recorded Author's update is stored as a Message: `text` as sent (`null` when there is none, and for a
   press), `telegram_message_id` of the Author's message (`null` for a press) and `payload` the whole update as
