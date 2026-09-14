@@ -33,18 +33,19 @@
             unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
         }
         :root {
-            --paper: #0f2b26;
-            --ink: #f4ead6;
-            --gold: #d3b56d;
-            --accent-ink: #1a1a10;
+            --paper: #17140f;
+            --ink: #ede5d5;
+            --gold: #cdb27a;
+            --accent-ink: #1a160d;
         }
         * { box-sizing: border-box; }
-        body { margin: 0; background: #0b1f1b; font-family: "Playfair Display", Georgia, serif; -webkit-font-smoothing: antialiased; }
+        body { margin: 0; background: #0d0b08; font-family: "Playfair Display", Georgia, serif; -webkit-font-smoothing: antialiased; }
 
-        /* The grid: a safe area of 112px inside a double hairline frame, a band above and one below, the content centred between. */
+        /* The grid: a safe area of 112px inside a hairline frame, a band above and one below, the content between. */
         .slide {
             --accent: var(--gold);
-            --hint: color-mix(in srgb, var(--ink) 60%, var(--paper));
+            --hint: color-mix(in srgb, var(--ink) 58%, var(--paper));
+            --rule: color-mix(in srgb, var(--accent) 42%, var(--paper));
             --safe: 112px;
             --band: 48px;
             --gap-s: 24px;
@@ -63,88 +64,61 @@
             color: var(--ink);
             font-size: 24px;
         }
-        /* The one decorative object: the frame, two hairlines of gold. */
-        .slide::before, .slide::after {
+        /* The one decorative object: the frame, one hairline of gold. */
+        .slide::before {
             content: "";
             position: absolute;
-            inset: 40px;
-            border: 1px solid color-mix(in srgb, var(--accent) 60%, transparent);
+            inset: 44px;
+            border: 1px solid var(--rule);
             z-index: 0;
         }
-        .slide::after { inset: 54px; border-color: color-mix(in srgb, var(--accent) 30%, transparent); }
         .slide > * { position: relative; z-index: 1; }
 
-        /* The bands: the brand centred between two hairlines above; label left and count right below, all in gold. */
+        /* The bands: the brand top left, the label bottom left, the count bottom right, all in gold small capitals. */
         .head, .foot {
             display: flex;
             align-items: center;
             justify-content: space-between;
             gap: var(--gap-s);
             font-weight: 500;
-            letter-spacing: 0.22em;
+            letter-spacing: 0.14em;
             text-transform: uppercase;
             color: var(--accent);
         }
-        .head { justify-content: center; }
-        .brand {
-            display: flex;
-            align-items: center;
-            gap: 28px;
-            margin: 0;
-            max-width: 100%;
-        }
-        .brand:not(:has([data-slot])) { gap: 0; }
-        .brand::before, .brand::after {
-            content: "";
-            flex: none;
-            width: 72px;
-            height: 1px;
-            background: var(--accent);
-        }
+        .brand { margin: 0; min-width: 0; white-space: nowrap; overflow: hidden; }
         .label { margin: 0; min-width: 0; white-space: nowrap; overflow: hidden; }
         .count { margin: 0 0 0 auto; font-variant-numeric: tabular-nums; }
 
-        /* The content: centred on the axis, from the middle. */
+        /* The content: flush left, from the middle. */
         .main {
             display: flex;
             flex-direction: column;
-            align-items: center;
-            justify-content: center;
+            align-items: flex-start;
+            justify-content: safe center;
             min-height: 0;
-            text-align: center;
         }
         .main > * { max-width: 100%; hyphens: auto; hyphenate-limit-chars: 10 4 4; }
 
         em { font-style: italic; font-weight: inherit; color: var(--accent); }
 
-        /* Metadata as a line of small caps. */
+        /* Metadata as a line of italic in gold, over a short rule. */
         .tag {
             display: inline-block;
             margin: 0 0 var(--gap-m);
-            font-weight: 500;
-            letter-spacing: 0.22em;
-            text-transform: uppercase;
+            padding-bottom: 18px;
+            border-bottom: 1px solid var(--rule);
+            font-size: 32px;
+            font-style: italic;
             color: var(--accent);
-        }
-
-        /* A diamond under the title and the heading. */
-        .title::after, .heading::after {
-            content: "";
-            display: block;
-            width: 14px;
-            height: 14px;
-            margin: 36px auto 0;
-            background: var(--accent);
-            transform: rotate(45deg);
         }
 
         /* title */
         .title {
             margin: 0;
-            font-size: 96px;
+            font-size: 100px;
             font-weight: 500;
-            line-height: 1.08;
-            letter-spacing: -0.01em;
+            line-height: 1.06;
+            letter-spacing: -0.015em;
             text-wrap: balance;
         }
         .lede {
@@ -160,9 +134,10 @@
         /* text, list, call */
         .heading {
             margin: 0 0 var(--gap-m);
-            font-size: 68px;
+            font-size: 70px;
             font-weight: 500;
             line-height: 1.12;
+            letter-spacing: -0.01em;
             text-wrap: balance;
         }
         .body {
@@ -185,26 +160,24 @@
             margin: 0;
             padding: 0;
             list-style: none;
-            text-align: left;
         }
         .items li {
             position: relative;
             margin: 0 0 20px;
-            padding-left: 52px;
+            padding-left: 60px;
             font-size: 38px;
-            line-height: 1.4;
+            line-height: 1.45;
             text-wrap: pretty;
         }
         .items li:last-child { margin-bottom: 0; }
         .items li::before {
             content: "";
             position: absolute;
-            left: 4px;
-            top: 0.62em;
-            width: 12px;
-            height: 12px;
+            left: 0;
+            top: 0.72em;
+            width: 32px;
+            height: 1px;
             background: var(--accent);
-            transform: rotate(45deg);
         }
 
         /* quote: the one Slide painted gold, everything on it in the accent's ink. */
@@ -212,21 +185,22 @@
             --paper: var(--gold);
             --ink: var(--accent-ink);
             --accent: var(--accent-ink);
-            --hint: color-mix(in srgb, var(--accent-ink) 70%, var(--gold));
+            --hint: color-mix(in srgb, var(--accent-ink) 68%, var(--gold));
+            --rule: color-mix(in srgb, var(--accent-ink) 34%, var(--gold));
         }
         .line {
             margin: 0;
             max-width: 100%;
-            font-size: 80px;
+            font-size: 84px;
             font-weight: 400;
             font-style: italic;
-            line-height: 1.18;
+            line-height: 1.16;
             text-wrap: balance;
         }
         .source {
             margin: var(--gap-m) 0 0;
             font-weight: 500;
-            letter-spacing: 0.22em;
+            letter-spacing: 0.14em;
             text-transform: uppercase;
             color: var(--hint);
         }
@@ -235,13 +209,11 @@
         .cta {
             display: inline-block;
             margin: var(--gap-l) 0 0;
-            padding: 0 56px;
-            border: 2px solid var(--accent);
-            line-height: 100px;
-            font-size: 28px;
+            padding: 0 52px;
+            border: 1px solid var(--accent);
+            line-height: 96px;
+            font-size: 32px;
             font-weight: 500;
-            letter-spacing: 0.18em;
-            text-transform: uppercase;
             color: var(--accent);
         }
     </style>

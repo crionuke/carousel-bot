@@ -5,7 +5,7 @@ order: 1
 
 # Light
 
-Dark type on warm paper, one accent, Onest: the Text alone carries the Carousel, on one grid — the brand line
+Dark type on cool grey paper, one cobalt accent, Onest: the Text alone carries the Carousel, on one grid — the brand line
 above, the footer below, the content flush left between them.
 
 ## Kinds

@@ -5,7 +5,7 @@ order: 5
 
 # Color
 
-Dark type on a pastel ground with a pop colour of its own, Rubik, everything rounded: a sticker pack. The
+Dark type on a candy ground with a pop colour of its own, Geologica, everything rounded: a sticker pack. The
 ground is taken by the Slide's place in the body — lilac, sky, mint, peach, lemon, then lilac again — so the
 Worker sets no colour; the `quote` Slide is painted in its pop colour. One grid — the brand line above, the
 footer below, the content flush left and vertically centred between them.

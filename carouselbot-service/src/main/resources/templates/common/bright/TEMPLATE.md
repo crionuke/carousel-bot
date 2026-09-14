@@ -5,7 +5,7 @@ order: 3
 
 # Bright
 
-Black type on acid yellow inside a black frame, hot pink for the one object, Unbounded: a poster in a feed, on one
+Black type on acid yellow, a hot-pink starburst for the one object, Unbounded: a sticker poster in a feed, on one
 grid — the brand line above, the count below, the content flush left between them. Unbounded is wide: a line of
 the title holds about thirteen characters, and a word longer than that is hyphenated, so a title is short words.
 

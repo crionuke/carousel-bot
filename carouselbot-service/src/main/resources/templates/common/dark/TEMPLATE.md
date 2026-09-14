@@ -5,7 +5,7 @@ order: 2
 
 # Dark
 
-Light type on warm black, one accent, Onest: the Text alone carries the Carousel, on one grid — the brand line
+Light type on near-black, one cobalt accent, Onest: the Text alone carries the Carousel, on one grid — the brand line
 above, the footer below, the content flush left between them.
 
 ## Kinds

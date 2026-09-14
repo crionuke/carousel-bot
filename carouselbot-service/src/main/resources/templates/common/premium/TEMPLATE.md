@@ -5,8 +5,8 @@ order: 4
 
 # Premium
 
-Ivory type on bottle green inside a double hairline of gold, Playfair Display: an invitation, everything on the
-axis — the brand line centred above, the footer below, the content centred between them.
+Bone type on warm black inside one hairline of champagne, Playfair Display: quiet luxury — the brand line
+above, the footer below, the content flush left and vertically centred between them.
 
 ## Kinds
 

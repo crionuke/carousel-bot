@@ -6,8 +6,7 @@ order: 6
 # Magazine
 
 Black condensed capitals over serif text on white, one red, Oswald and PT Serif: a newsstand page — the black
-masthead across the top, the footer under a hairline below, the content flush left from the top between them,
-the first letter of a `text` Slide dropped.
+masthead across the top, the footer under a hairline below, the content flush left from the top between them.
 
 ## Kinds
 

@@ -60,7 +60,7 @@
         /* The grid: a masthead across the top, a safe area of 96px, a band for the footer below, the content between. */
         .slide {
             --accent: var(--brand);
-            --rule: color-mix(in srgb, var(--ink) 24%, var(--paper));
+            --rule: color-mix(in srgb, var(--ink) 20%, var(--paper));
             --safe: 96px;
             --mast: 96px;
             --band: 48px;
@@ -93,8 +93,9 @@
             margin: 0 calc(-1 * var(--safe));
             padding: 0 var(--safe);
             background: var(--black);
+            font-size: 30px;
             font-weight: 500;
-            letter-spacing: 0.18em;
+            letter-spacing: 0.06em;
             text-transform: uppercase;
             color: var(--white);
         }
@@ -104,8 +105,9 @@
             justify-content: space-between;
             gap: var(--gap-s);
             border-top: 1px solid var(--ink);
-            font-weight: 500;
-            letter-spacing: 0.18em;
+            font-size: 28px;
+            font-weight: 400;
+            letter-spacing: 0.04em;
             text-transform: uppercase;
             color: var(--hint);
         }
@@ -113,15 +115,15 @@
         .label { margin: 0; min-width: 0; white-space: nowrap; overflow: hidden; }
         .count {
             margin: 0 0 0 auto;
-            font-size: 36px;
+            font-size: 40px;
             font-weight: 500;
-            letter-spacing: 0.04em;
+            letter-spacing: 0;
             line-height: 1;
             font-variant-numeric: tabular-nums;
             color: var(--ink);
         }
 
-        /* The content: under a Scotch rule, flush left, from the top. */
+        /* The content: under a heavy rule, flush left, from the top. */
         .main {
             display: flex;
             flex-direction: column;
@@ -131,10 +133,9 @@
         .main::before {
             content: "";
             align-self: stretch;
-            height: 9px;
+            height: 6px;
             margin-bottom: var(--gap-m);
-            border-top: 4px solid var(--ink);
-            border-bottom: 1px solid var(--ink);
+            background: var(--ink);
         }
         .main > * { max-width: 100%; hyphens: auto; hyphenate-limit-chars: 10 4 4; }
 
@@ -144,11 +145,12 @@
         .tag {
             display: inline-block;
             margin: 0 0 var(--gap-m);
-            padding: 0 20px;
+            padding: 0 18px;
             background: var(--accent);
             line-height: 52px;
+            font-size: 28px;
             font-weight: 500;
-            letter-spacing: 0.18em;
+            letter-spacing: 0.06em;
             text-transform: uppercase;
             color: var(--white);
         }
@@ -156,9 +158,10 @@
         /* title */
         .title {
             margin: 0;
-            font-size: 108px;
-            font-weight: 700;
+            font-size: 112px;
+            font-weight: 600;
             line-height: 0.98;
+            letter-spacing: -0.01em;
             text-transform: uppercase;
             text-wrap: balance;
         }
@@ -174,9 +177,10 @@
         /* text, list, call */
         .heading {
             margin: 0 0 var(--gap-m);
-            font-size: 80px;
-            font-weight: 700;
+            font-size: 84px;
+            font-weight: 600;
             line-height: 1;
+            letter-spacing: -0.01em;
             text-transform: uppercase;
             text-wrap: balance;
         }
@@ -185,14 +189,6 @@
             font-size: 40px;
             line-height: 1.45;
             text-wrap: pretty;
-        }
-        .text-slide .body::first-letter {
-            float: left;
-            margin: 10px 20px 0 0;
-            font-family: "Oswald", "Arial Narrow", sans-serif;
-            font-size: 150px;
-            font-weight: 700;
-            line-height: 0.78;
         }
         .note {
             margin: var(--gap-s) 0 0;
@@ -227,7 +223,7 @@
             top: 16px;
             font-family: "Oswald", "Arial Narrow", sans-serif;
             font-size: 46px;
-            font-weight: 700;
+            font-weight: 600;
             line-height: 1.2;
             color: var(--accent);
         }
@@ -240,21 +236,14 @@
             --hint: color-mix(in srgb, var(--white) 80%, var(--brand));
             --accent: var(--black);
         }
-        .quote-slide::after {
-            content: "“";
-            position: absolute;
-            right: var(--safe);
-            bottom: calc(var(--safe) + var(--band));
-            font-size: 520px;
-            line-height: 0.6;
-            color: color-mix(in srgb, var(--white) 22%, transparent);
-            z-index: 0;
-        }
+        .quote-slide .main::before { background: var(--white); }
+        .quote-slide em { color: var(--white); text-decoration: underline; text-decoration-thickness: 6px; text-underline-offset: 10px; }
         .line {
             margin: 0;
-            font-size: 96px;
+            font-size: 100px;
             font-weight: 600;
             line-height: 1;
+            letter-spacing: -0.01em;
             text-transform: uppercase;
             text-wrap: balance;
         }
@@ -270,13 +259,13 @@
         .cta {
             display: inline-block;
             margin: var(--gap-l) 0 0;
-            padding: 0 48px;
+            padding: 0 44px;
             border-left: 12px solid var(--accent);
             background: var(--black);
-            line-height: 108px;
+            line-height: 104px;
             font-size: 36px;
             font-weight: 500;
-            letter-spacing: 0.12em;
+            letter-spacing: 0.06em;
             text-transform: uppercase;
             color: var(--white);
         }
