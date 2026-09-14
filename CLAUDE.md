@@ -16,7 +16,7 @@ takes the path from here.
 | Slide, in a Task    | `/home/worker/tasks/<task id>/<drawing>/out/<order>-<what>.png` in the Worker            |
 | SQL migration       | `carouselbot-service/src/main/resources/db/migration/V<n>__<what>.sql`                   |
 
-- `<order>` is two digits from `01`; `<what>` is lowercase ASCII words joined with hyphens.
+- `<order>` is two digits from `01`; `<what>` is lowercase ASCII words and digits joined with hyphens.
 - `<drawing>` is the UTC time the drawing started, `YYYYmmdd-HHMMSS`; a Task holds one per drawing.
 - `<key>` is a Template's directory name: lowercase ASCII words joined with hyphens, at most 32 characters.
 

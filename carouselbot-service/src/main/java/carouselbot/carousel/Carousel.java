@@ -14,7 +14,7 @@ final class Carousel {
     static final int MAX_SLIDES = 10;
     static final int WIDTH = 1080;
     static final int HEIGHT = 1350;
-    static final Pattern NAME = Pattern.compile("\\d{2}-[a-z]+(-[a-z]+)*\\.png");
+    static final Pattern NAME = Pattern.compile("\\d{2}-[a-z0-9]+(-[a-z0-9]+)*\\.png");
 
     private static final byte[] PNG_SIGNATURE = {(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A};
     private static final byte[] IHDR = {'I', 'H', 'D', 'R'};

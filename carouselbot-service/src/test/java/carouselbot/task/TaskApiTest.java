@@ -251,6 +251,20 @@ class TaskApiTest {
     }
 
     @Test
+    void resultWithADigitInASlideNameMakesTheTaskDone() {
+        final var id = createTask("a text");
+        given().get("/tasks/next").then().statusCode(200);
+
+        given().multiPart("slides", "01-day-13.png", PNG, "image/png")
+                .multiPart("slides", "02-text.png", PNG, "image/png")
+                .post("/tasks/" + id + "/result")
+                .then().statusCode(202);
+
+        given().get("/tasks").then().body("[0].status", is("DONE"))
+                .body("[0].slides", contains("01-day-13.png", "02-text.png"));
+    }
+
+    @Test
     void resultWithSlidesOutOfOrderFailsTheTask() {
         rejects("slides are 01, 03, not 01 to 02",
                 given().multiPart("slides", "01-title.png", PNG, "image/png")

@@ -7,6 +7,9 @@ import {chromium} from "playwright";
 const root = resolve(process.argv[2] ?? "template");
 const out = resolve(process.argv[3] ?? "out");
 
+const NAME = /^\d{2}-[a-z0-9]+(-[a-z0-9]+)*$/;
+const NAME_FORM = "NN-what: two digits from 01, then lowercase ASCII words and digits joined with hyphens";
+
 const types = {
     ".html": "text/html; charset=utf-8",
     ".png": "image/png",
@@ -51,8 +54,12 @@ const slides = await page.locator(".slide").all();
 if (slides.length > 10) {
     throw new Error(`${slides.length} slides, but a Carousel holds at most 10`);
 }
-for (const slide of slides) {
-    const name = await slide.getAttribute("data-name");
+const named = await Promise.all(slides.map(async slide => ({slide, name: await slide.getAttribute("data-name")})));
+const misnamed = named.find(({name}) => !NAME.test(name ?? ""));
+if (misnamed) {
+    throw new Error(`data-name ${misnamed.name}, but a Slide is named ${NAME_FORM}`);
+}
+for (const {slide, name} of named) {
     const path = join(out, `${name}.png`);
     await slide.screenshot({path});
     const png = await readFile(path);

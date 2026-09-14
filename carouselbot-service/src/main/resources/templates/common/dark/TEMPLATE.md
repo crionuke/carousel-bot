@@ -63,8 +63,8 @@ removed with its element.
 
 - Every Slide is a copy of the `<template data-kind="…">` sample of its kind, put in the body in order; the
   samples themselves stay where they are.
-- `data-name` is `<order>-<what>`: two digits from `01`, then lowercase ASCII words joined with hyphens naming
-  what the Slide shows.
+- `data-name` is `<order>-<what>`: two digits from `01`, then lowercase ASCII words and digits joined with
+  hyphens naming what the Slide shows.
 - `.count` carries `<order>/<total>` and is filled on every Slide.
 - One thought per Slide: a thought that does not fit the frame is two Slides, never a smaller font.
 - `<em>` marks the one word a Slide is built around, at most once per Slide, in `lede`, `body`, `items` and
