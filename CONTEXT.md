@@ -40,7 +40,9 @@ _Avoid_: Album, set, images, deck
 Where a Carousel is read outside Telegram: its Slides at the size they were drawn, at an address nobody guesses —
 the Task's token, given to it when the Carousel is accepted, so a Task without a Carousel has no Page. The Author
 reads the address in the album's own caption and passes it on; whoever holds it reads the Slides and may take them,
-one at a time or the whole Carousel as one archive of the Slide files, and nothing else travels with them.
+one at a time or the whole Carousel at once — into the gallery of a phone whose browser hands files to the system
+sheet, and as files to keep, a Slide or the whole Carousel as one archive, where it does not. Nothing else travels
+with them.
 A Page is `noindex` and never carries the Text. It names its Task by number, and beside that number the title
 where the Worker wrote one — never the stand-in, because a title the Worker never wrote is the head of the Text;
 a Carousel left unnamed is `Карусель №N` and nothing more. A Page is offered only where the service knows its own

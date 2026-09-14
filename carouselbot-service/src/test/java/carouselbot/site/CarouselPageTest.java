@@ -122,6 +122,21 @@ class CarouselPageTest {
     }
 
     @Test
+    void offersTheGalleryBesideTheDownload() {
+        final var id = publish(COVER, SECOND);
+
+        given().get("/c/" + token(id))
+                .then()
+                .statusCode(200)
+                .body(containsString(SlideView.SAVE))
+                .body(containsString(CarouselView.SAVE_ALL))
+                .body(containsString(CarouselView.SAVING))
+                .body(containsString(CarouselView.FAILED))
+                .body(containsString(Download.SLIDE.formatted(id, COVER)))
+                .body(containsString(Download.SLIDE.formatted(id, SECOND)));
+    }
+
+    @Test
     void servesASlideAsPng() {
         final var id = publish(COVER, SECOND);
 

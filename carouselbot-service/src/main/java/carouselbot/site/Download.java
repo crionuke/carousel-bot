@@ -7,8 +7,12 @@ record Download(String filename, byte[] content) {
     static final String SLIDE = "carousel-%d-%s";
     static final String ARCHIVE = "carousel-%d.zip";
 
+    static String slideFilename(final long taskId, final String name) {
+        return SLIDE.formatted(taskId, name);
+    }
+
     static Download ofSlide(final long taskId, final String name, final byte[] content) {
-        return new Download(SLIDE.formatted(taskId, name), content);
+        return new Download(slideFilename(taskId, name), content);
     }
 
     static Download ofArchive(final long taskId, final byte[] content) {

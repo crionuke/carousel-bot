@@ -147,13 +147,26 @@
         .save, .all {
             display: inline-flex;
             align-items: center;
+            gap: 8px;
             min-height: 44px;
             padding: 0 18px;
             border: 1px solid var(--line);
             border-radius: 999px;
+            background: none;
+            font: inherit;
             color: var(--chrome);
             text-decoration: none;
+            cursor: pointer;
         }
+
+        /* `display` on the pill outranks the attribute on its own, and both ways out would show at once. */
+        [hidden] { display: none !important; }
+
+        .glyph { flex: 0 0 auto; }
+
+        /* Gathering the files takes a moment on a slow line: the button says how far it has got
+           and takes no second press until the sheet has been and gone. */
+        .save:disabled, .all:disabled { cursor: default; opacity: .55; }
 
         .arrow {
             position: absolute;
@@ -246,7 +259,7 @@
         }
     |}</style>
 </head>
-<body>
+<body data-saving="{carousel.saving}" data-failed="{carousel.failed}">
 <header class="rail">
     <h1>{carousel.heading}</h1>
     {#if carousel.named}<p class="number">{carousel.number}</p>{/if}
@@ -263,7 +276,16 @@
                 <button class="tap back" type="button" aria-label="{carousel.previous}"></button>
                 <button class="tap on" type="button" aria-label="{carousel.next}"></button>
             </div>
-            <a class="save" href="{slide.downloadUrl}" download>{slide.download}</a>
+            <a class="save plain" href="{slide.downloadUrl}" download>{slide.download}</a>
+            <button class="save gallery" type="button" hidden
+                    data-url="{slide.url}" data-file="{slide.filename}">
+                <svg class="glyph" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" fill="none"
+                     stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M10 3v9m0 0 3.5-3.5M10 12 6.5 8.5"/>
+                    <path d="M3.5 13.5V15A1.5 1.5 0 0 0 5 16.5h10A1.5 1.5 0 0 0 16.5 15v-1.5"/>
+                </svg>
+                <span>{slide.save}</span>
+            </button>
         </li>
         {/for}
     </ul>
@@ -276,7 +298,8 @@
         <a class="dot" href="#s{slide.number}" aria-label="{slide.label}"></a>
         {/for}
     </nav>
-    <a class="all" href="{carousel.archiveUrl}" download>{carousel.downloadAll}</a>
+    <a class="all plain" href="{carousel.archiveUrl}" download>{carousel.downloadAll}</a>
+    <button class="all gallery" type="button" hidden><span>{carousel.saveAll}</span></button>
 </footer>
 
 <script>{|
@@ -355,6 +378,73 @@
         });
 
         mark(0);
+    })();
+
+    // The only way a picture reaches the gallery of a phone is the system share sheet, and only some
+    // browsers hand files to it. Where none can, this never runs and the download links stay.
+    (function () {
+        var probe;
+        try {
+            probe = new File(["1"], "probe.png", {type: "image/png"});
+        } catch (e) {
+            return;
+        }
+        if (!navigator.canShare || !navigator.canShare({files: [probe]})) { return; }
+
+        var saving = document.body.dataset.saving;
+        var failed = document.body.dataset.failed;
+
+        // A button carrying a Slide of its own saves that one; the one in the foot saves them all.
+        function slidesOf(button) {
+            return Array.prototype.slice.call(
+                    button.dataset.url ? [button] : document.querySelectorAll(".strip .gallery"));
+        }
+
+        function fileOf(slide) {
+            // The Slide is already in the cache: the Page drew it, and it is served for a year.
+            return fetch(slide.dataset.url).then(function (answer) {
+                if (!answer.ok) { throw new Error("Slide " + answer.status); }
+                return answer.blob();
+            }).then(function (blob) {
+                return new File([blob], slide.dataset.file, {type: "image/png"});
+            });
+        }
+
+        function save(button) {
+            var label = button.querySelector("span");
+            var idle = label.textContent;
+            var slides = slidesOf(button);
+            var done = 0;
+
+            function count() {
+                label.textContent = slides.length > 1 ? saving + " " + done + "/" + slides.length : saving;
+            }
+
+            function rest() {
+                label.textContent = idle;
+                button.disabled = false;
+            }
+
+            button.disabled = true;
+            count();
+
+            Promise.all(slides.map(function (slide) {
+                return fileOf(slide).then(function (file) { done += 1; count(); return file; });
+            })).then(function (files) {
+                return navigator.share({files: files});
+            }).then(rest).catch(function (e) {
+                // A sheet the Author closed throws as well, and closing it is not a failure.
+                if (e && e.name === "AbortError") { rest(); return; }
+                label.textContent = failed;
+                setTimeout(rest, 2000);
+            });
+        }
+
+        document.querySelectorAll(".plain").forEach(function (link) { link.hidden = true; });
+        document.querySelectorAll(".gallery").forEach(function (button) {
+            button.hidden = false;
+            button.addEventListener("click", function () { save(button); });
+        });
     })();
 |}</script>
 </body>

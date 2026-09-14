@@ -10,6 +10,9 @@ public record CarouselView(long id, String token, String title, List<SlideView> 
     public static final String HEADING = "Карусель №%d";
     public static final String NUMBER = "№%d";
     public static final String DOWNLOAD_ALL = "Скачать все";
+    public static final String SAVE_ALL = "Все в галерею";
+    public static final String SAVING = "Сохраняю";
+    public static final String FAILED = "Не вышло";
     public static final String PREVIOUS = "Предыдущий слайд";
     public static final String NEXT = "Следующий слайд";
 
@@ -20,7 +23,7 @@ public record CarouselView(long id, String token, String title, List<SlideView> 
     static CarouselView of(final Task task, final List<String> names) {
         return new CarouselView(task.getId(), task.getToken(), task.getWrittenTitle().orElse(null),
                 IntStream.range(0, names.size())
-                        .mapToObj(i -> SlideView.of(task.getToken(), names.get(i), i + 1))
+                        .mapToObj(i -> SlideView.of(task.getId(), task.getToken(), names.get(i), i + 1))
                         .toList());
     }
 
@@ -38,6 +41,18 @@ public record CarouselView(long id, String token, String title, List<SlideView> 
 
     public String downloadAll() {
         return DOWNLOAD_ALL;
+    }
+
+    public String saveAll() {
+        return SAVE_ALL;
+    }
+
+    public String saving() {
+        return SAVING;
+    }
+
+    public String failed() {
+        return FAILED;
     }
 
     public String previous() {
