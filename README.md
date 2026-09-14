@@ -20,10 +20,11 @@ Postgres and the edge proxy are not this repo's: on the server they come from th
 [Deploy](#deploy)). The internal API has no route there, so only the Worker and the deploy user reach it.
 
 An Author's Text is answered with a reply carrying one button per Template offered to the Author; pressing one
-picks the Template, creates the Task and the Author hears back its id, its current state and, while it waits, how
-many Tasks are ahead of it — under an `Обновить` button that re-renders the notice where it stands, the same button
-`/status` carries. The Slides the Worker returns are checked, stored and sent to the Author as one album of photos
-in reply to the Text; a failed Task is answered with a reply naming it, without the reason.
+picks the Template, creates the Task and the Author hears back the line `/status` would give it — its id, its
+title and its state, with how many Tasks are ahead of it while it waits — under an `Обновить` button that
+re-renders the notice where it stands, the same button `/status` carries. The Slides the Worker returns are
+checked, stored and sent to the Author as one album of photos in reply to the Text; a failed Task is answered with
+a reply naming it, without the reason.
 
 The Worker titles the Task too: a second, cheap Claude Code run over the Text, sent back with the Slides and shown
 in the album caption and in `/status`. A Task whose title is missing or blank is named by the head of its Text

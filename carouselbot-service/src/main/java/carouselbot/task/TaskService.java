@@ -63,7 +63,7 @@ public class TaskService {
     public List<StatusView> listForAuthor(final long authorId) {
         return Stream.concat(repository.findActiveByAuthorIdOrderById(authorId).stream(),
                         repository.findLastFinishedByAuthorId(authorId, FINISHED_LISTED).stream())
-                .map(StatusView::of)
+                .map(this::view)
                 .toList();
     }
 
@@ -71,7 +71,11 @@ public class TaskService {
     public Optional<StatusView> findForAuthor(final long taskId, final long authorId) {
         return repository.findByIdOptional(taskId)
                 .filter(task -> task.getMessage().getAuthorId() == authorId)
-                .map(StatusView::of);
+                .map(this::view);
+    }
+
+    private StatusView view(final Task task) {
+        return StatusView.of(task, task.getStatus() == Task.Status.WAITING ? countAhead(task.getId()) : 0);
     }
 
     @Transactional

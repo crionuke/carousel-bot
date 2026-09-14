@@ -40,8 +40,8 @@ public class StatusService {
     public static final String SINCE_TAKEN = ", взята %s";
     public static final String SINCE_FINISHED = ", %s";
     public static final String REFRESH = "Обновить";
-    public static final String CREATED = "Задача №%d создана.";
-    public static final String AHEAD = " Перед ней в очереди: %d.";
+    public static final String CREATED = "Задача создана.";
+    public static final String AHEAD = ", перед ней %d";
 
     public static final String REFRESH_DATA = "status";
     public static final String TASK_REFRESH_DATA = REFRESH_DATA + ":%d";
@@ -99,12 +99,8 @@ public class StatusService {
     }
 
     private Optional<String> taskSnapshot(final Author author, final long taskId) {
-        return tasks.findForAuthor(taskId, author.getId()).map(view -> CREATED.formatted(view.id()) + ahead(view)
-                + balances.remaining(author) + "\n" + line(view));
-    }
-
-    private String ahead(final StatusView task) {
-        return task.status() == Task.Status.WAITING ? AHEAD.formatted(tasks.countAhead(task.id())) : "";
+        return tasks.findForAuthor(taskId, author.getId())
+                .map(view -> CREATED + balances.remaining(author) + "\n" + line(view));
     }
 
     private static Optional<Long> taskPressed(final String data) {
@@ -132,10 +128,14 @@ public class StatusService {
 
     private static String suffix(final StatusView task) {
         return switch (task.status()) {
-            case WAITING -> "";
+            case WAITING -> ahead(task.ahead());
             case IN_WORK -> task.takenAgo().map(since -> SINCE_TAKEN.formatted(ago(since))).orElse("");
             case DONE, FAILED -> task.finishedAgo().map(since -> SINCE_FINISHED.formatted(ago(since))).orElse("");
         };
+    }
+
+    public static String ahead(final long count) {
+        return count == 0 ? "" : AHEAD.formatted(count);
     }
 
     private static String name(final Task.Status status) {

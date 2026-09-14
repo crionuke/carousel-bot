@@ -295,9 +295,8 @@ class TextTest {
     }
 
     private String created(final Task task, final String title) {
-        return StatusService.CREATED.formatted(task.getId())
-                + StatusService.AHEAD.formatted(taskService.countAhead(task.getId())) + "\n"
-                + StatusService.LINE.formatted(task.getId(), title, StatusService.STATUS_WAITING, "");
+        return StatusService.CREATED + "\n" + StatusService.LINE.formatted(task.getId(), title,
+                StatusService.STATUS_WAITING, StatusService.ahead(taskService.countAhead(task.getId())));
     }
 
     private RequestPatternBuilder sent(final long chatId, final String text) {

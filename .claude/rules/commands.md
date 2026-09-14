@@ -15,13 +15,14 @@ paths:
 - `/start` is answered with `AuthorService.INVITATION`, the same to every Author; `/balance` with the Author's
   Balance, or with `BalanceService.UNLIMITED` for an Admin; `/contact` with `contact.text`, or with
   `ContactService.NO_CONTACT` when the key is unset or blank; `/status` with the Author's own Tasks — every
-  `WAITING` and `IN_WORK` one, then the three finished last — under one `StatusService.REFRESH` button.
+  `WAITING` and `IN_WORK` one, then the three finished last — under one `StatusService.REFRESH` button. A
+  `WAITING` Task names how many Tasks are ahead of it, and names nothing where it is first.
 - The `/status` answer is a snapshot: the button re-renders that same message and nothing else ever edits it; a
   Task with no title of its own is named by the head of its Text.
-- The notice that a Task was created is the other snapshot, of that Task alone: `StatusService.CREATED`, the
-  count ahead while the Task waits, the Balance left and the same line `/status` would give it, under a
-  `StatusService.REFRESH` button of its own. A press of either button re-dates the deletion of the message it
-  sits on, and a press naming a Task of another Author re-renders nothing.
+- The notice that a Task was created is the other snapshot, of that Task alone: `StatusService.CREATED` and the
+  Balance left, then the same line `/status` would give it, under a `StatusService.REFRESH` button of its own.
+  The Task is named by number once, in that line. A press of either button re-dates the deletion of the message
+  it sits on, and a press naming a Task of another Author re-renders nothing.
 - Every command the poller answers has a line in both command lists of `bot_setup.sh`; a command added or removed
   lands with those lines.
 - A command creates nothing an ordinary Message does not: the Author row comes from the contact itself, a repeated

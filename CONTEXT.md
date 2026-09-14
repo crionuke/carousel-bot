@@ -20,7 +20,7 @@ _Avoid_: Update, event, input, log
 
 **Service Message**:
 A message the chat is better off without once it has been read: a reply the bot writes about itself — the
-confirmation under a Text, `Задача №N создана`, the answer to `/start`, `/balance`, `/contact` and `/status` — and
+confirmation under a Text, `Задача создана`, the answer to `/start`, `/balance`, `/contact` and `/status` — and
 the Author's Message that prompted one when that Message is no Text: a command, a photo, a sticker. Each is deleted
 `telegram.service-message-ttl` after it appears, and a press of an `Обновить` button counts that time anew from the
 press, so a command and its answer leave together and what stays in the chat is the Author's Texts and their
@@ -61,12 +61,12 @@ _Avoid_: Theme, layout, design, preset, style
 
 **Task**:
 One request to draw a Carousel from one Text, made when the Author presses one of the Template buttons under the
-bot's reply to that Text; the Author hears back its id, the line `/status` would name it by and, while it waits,
-how many Tasks are ahead of it — under an `Обновить` button that re-renders that notice where it stands. It waits,
-is in work, is done or is failed; the Worker takes the oldest waiting one. The Worker titles it along with the
-Carousel — one line to call it by in `/status` and in the album caption; without one the head of its Text serves.
-The Worker is one, so a Task in work is the Worker's own: after a restart the Worker gets that Task back, not the
-next waiting one.
+bot's reply to that Text; the Author hears back the line `/status` would name it by, under an `Обновить` button
+that re-renders that notice where it stands. It waits, is in work, is done or is failed; the Worker takes the
+oldest waiting one. The line carries how many Tasks are ahead of it while it waits, and nothing where it is first.
+The Worker titles it along with the Carousel — one line to call it by in `/status` and in the album caption;
+without one the head of its Text serves. The Worker is one, so a Task in work is the Worker's own: after a restart
+the Worker gets that Task back, not the next waiting one.
 _Avoid_: Job, request, order, generation, lock, lease
 
 **Worker**:

@@ -106,12 +106,11 @@ class BalanceTest {
         assertTrue(task.isCharged());
         await().untilAsserted(() -> assertEquals(config.initial() - 1, balanceOf(403)));
         final var left = config.initial() - 1;
-        await().untilAsserted(() -> BotApiMock.server.verify(1, sent(403,
-                StatusService.CREATED.formatted(task.getId())
-                        + StatusService.AHEAD.formatted(taskService.countAhead(task.getId()))
+        await().untilAsserted(() -> BotApiMock.server.verify(1, sent(403, StatusService.CREATED
                         + " " + BalanceService.REMAINING.formatted(left, BalanceService.carousels(left)) + "\n"
                         + StatusService.LINE.formatted(task.getId(), "a text to pay for",
-                                StatusService.STATUS_WAITING, ""))
+                                StatusService.STATUS_WAITING,
+                                StatusService.ahead(taskService.countAhead(task.getId()))))
                 .withRequestBody(matchingJsonPath("$.reply_parameters.message_id",
                         equalTo(String.valueOf(telegramMessageId))))));
     }

@@ -10,6 +10,7 @@ import carouselbot.message.MessageRepository;
 import carouselbot.servicemessage.ServiceMessageRepository;
 import carouselbot.task.Task;
 import carouselbot.task.TaskRepository;
+import carouselbot.task.TaskService;
 import carouselbot.task.Title;
 import com.github.tomakehurst.wiremock.matching.RequestPatternBuilder;
 import io.quarkus.narayana.jta.QuarkusTransaction;
@@ -56,6 +57,9 @@ class StatusTest {
     TaskRepository tasks;
 
     @Inject
+    TaskService taskService;
+
+    @Inject
     ServiceMessageRepository serviceMessages;
 
     @Inject
@@ -76,7 +80,7 @@ class StatusTest {
         awaitSnapshot(BUSY, String.join("\n",
                 line(inWork, LONG_TEXT.substring(0, Title.LENGTH) + Title.CUT,
                         StatusService.STATUS_IN_WORK, taken(StatusService.MINUTES_AGO.formatted(5))),
-                line(waiting, "Текст с переносом", StatusService.STATUS_WAITING, ""),
+                line(waiting, "Текст с переносом", StatusService.STATUS_WAITING, ahead(waiting)),
                 line(justNow, "Свежая", StatusService.STATUS_FAILED, finished(StatusService.JUST_NOW)),
                 line(minutes, "Недавняя", StatusService.STATUS_DONE,
                         finished(StatusService.MINUTES_AGO.formatted(17))),
@@ -113,7 +117,7 @@ class StatusTest {
 
         sendPress("q-refresh", REFRESHING, StatusService.REFRESH_DATA);
 
-        final var snapshot = line(waiting, "Появилась", StatusService.STATUS_WAITING, "");
+        final var snapshot = line(waiting, "Появилась", StatusService.STATUS_WAITING, ahead(waiting));
         await().untilAsserted(() -> BotApiMock.server.verify(1,
                 postRequestedFor(urlPathEqualTo("/editMessageText"))
                         .withRequestBody(matchingJsonPath("$.chat_id", equalTo(String.valueOf(REFRESHING))))
@@ -133,7 +137,7 @@ class StatusTest {
 
         sendPress("q-task", TASK_REFRESHING, StatusService.TASK_REFRESH_DATA.formatted(inWork.getId()));
 
-        awaitReRendered(TASK_REFRESHING, StatusService.CREATED.formatted(inWork.getId()) + remaining() + "\n"
+        awaitReRendered(TASK_REFRESHING, StatusService.CREATED + remaining() + "\n"
                         + line(inWork, "Взятая", StatusService.STATUS_IN_WORK,
                                 taken(StatusService.MINUTES_AGO.formatted(2))),
                 StatusService.TASK_REFRESH_DATA.formatted(inWork.getId()));
@@ -200,6 +204,10 @@ class StatusTest {
     private long scheduled(final long chatId, final long messageId) {
         return QuarkusTransaction.requiringNew()
                 .call(() -> serviceMessages.count("chatId = ?1 and telegramMessageId = ?2", chatId, messageId));
+    }
+
+    private String ahead(final Task task) {
+        return StatusService.ahead(taskService.countAhead(task.getId()));
     }
 
     private static String taken(final String ago) {
