@@ -134,6 +134,13 @@ is accepted — a failed Task never gets one. The URL is public to whoever holds
 carries nothing but the Slides under `Карусель №N`: not the Text and not the Task's title, which is the head of the
 Text whenever the Worker left none.
 
+The Slides lie in one horizontal strip on a mid-grey board, one centred and its neighbours showing at the edges.
+It is swiped, tapped on its left and right thirds, stepped through the dots under it, and — where there is a mouse
+— the arrows at its edges; the dots are anchors and the strip snaps on its own, so a Page with no scripting still
+turns. Every Slide carries `Скачать` under it, and `Скачать все` takes the whole Carousel as `carousel-N.zip`
+whose entries are the Slide names and nothing more. Both downloads sit under the same `/c/` prefix and behind the
+same token, so the Envoy routes below are unchanged.
+
 The link rides in the album's caption, under the line naming the Task: `sendMediaGroup` takes no `reply_markup`, so
 no button can carry it, and a caption travels with the Slides when the album is forwarded on. The caption goes with
 `parse_mode=HTML` and the Task's title is escaped into it — that title is the head of the Text whenever the Worker
@@ -153,6 +160,8 @@ still answers, the caption simply carries no link.
 | `GET /`                    | anyone | The page at `carousel.example.com`: a line naming the bot, nothing more                      |
 | `GET /c/{token}`           | anyone | The page of one Carousel: its Slides full size, the Text nowhere; 404 on an unknown token |
 | `GET /c/{token}/slides/{name}` | anyone | The PNG bytes of one Slide of that Carousel; 404 when that Carousel has no such Slide |
+| `GET /c/{token}/download`      | anyone | Every Slide of that Carousel as `carousel-N.zip`, one entry per Slide and nothing else; 404 on an unknown token |
+| `GET /c/{token}/download/{name}` | anyone | One Slide as a file named `carousel-N-NN-what.png`; 404 when that Carousel has no such Slide |
 
 A Task is `{id, status, title, reason, usage, createdAt, text, slides}`; `status` is `WAITING`, `IN_WORK`, `DONE`
 or `FAILED`; `title` is the Worker's, or the head of the Text while it has none; `slides` lists the names of the

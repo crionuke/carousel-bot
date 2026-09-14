@@ -5,36 +5,327 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
     <title>{carousel.heading}</title>
+    <script>{|document.documentElement.classList.add("js");|}</script>
     <style>{|
+        *, *::before, *::after { box-sizing: border-box; }
+
+        :root {
+            /* The Slides carry the colour; the board around them carries none. A mid grey holds
+               both a near-white Slide and a near-black one, which is why the Templates mount on one. */
+            --mount: #47474b;
+            --mount-edge: #313135;
+            --chrome: #f2f2f3;
+            --chrome-dim: #b9b9bd;
+            --line: rgba(255, 255, 255, .22);
+            --edge: rgba(0, 0, 0, .28);
+
+            --rail-h: 48px;
+            --foot-h: 72px;
+            --save-h: 52px;
+            --pad: 16px;
+            --gap: clamp(14px, 4vw, 40px);
+            --chrome-h: calc(var(--rail-h) + var(--foot-h) + var(--save-h) + var(--pad) * 2);
+            /* 84vw leaves the neighbours showing at the edges: the strip says "there is more"
+               without a word. The height term binds on a short screen, 1080px never upscales. */
+            --slide-w: min(84vw, calc((100svh - var(--chrome-h)) * 0.8), 1080px);
+        }
+
         body {
             margin: 0;
-            padding: 24px 16px;
-            background: #f4f4f5;
-            color: #18181b;
-            font: 16px/1.5 system-ui, sans-serif;
+            height: 100svh;
+            display: grid;
+            /* The column is capped here and the stage below carries min-width: 0, or the rigid
+               cells of the strip widen the whole grid past the viewport. */
+            grid-template-columns: minmax(0, 1fr);
+            grid-template-rows: var(--rail-h) 1fr var(--foot-h);
+            background: var(--mount);
+            color: var(--chrome);
+            font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+            overflow: hidden;
+        }
+
+        .rail {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 0 clamp(14px, 4vw, 32px);
+            background: linear-gradient(var(--mount-edge), var(--mount));
         }
 
         h1 {
-            margin: 0 auto 24px;
-            max-width: 540px;
-            font-size: 20px;
-            font-weight: 600;
+            margin: 0;
+            font-size: 15px;
+            font-weight: 500;
         }
 
+        .count {
+            margin: 0 0 0 auto;
+            color: var(--chrome-dim);
+            font-variant-numeric: tabular-nums;
+            display: none;
+        }
+
+        .js .count { display: block; }
+
+        .stage {
+            position: relative;
+            min-width: 0;
+            min-height: 0;
+        }
+
+        .strip {
+            position: relative;
+            height: 100%;
+            margin: 0;
+            padding: var(--pad) calc(50% - var(--slide-w) / 2);
+            list-style: none;
+            display: flex;
+            gap: var(--gap);
+            overflow-x: auto;
+            overflow-y: hidden;
+            scroll-snap-type: x mandatory;
+            scrollbar-width: none;
+        }
+
+        .strip::-webkit-scrollbar { display: none; }
+
+        .cell {
+            flex: 0 0 var(--slide-w);
+            scroll-snap-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        /* Without scripting every Slide stays at full strength; the dimming is a nicety, not the layout. */
+        .js .cell { opacity: .3; transition: opacity .25s ease; }
+        .js .cell.at { opacity: 1; }
+
+        .shot { position: relative; }
+
+        /* Square corners: the Template drew its own, and a radius here would crop them. */
         img {
             display: block;
-            margin: 0 auto 16px;
-            width: 100%;
-            max-width: 540px;
+            width: var(--slide-w);
             height: auto;
-            border-radius: 12px;
+            outline: 1px solid var(--edge);
+        }
+
+        .tap {
+            position: absolute;
+            inset-block: 0;
+            width: 30%;
+            border: 0;
+            padding: 0;
+            background: none;
+            cursor: pointer;
+            display: none;
+        }
+
+        /* The middle of the Slide stays free, so a long press still saves the picture. */
+        .js .tap { display: block; }
+        .tap.back { left: 0; }
+        .tap.on { right: 0; }
+
+        .save, .all {
+            display: inline-flex;
+            align-items: center;
+            min-height: 44px;
+            padding: 0 18px;
+            border: 1px solid var(--line);
+            border-radius: 999px;
+            color: var(--chrome);
+            text-decoration: none;
+        }
+
+        .arrow {
+            position: absolute;
+            top: 50%;
+            translate: 0 -50%;
+            width: 44px;
+            height: 44px;
+            border: 1px solid var(--line);
+            border-radius: 50%;
+            background: rgba(0, 0, 0, .4);
+            color: var(--chrome);
+            font-size: 17px;
+            cursor: pointer;
+            display: none;
+        }
+
+        /* Arrows only where there is a mouse: a finger swipes, and glyphs over every neighbour are litter. */
+        @media (hover: hover) and (pointer: fine) {
+            .js .arrow { display: block; }
+        }
+
+        .arrow[disabled] { opacity: .25; cursor: default; }
+        .arrow.back { left: clamp(8px, 2vw, 24px); }
+        .arrow.on { right: clamp(8px, 2vw, 24px); }
+
+        .foot {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            align-items: center;
+            gap: 12px;
+            padding: 0 clamp(14px, 4vw, 32px);
+            background: linear-gradient(var(--mount), var(--mount-edge));
+        }
+
+        .dots {
+            grid-column: 2;
+            display: flex;
+            gap: 4px;
+        }
+
+        /* Anchors, so the strip still answers a tap with scripting off. */
+        .dot {
+            width: 24px;
+            height: 44px;
+            display: grid;
+            place-items: center;
+        }
+
+        .dot::before {
+            content: "";
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--chrome-dim);
+            opacity: .45;
+        }
+
+        .dot[aria-current]::before { opacity: 1; }
+
+        .all {
+            grid-column: 3;
+            justify-self: end;
+            border-color: transparent;
+            padding: 0;
+            color: var(--chrome-dim);
+            text-decoration: underline;
+            text-underline-offset: 4px;
+        }
+
+        :focus-visible {
+            outline: 2px solid var(--chrome);
+            outline-offset: 3px;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .js .cell { transition: none; }
+        }
+
+        @media (max-width: 520px) {
+            .foot { grid-template-columns: 1fr; justify-items: center; gap: 2px; }
+            .dots, .all { grid-column: 1; justify-self: center; }
+            .all { min-height: 28px; }
         }
     |}</style>
 </head>
 <body>
-<h1>{carousel.heading}</h1>
-{#for name in carousel.slides}
-<img src="/c/{carousel.token}/slides/{name}" alt="" width="1080" height="1350">
-{/for}
+<header class="rail">
+    <h1>{carousel.heading}</h1>
+    <p class="count"><span id="at">1</span>/{carousel.slides.size}</p>
+</header>
+
+<div class="stage">
+    <button class="arrow back" type="button" aria-label="{carousel.previous}">&#8592;</button>
+    <ul class="strip" id="strip" tabindex="0">
+        {#for slide in carousel.slides}
+        <li class="cell" id="s{slide.number}">
+            <div class="shot">
+                <img src="{slide.url}" alt="{slide.label}" width="1080" height="1350">
+                <button class="tap back" type="button" aria-label="{carousel.previous}"></button>
+                <button class="tap on" type="button" aria-label="{carousel.next}"></button>
+            </div>
+            <a class="save" href="{slide.downloadUrl}" download>{slide.download}</a>
+        </li>
+        {/for}
+    </ul>
+    <button class="arrow on" type="button" aria-label="{carousel.next}">&#8594;</button>
+</div>
+
+<footer class="foot">
+    <nav class="dots">
+        {#for slide in carousel.slides}
+        <a class="dot" href="#s{slide.number}" aria-label="{slide.label}"></a>
+        {/for}
+    </nav>
+    <a class="all" href="{carousel.archiveUrl}" download>{carousel.downloadAll}</a>
+</footer>
+
+<script>{|
+    (function () {
+        var strip = document.getElementById("strip");
+        var cells = Array.prototype.slice.call(strip.children);
+        var dots = Array.prototype.slice.call(document.querySelectorAll(".dot"));
+        var arrows = Array.prototype.slice.call(document.querySelectorAll(".arrow"));
+        var at = document.getElementById("at");
+        var calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+        var current = 0;
+        var ticking = false;
+
+        function mark(i) {
+            current = i;
+            at.textContent = i + 1;
+            cells.forEach(function (cell, n) { cell.classList.toggle("at", n === i); });
+            dots.forEach(function (dot, n) {
+                if (n === i) { dot.setAttribute("aria-current", "true"); } else { dot.removeAttribute("aria-current"); }
+            });
+            arrows[0].disabled = i === 0;
+            arrows[1].disabled = i === cells.length - 1;
+        }
+
+        function show(i) {
+            var next = Math.max(0, Math.min(cells.length - 1, i));
+            // Mark before scrolling: a second press must count from where this one is going,
+            // not from where the strip still is.
+            mark(next);
+            cells[next].scrollIntoView({
+                behavior: calm.matches ? "auto" : "smooth",
+                inline: "center",
+                block: "nearest"
+            });
+        }
+
+        // The Slide whose middle sits closest to the middle of the strip is the one being read.
+        function nearest() {
+            var middle = strip.scrollLeft + strip.clientWidth / 2;
+            var best = 0;
+            var closest = Infinity;
+            cells.forEach(function (cell, n) {
+                var away = Math.abs(cell.offsetLeft + cell.offsetWidth / 2 - middle);
+                if (away < closest) { closest = away; best = n; }
+            });
+            return best;
+        }
+
+        strip.addEventListener("scroll", function () {
+            if (ticking) { return; }
+            ticking = true;
+            requestAnimationFrame(function () { ticking = false; mark(nearest()); });
+        }, {passive: true});
+
+        strip.addEventListener("keydown", function (e) {
+            if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") { return; }
+            e.preventDefault();
+            show(current + (e.key === "ArrowRight" ? 1 : -1));
+        });
+
+        dots.forEach(function (dot, n) {
+            dot.addEventListener("click", function (e) { e.preventDefault(); show(n); });
+        });
+
+        document.querySelectorAll(".arrow, .tap").forEach(function (button) {
+            button.addEventListener("click", function () {
+                show(current + (button.classList.contains("on") ? 1 : -1));
+            });
+        });
+
+        mark(0);
+    })();
+|}</script>
 </body>
 </html>

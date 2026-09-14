@@ -14,13 +14,20 @@ import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
 import org.junit.jupiter.api.Test;
 
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
 import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.zip.ZipInputStream;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 @QuarkusTest
 @QuarkusTestResource(BotApiMock.class)
@@ -57,8 +64,8 @@ class CarouselPageTest {
                 .contentType(containsString("text/html"))
                 .body(containsString("<meta name=\"robots\" content=\"noindex\">"))
                 .body(containsString(CarouselView.HEADING.formatted(id)))
-                .body(containsString("/c/%s/slides/%s".formatted(token, COVER)))
-                .body(containsString("/c/%s/slides/%s".formatted(token, SECOND)));
+                .body(containsString(SlideView.URL.formatted(token, COVER)))
+                .body(containsString(SlideView.URL.formatted(token, SECOND)));
     }
 
     @Test
@@ -72,10 +79,29 @@ class CarouselPageTest {
     }
 
     @Test
+    void offersEverySlideAndTheWholeCarousel() {
+        final var id = publish(COVER, SECOND);
+        final var token = token(id);
+
+        given().get("/c/" + token)
+                .then()
+                .statusCode(200)
+                .body(containsString(SlideView.DOWNLOAD))
+                .body(containsString(SlideView.LABEL.formatted(1)))
+                .body(containsString(SlideView.LABEL.formatted(2)))
+                .body(containsString(SlideView.DOWNLOAD_URL.formatted(token, COVER)))
+                .body(containsString(SlideView.DOWNLOAD_URL.formatted(token, SECOND)))
+                .body(containsString(CarouselView.DOWNLOAD_ALL))
+                .body(containsString(CarouselView.ARCHIVE_URL.formatted(token)))
+                .body(containsString(CarouselView.PREVIOUS))
+                .body(containsString(CarouselView.NEXT));
+    }
+
+    @Test
     void servesASlideAsPng() {
         final var id = publish(COVER, SECOND);
 
-        final var served = given().get("/c/%s/slides/%s".formatted(token(id), COVER))
+        final var served = given().get(SlideView.URL.formatted(token(id), COVER))
                 .then()
                 .statusCode(200)
                 .contentType(containsString("image/png"))
@@ -86,18 +112,71 @@ class CarouselPageTest {
     }
 
     @Test
+    void servesASlideAsAFile() {
+        final var id = publish(COVER, SECOND);
+
+        final var served = given().get(SlideView.DOWNLOAD_URL.formatted(token(id), COVER))
+                .then()
+                .statusCode(200)
+                .contentType(containsString("image/png"))
+                .header("Cache-Control", containsString("max-age"))
+                .header("Content-Disposition",
+                        CarouselResource.ATTACHMENT.formatted(Download.SLIDE.formatted(id, COVER)))
+                .extract().asByteArray();
+
+        assertArrayEquals(PNG, served);
+    }
+
+    @Test
+    void servesTheCarouselAsAnArchive() throws IOException {
+        final var id = publish(COVER, SECOND);
+
+        final var archive = given().get(CarouselView.ARCHIVE_URL.formatted(token(id)))
+                .then()
+                .statusCode(200)
+                .contentType(containsString("application/zip"))
+                .header("Content-Disposition",
+                        CarouselResource.ATTACHMENT.formatted(Download.ARCHIVE.formatted(id)))
+                .extract().asByteArray();
+
+        try (var zip = new ZipInputStream(new ByteArrayInputStream(archive))) {
+            assertEquals(COVER, zip.getNextEntry().getName());
+            assertArrayEquals(PNG, zip.readAllBytes());
+            assertEquals(SECOND, zip.getNextEntry().getName());
+            assertArrayEquals(PNG, zip.readAllBytes());
+            assertNull(zip.getNextEntry());
+        }
+    }
+
+    @Test
+    void keepsTheTextOutOfTheArchive() {
+        final var id = publish(COVER, SECOND);
+
+        final var archive = given().get(CarouselView.ARCHIVE_URL.formatted(token(id)))
+                .then()
+                .statusCode(200)
+                .extract().asByteArray();
+
+        assertFalse(new String(archive, StandardCharsets.ISO_8859_1).contains(TEXT));
+    }
+
+    @Test
     void answersNothingToAnUnknownToken() {
         given().get("/c/deadbeef").then().statusCode(404);
-        given().get("/c/deadbeef/slides/" + COVER).then().statusCode(404);
+        given().get(SlideView.URL.formatted("deadbeef", COVER)).then().statusCode(404);
+        given().get(SlideView.DOWNLOAD_URL.formatted("deadbeef", COVER)).then().statusCode(404);
+        given().get(CarouselView.ARCHIVE_URL.formatted("deadbeef")).then().statusCode(404);
     }
 
     @Test
     void answersNothingToASlideOfAnotherCarousel() {
-        final var own = publish(COVER, SECOND);
-        final var other = publish(FOREIGN, SECOND);
+        final var own = token(publish(COVER, SECOND));
+        final var other = token(publish(FOREIGN, SECOND));
 
-        given().get("/c/%s/slides/%s".formatted(token(own), FOREIGN)).then().statusCode(404);
-        given().get("/c/%s/slides/%s".formatted(token(other), FOREIGN)).then().statusCode(200);
+        given().get(SlideView.URL.formatted(own, FOREIGN)).then().statusCode(404);
+        given().get(SlideView.URL.formatted(other, FOREIGN)).then().statusCode(200);
+        given().get(SlideView.DOWNLOAD_URL.formatted(own, FOREIGN)).then().statusCode(404);
+        given().get(SlideView.DOWNLOAD_URL.formatted(other, FOREIGN)).then().statusCode(200);
     }
 
     private long publish(final String cover, final String second) {
