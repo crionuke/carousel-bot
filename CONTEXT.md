@@ -18,6 +18,13 @@ Anything an Author sends the bot in a private chat, stored as Telegram delivered
 a `/start`, a photo, a sticker, a button press. A Task refers to the Message its Text came in.
 _Avoid_: Update, event, input, log
 
+**Start parameter**:
+What follows `/start` in the Message a `t.me/<bot>?start=…` link opens the bot with, trimmed and taken whole. The
+bot reads it as a Task's token: one naming a Carousel has that Carousel sent to whoever started the bot, after the
+invitation and whoever the Task's Author is; one naming nothing adds nothing to the invitation. It is stored
+nowhere but in the Message and is never parsed.
+_Avoid_: Deep link, payload, argument, referral
+
 **Service Message**:
 A message the chat is better off without once it has been read: a reply the bot writes about itself — the
 confirmation under a Text, `Задача создана`, the answer to `/start`, `/balance`, `/contact` and `/status` — and
@@ -33,8 +40,10 @@ _Avoid_: Notice, system message, bot reply, ephemeral
 **Carousel**:
 The set of Slides drawn from one Text with one Template, in order, handed to the Author as one album. It holds at
 most ten Slides — what Telegram fits in one album — and the first is its cover: it alone carries the caption, which
-names the Task and holds the address of its Page where there is one. A Carousel the Author has been handed also has
-a Page.
+names the Task, holds the address of its Page where there is one and, where the bot knows its own username, the
+`Поделиться` link: Telegram's share dialog on the bot's link with the Task's token as the Start parameter. A
+Carousel the Author has been handed also has a Page. A Carousel handed over by its Start parameter names no Task
+in its caption: the title the Worker wrote, or `Карусель №N`, and never the Text.
 _Avoid_: Album, set, images, deck
 
 **Page**:
@@ -44,6 +53,7 @@ reads the address in the album's own caption and passes it on; whoever holds it 
 one at a time or the whole Carousel at once — into the gallery of a phone whose browser hands files to the system
 sheet, and as files to keep, a Slide or the whole Carousel as one archive, where it does not. Nothing else travels
 with them.
+The same token, as a Start parameter, hands the Carousel over inside Telegram.
 A Page is `noindex` and never carries the Text. It names its Task by number, and beside that number the title
 where the Worker wrote one — never the stand-in, because a title the Worker never wrote is the head of the Text;
 a Carousel left unnamed is `Карусель №N` and nothing more. A Page is offered only where the service knows its own

@@ -230,11 +230,17 @@ class CarouselTest {
 
     private String caption(final long id, final String title, final int slides) {
         return CarouselService.DELIVERED.formatted(id, title, slides) + "\n"
-                + CarouselService.PAGE.formatted(pageLink(id));
+                + CarouselService.PAGE.formatted(pageLink(id)) + "\n"
+                + CarouselService.FORWARD.formatted(shareLink(id));
     }
 
     private String pageLink(final long id) {
         return "<a href=\"%s/c/%s\">%s</a>".formatted(BotApiMock.SITE_BASE_URL, token(id), CarouselService.OPEN);
+    }
+
+    private String shareLink(final long id) {
+        return "<a href=\"https://t.me/share/url?url=https%%3A%%2F%%2Ft.me%%2F%s%%3Fstart%%3D%s\">%s</a>"
+                .formatted(BotApiMock.BOT_USERNAME, token(id), CarouselService.SHARE);
     }
 
     private static String json(final String value) {

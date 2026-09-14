@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 import java.util.Objects;
 
+import static com.github.tomakehurst.wiremock.client.WireMock.aMultipart;
 import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
 import static com.github.tomakehurst.wiremock.client.WireMock.get;
 import static com.github.tomakehurst.wiremock.client.WireMock.matchingJsonPath;
@@ -58,6 +59,8 @@ class StartTest {
         assertNull(author.getUsername());
         awaitReplies(100, AuthorService.INVITATION, 1);
         awaitMessages(author, "/start param");
+        BotApiMock.server.verify(0, postRequestedFor(urlPathEqualTo("/sendMediaGroup"))
+                .withRequestBodyPart(aMultipart().withName("chat_id").withBody(equalTo("100")).build()));
     }
 
     @Test

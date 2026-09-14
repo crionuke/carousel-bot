@@ -19,3 +19,8 @@ already in the album caption that carries the link, so a reader who has the addr
 
 The Page names its Task by number beside that title, is `noindex` and is linked from nowhere; the Slides
 themselves are drawn to be read by strangers, and the Text is not.
+
+The same token travels inside Telegram: the album's caption offers `Поделиться`, Telegram's share dialog on
+`t.me/<bot>?start=<token>`, and the bot answers that Start parameter with the Carousel as an album into whoever's
+chat, its own Author's included. The guard is the same — whoever holds the token gets the Slides — and so is the
+title rule: the shared caption carries the line the Worker wrote or `Карусель №N`, never the head of the Text.

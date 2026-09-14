@@ -13,10 +13,11 @@ public record SendMediaGroupRequest(long chatId, ReplyParameters replyParameters
 
     public ClientMultipartForm toForm(final ObjectMapper objectMapper) {
         try {
-            final var form = ClientMultipartForm.create()
-                    .attribute("chat_id", String.valueOf(chatId), null)
-                    .attribute("reply_parameters", objectMapper.writeValueAsString(replyParameters), null)
-                    .attribute("media", objectMapper.writeValueAsString(media), null);
+            final var form = ClientMultipartForm.create().attribute("chat_id", String.valueOf(chatId), null);
+            if (replyParameters != null) {
+                form.attribute("reply_parameters", objectMapper.writeValueAsString(replyParameters), null);
+            }
+            form.attribute("media", objectMapper.writeValueAsString(media), null);
             files.forEach(file -> form.binaryFileUpload(file.name(), file.name(), Buffer.buffer(file.content()),
                     "image/png"));
             return form;

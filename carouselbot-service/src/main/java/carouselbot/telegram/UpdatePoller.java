@@ -2,6 +2,7 @@ package carouselbot.telegram;
 
 import carouselbot.author.AuthorService;
 import carouselbot.balance.BalanceService;
+import carouselbot.carousel.CarouselService;
 import carouselbot.contact.ContactService;
 import carouselbot.log.Trace;
 import carouselbot.message.MessageService;
@@ -18,6 +19,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.eclipse.microprofile.rest.client.inject.RestClient;
 
+import java.util.Optional;
+
 @ApplicationScoped
 @RequiredArgsConstructor
 @Slf4j
@@ -33,6 +36,7 @@ public class UpdatePoller {
     private final ObjectMapper objectMapper;
     private final AuthorService authors;
     private final BalanceService balances;
+    private final CarouselService carousels;
     private final ContactService contacts;
     private final MessageService messages;
     private final ServiceMessages serviceMessages;
@@ -114,6 +118,7 @@ public class UpdatePoller {
         }
         if (isCommand(text, START)) {
             authors.greet(author);
+            parameterOf(text).ifPresent(token -> carousels.share(author, token));
         } else if (isCommand(text, BALANCE)) {
             balances.report(author);
         } else if (isCommand(text, CONTACT)) {
@@ -158,6 +163,11 @@ public class UpdatePoller {
     private boolean isCommand(final String text, final String command) {
         final var head = text.split(" ", 2)[0];
         return head.equals(command) || head.startsWith(command + "@");
+    }
+
+    private static Optional<String> parameterOf(final String text) {
+        final var parts = text.split(" ", 2);
+        return parts.length < 2 || parts[1].isBlank() ? Optional.empty() : Optional.of(parts[1].strip());
     }
 
     private void pause() {

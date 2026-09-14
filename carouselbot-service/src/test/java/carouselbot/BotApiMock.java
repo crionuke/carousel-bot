@@ -24,6 +24,7 @@ public class BotApiMock implements QuarkusTestResourceLifecycleManager {
     public static final long FOURTH_ADMIN_TELEGRAM_ID = 4;
     public static final String CONTACT_TEXT = "@carouselbot_admin";
     public static final String SITE_BASE_URL = "https://carousel.test";
+    public static final String BOT_USERNAME = "carouselbot_test_bot";
 
     public static final AtomicLong updateIds = new AtomicLong();
     public static final AtomicLong messageIds = new AtomicLong();
@@ -48,7 +49,8 @@ public class BotApiMock implements QuarkusTestResourceLifecycleManager {
                 "admin.telegram-ids", ADMIN_TELEGRAM_ID + "," + SECOND_ADMIN_TELEGRAM_ID + ","
                         + THIRD_ADMIN_TELEGRAM_ID + "," + FOURTH_ADMIN_TELEGRAM_ID,
                 "contact.text", CONTACT_TEXT,
-                "site.base-url", SITE_BASE_URL);
+                "site.base-url", SITE_BASE_URL,
+                "telegram.bot-username", BOT_USERNAME);
     }
 
     @Override

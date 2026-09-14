@@ -2,6 +2,7 @@
 paths:
   - "carouselbot-service/src/main/java/carouselbot/telegram/UpdatePoller.java"
   - "carouselbot-service/src/main/java/carouselbot/author/*.java"
+  - "carouselbot-service/src/main/java/carouselbot/carousel/CarouselService.java"
   - "carouselbot-service/src/main/java/carouselbot/balance/*.java"
   - "carouselbot-service/src/main/java/carouselbot/contact/*.java"
   - "carouselbot-service/src/main/java/carouselbot/status/*.java"
@@ -11,8 +12,13 @@ paths:
 
 - A Message is a command only when its first word is the command itself or the command with `@` and a bot name —
   `/startgroup` and `/balanced` are ordinary Messages, `/start@carouselbot` is the start command.
-- What follows the command is not read: nothing stores it, matches it or answers to it.
-- `/start` is answered with `AuthorService.INVITATION`, the same to every Author; `/balance` with the Author's
+- Only `/start` reads what follows it: the Start parameter, trimmed of surrounding whitespace, looked up whole as
+  a Task token through `TaskService.getByToken` — nothing parses it, matches it against a pattern or stores it
+  apart from the Message it came in. What follows `/balance`, `/contact` and `/status` is not read.
+- `/start` is answered with `AuthorService.INVITATION`, the same to every Author; a Start parameter naming a
+  Carousel is then answered with that Carousel as an album into the starter's chat, whoever the Task's Author
+  is, the caption naming the title the Worker wrote or `Карусель №N` and never the Text; a Start parameter
+  naming nothing adds nothing to the invitation. `/balance` is answered with the Author's
   Balance, or with `BalanceService.UNLIMITED` for an Admin; `/contact` with `contact.text`, or with
   `ContactService.NO_CONTACT` when the key is unset or blank; `/status` with the Author's own Tasks — every
   `WAITING` and `IN_WORK` one, then the three finished last — under one `StatusService.REFRESH` button. A

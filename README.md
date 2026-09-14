@@ -112,12 +112,12 @@ that creates a Task takes one, and a Failure gives it back — so the Balance co
 queue. At zero the bot answers a Text with a refusal instead of the buttons and names `contact.text` to ask.
 An Admin spends nothing and hears their Balance is unlimited.
 
-| Command    | Answer                                      |
-|------------|---------------------------------------------|
-| `/start`   | What the bot does, the same to every Author |
-| `/balance` | Carousels left, or unlimited for an Admin   |
-| `/contact` | `contact.text`, or that none is configured  |
-| `/status`  | The Author's Tasks, with a refresh button   |
+| Command    | Answer                                                                                                       |
+|------------|--------------------------------------------------------------------------------------------------------------|
+| `/start`   | What the bot does, the same to every Author; with a Carousel's token after it, that Carousel as an album too |
+| `/balance` | Carousels left, or unlimited for an Admin                                                                    |
+| `/contact` | `contact.text`, or that none is configured                                                                   |
+| `/status`  | The Author's Tasks, with a refresh button                                                                    |
 
 Every command takes the `@botname` suffix; the command list Telegram shows comes from
 [`bot_setup.sh`](#bot-setup). Nothing in the bot refills a Balance — an Admin does it in the database:
@@ -147,6 +147,11 @@ no button can carry it, and a caption travels with the Slides when the album is 
 `parse_mode=HTML` and the Task's title is escaped into it — that title is the head of the Text whenever the Worker
 wrote none, and an unescaped `<` costs the whole album, not just the link. With `site.base-url` unset the page
 still answers, the caption simply carries no link.
+
+A third line, `Поделиться`, opens Telegram's share dialog on `t.me/<username>?start=<token>`; whoever opens that
+link gets the invitation and then the Carousel as an album, whoever drew it. The line needs
+`telegram.bot-username` and is omitted without it. The shared album's caption names the title the Worker wrote or
+`Карусель №N` and never the Text, for the same reason the page does not.
 
 ## API
 
@@ -194,16 +199,17 @@ docker exec carouselbot_service curl --fail-with-body --silent http://localhost:
 
 carouselbot-service, [application.yaml](carouselbot-service/src/main/resources/application.yaml):
 
-| Property                       | Default                  | Meaning                                         |
-|--------------------------------|--------------------------|-------------------------------------------------|
-| `admin.telegram-ids`           | `${ADMIN_TELEGRAM_IDS:}` | Telegram ids of the Admins, comma-separated     |
-| `balance.initial`              | `${BALANCE_INITIAL:5}`   | Carousels a new Author starts with              |
-| `contact.text`                 | `${CONTACT_TEXT:}`       | How to reach the maintainer                     |
-| `site.base-url`                | `${SITE_BASE_URL:}`      | Where the service answers on the public internet |
-| `template.root`                | `templates`              | Classpath directory the Templates are read from |
-| `telegram.bot-token`           | `${TELEGRAM_BOT_TOKEN}`  | Telegram Bot API token                          |
-| `telegram.poll-timeout`        | `30`                     | `getUpdates` long-poll timeout, seconds         |
-| `telegram.service-message-ttl` | `5m`                     | How long a Service Message stays in the chat    |
+| Property                       | Default                     | Meaning                                                                      |
+|--------------------------------|-----------------------------|------------------------------------------------------------------------------|
+| `admin.telegram-ids`           | `${ADMIN_TELEGRAM_IDS:}`    | Telegram ids of the Admins, comma-separated                                  |
+| `balance.initial`              | `${BALANCE_INITIAL:5}`      | Carousels a new Author starts with                                           |
+| `contact.text`                 | `${CONTACT_TEXT:}`          | How to reach the maintainer                                                  |
+| `site.base-url`                | `${SITE_BASE_URL:}`         | Where the service answers on the public internet                             |
+| `template.root`                | `templates`                 | Classpath directory the Templates are read from                              |
+| `telegram.bot-token`           | `${TELEGRAM_BOT_TOKEN}`     | Telegram Bot API token                                                       |
+| `telegram.bot-username`        | `${TELEGRAM_BOT_USERNAME:}` | The bot's username without `@`; without it the caption carries no share link |
+| `telegram.poll-timeout`        | `30`                        | `getUpdates` long-poll timeout, seconds                                      |
+| `telegram.service-message-ttl` | `5m`                        | How long a Service Message stays in the chat                                 |
 
 The datasource is filled by `DATASOURCE_JDBC_URL`, `DATASOURCE_USERNAME` and `DATASOURCE_PASSWORD`; a local run
 leaves them unset and gets a Dev Services Postgres.
@@ -318,6 +324,7 @@ What dev-server carries for it — `bundle/compose.yaml`:
       DATASOURCE_USERNAME: carouselbot
       DATASOURCE_PASSWORD: "${CAROUSELBOT_DB_PASSWORD}"
       TELEGRAM_BOT_TOKEN: "${CAROUSELBOT_TELEGRAM_BOT_TOKEN}"
+      TELEGRAM_BOT_USERNAME: "${CAROUSELBOT_TELEGRAM_BOT_USERNAME}"
       ADMIN_TELEGRAM_IDS: "${CAROUSELBOT_ADMIN_TELEGRAM_IDS}"
       CONTACT_TEXT: "${CAROUSELBOT_CONTACT_TEXT}"
       SITE_BASE_URL: https://carousel.example.com
@@ -341,7 +348,7 @@ What dev-server carries for it — `bundle/compose.yaml`:
       CLAUDE_CODE_OAUTH_TOKEN: "${CAROUSELBOT_CLAUDE_CODE_OAUTH_TOKEN}"
 ```
 
-plus `carouselbot_postgres:` and `carouselbot_worker_tasks:` under `volumes:`, the seven `CAROUSELBOT_*` variables
+plus `carouselbot_postgres:` and `carouselbot_worker_tasks:` under `volumes:`, the eight `CAROUSELBOT_*` variables
 in its `.env`, and in `envoy.yaml` a virtual host and a cluster:
 
 ```yaml

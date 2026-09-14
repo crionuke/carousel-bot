@@ -1,5 +1,6 @@
 package carouselbot.carousel;
 
+import carouselbot.author.Author;
 import carouselbot.message.Message;
 import carouselbot.servicemessage.ServiceMessages;
 import carouselbot.site.CarouselLink;
@@ -15,6 +16,7 @@ import carouselbot.telegram.InputMediaPhoto;
 import carouselbot.telegram.ReplyParameters;
 import carouselbot.telegram.SendMediaGroupRequest;
 import carouselbot.telegram.SendMessageRequest;
+import carouselbot.telegram.ShareLink;
 import carouselbot.telegram.TelegramApi;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -25,7 +27,9 @@ import org.eclipse.microprofile.rest.client.inject.RestClient;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 @ApplicationScoped
 @RequiredArgsConstructor
@@ -33,13 +37,18 @@ import java.util.stream.IntStream;
 public class CarouselService {
 
     public static final String DELIVERED = "Задача №%d «%s»: карусель из %d слайдов.";
+    public static final String SHARED_TITLED = "«%s» — карусель из %d слайдов.";
+    public static final String SHARED_UNNAMED = "Карусель №%d из %d слайдов.";
     public static final String PAGE = "%s — без сжатия Telegram.";
     public static final String OPEN = "Открыть карусель";
+    public static final String FORWARD = "%s — отправить карусель в другой чат.";
+    public static final String SHARE = "Поделиться";
     public static final String FAILED = "Задача №%d не выполнена.";
 
     private final TaskService tasks;
     private final SlideService slides;
     private final CarouselLink links;
+    private final ShareLink shareLinks;
     private final ServiceMessages serviceMessages;
     private final ObjectMapper objectMapper;
     @RestClient
@@ -63,18 +72,34 @@ public class CarouselService {
     public void deliver(final long taskId) {
         final var task = tasks.getRequired(taskId);
         final var message = task.getMessage();
-        final var files = slides.listOfTask(taskId).stream().map(CarouselService::fileOf).toList();
-        final var caption = captionOf(taskId, task.getTitle(), files.size(), links.get(task.getToken()));
-        final var media = IntStream.range(0, files.size())
-                .mapToObj(i -> i == 0 ? InputMediaPhoto.of(files.get(i), caption) : InputMediaPhoto.of(files.get(i)))
-                .toList();
+        final var files = filesOf(taskId);
+        final var caption = captionOf(taskId, task.getTitle(), files.size(), links.get(task.getToken()),
+                shareLinks.get(task.getToken()));
         try {
-            telegramApi.sendMediaGroup(new SendMediaGroupRequest(message.getChatId(), replyTo(message), media, files)
-                    .toForm(objectMapper));
+            sendAlbum(message.getChatId(), replyTo(message), files, caption);
             log.info("Task {} album sent: {} slides", taskId, files.size());
             deleteNotice(task);
         } catch (final Exception e) {
             log.error("Task {} album not sent: {}", taskId, e.getMessage(), e);
+        }
+    }
+
+    @Transactional
+    public void share(final Author author, final String token) {
+        final var found = tasks.getByToken(token);
+        if (found.isEmpty()) {
+            log.warn("Nothing shared with author {}: unknown start parameter", author.getId());
+            return;
+        }
+        final var task = found.get();
+        final var files = filesOf(task.getId());
+        final var caption = sharedCaptionOf(task.getId(), task.getWrittenTitle(), files.size(), links.get(token),
+                shareLinks.get(token));
+        try {
+            sendAlbum(author.getChatId(), null, files, caption);
+            log.info("Task {} album shared with author {}: {} slides", task.getId(), author.getId(), files.size());
+        } catch (final Exception e) {
+            log.error("Task {} album not shared with author {}: {}", task.getId(), author.getId(), e.getMessage(), e);
         }
     }
 
@@ -92,13 +117,40 @@ public class CarouselService {
         }
     }
 
+    private List<InputFile> filesOf(final long taskId) {
+        return slides.listOfTask(taskId).stream().map(CarouselService::fileOf).toList();
+    }
+
+    private void sendAlbum(final long chatId, final ReplyParameters reply, final List<InputFile> files,
+                           final String caption) {
+        final var media = IntStream.range(0, files.size())
+                .mapToObj(i -> i == 0 ? InputMediaPhoto.of(files.get(i), caption) : InputMediaPhoto.of(files.get(i)))
+                .toList();
+        telegramApi.sendMediaGroup(new SendMediaGroupRequest(chatId, reply, media, files).toForm(objectMapper));
+    }
+
     private void deleteNotice(final Task task) {
         task.getNoticeMessageId().ifPresent(id -> serviceMessages.delete(task.getMessage().getChatId(), id));
     }
 
-    static String captionOf(final long taskId, final String title, final int slides, final Optional<String> link) {
-        final var delivered = DELIVERED.formatted(taskId, Html.escape(title), slides);
-        return link.map(url -> delivered + "\n" + PAGE.formatted(Html.link(OPEN, url))).orElse(delivered);
+    static String captionOf(final long taskId, final String title, final int slides, final Optional<String> page,
+                            final Optional<String> share) {
+        return lines(DELIVERED.formatted(taskId, Html.escape(title), slides), page, share);
+    }
+
+    static String sharedCaptionOf(final long taskId, final Optional<String> title, final int slides,
+                                  final Optional<String> page, final Optional<String> share) {
+        final var head = title.map(written -> SHARED_TITLED.formatted(Html.escape(written), slides))
+                .orElse(SHARED_UNNAMED.formatted(taskId, slides));
+        return lines(head, page, share);
+    }
+
+    private static String lines(final String head, final Optional<String> page, final Optional<String> share) {
+        return Stream.of(Optional.of(head),
+                        page.map(url -> PAGE.formatted(Html.link(OPEN, url))),
+                        share.map(url -> FORWARD.formatted(Html.link(SHARE, url))))
+                .flatMap(Optional::stream)
+                .collect(Collectors.joining("\n"));
     }
 
     private static InputFile fileOf(final Slide slide) {
