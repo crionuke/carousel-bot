@@ -2,6 +2,8 @@ package carouselbot.telegram;
 
 public final class Html {
 
+    public static final String MODE = "HTML";
+
     private Html() {
     }
 

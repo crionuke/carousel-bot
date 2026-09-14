@@ -149,6 +149,11 @@ no button can carry it, and a caption travels with the Slides when the album is 
 wrote none, and an unescaped `<` costs the whole album, not just the link. With `site.base-url` unset the page
 still answers, the caption simply carries no link.
 
+The same address rides in `/status`, where the title of a finished Task is itself the link, so a Carousel is opened
+long after its album has scrolled away. That message and the notice of a new Task go with `parse_mode=HTML` too,
+every title in them escaped, and with the link preview turned off — a list of Carousels is no place for a preview
+card of the first one.
+
 A third line, `Поделиться`, opens Telegram's share dialog on `t.me/<username>?start=<token>`; whoever opens that
 link gets the invitation and then the Carousel as an album, whoever drew it. The line needs
 `telegram.bot-username` and is omitted without it. The shared album's caption names the title the Worker wrote or

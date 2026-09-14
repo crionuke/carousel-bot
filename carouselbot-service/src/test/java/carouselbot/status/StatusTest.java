@@ -8,10 +8,12 @@ import carouselbot.balance.BalanceService;
 import carouselbot.message.Message;
 import carouselbot.message.MessageRepository;
 import carouselbot.servicemessage.ServiceMessageRepository;
+import carouselbot.site.CarouselLink;
 import carouselbot.task.Task;
 import carouselbot.task.TaskRepository;
 import carouselbot.task.TaskService;
 import carouselbot.task.Title;
+import carouselbot.telegram.Html;
 import com.github.tomakehurst.wiremock.matching.RequestPatternBuilder;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.common.QuarkusTestResource;
@@ -43,7 +45,10 @@ class StatusTest {
     static final long TITLED = 603;
     static final long TASK_REFRESHING = 604;
     static final long FOREIGN = 605;
+    static final long READY = 606;
+    static final long MARKUP = 607;
     static final long STATUS_MESSAGE_ID = 888;
+    static final String TOKEN = "1f2e3d4c5b6a7908";
     static final String TEMPLATE = "basic";
     static final String LONG_TEXT = "Пять привычек, которые сделают день продуктивнее любой системы планирования";
 
@@ -64,6 +69,9 @@ class StatusTest {
 
     @Inject
     BalanceConfig config;
+
+    @Inject
+    CarouselLink links;
 
     @Test
     void statusListsTheQueueTheTaskInWorkAndTheThreeLastFinished() {
@@ -97,6 +105,28 @@ class StatusTest {
 
         awaitSnapshot(TITLED,
                 line(done, "Привычки", StatusService.STATUS_DONE, finished(StatusService.MINUTES_AGO.formatted(4))));
+    }
+
+    @Test
+    void statusNamesAReadyCarouselByALinkToItsPage() {
+        final var author = recordAuthor(READY);
+        final var ready = tokened(task(author, "Готовая", Task.Status.DONE, minutesAgo(9), minutesAgo(8)), TOKEN);
+
+        sendText(READY, "/status");
+
+        awaitSnapshot(READY, linkedLine(ready, "Готовая", TOKEN, StatusService.STATUS_DONE,
+                finished(StatusService.MINUTES_AGO.formatted(8))));
+    }
+
+    @Test
+    void statusEscapesATitleTelegramWouldReadAsMarkup() {
+        final var author = recordAuthor(MARKUP);
+        final var done = task(author, "Теги <b> и <i>", Task.Status.DONE, minutesAgo(6), minutesAgo(5));
+
+        sendText(MARKUP, "/status");
+
+        awaitSnapshot(MARKUP, line(done, "Теги <b> и <i>", StatusService.STATUS_DONE,
+                finished(StatusService.MINUTES_AGO.formatted(5))));
     }
 
     @Test
@@ -180,6 +210,8 @@ class StatusTest {
                         .withRequestBody(matchingJsonPath("$.chat_id", equalTo(String.valueOf(chatId))))
                         .withRequestBody(matchingJsonPath("$.message_id", equalTo(String.valueOf(STATUS_MESSAGE_ID))))
                         .withRequestBody(matchingJsonPath("$.text", equalTo(text)))
+                        .withRequestBody(matchingJsonPath("$.parse_mode", equalTo(Html.MODE)))
+                        .withRequestBody(matchingJsonPath("$.link_preview_options.is_disabled", equalTo("true")))
                         .withRequestBody(matchingJsonPath("$.reply_markup.inline_keyboard[0][0].callback_data",
                                 equalTo(data)))));
     }
@@ -219,7 +251,13 @@ class StatusTest {
     }
 
     private static String line(final Task task, final String title, final String status, final String ago) {
-        return StatusService.LINE.formatted(task.getId(), title, status, ago);
+        return StatusService.LINE.formatted(task.getId(), Html.escape(title), status, ago);
+    }
+
+    private String linkedLine(final Task task, final String title, final String token, final String status,
+                              final String ago) {
+        final var link = Html.link(title, links.get(token).orElseThrow());
+        return StatusService.LINE.formatted(task.getId(), link, status, ago);
     }
 
     private static Instant minutesAgo(final int minutes) {
@@ -241,7 +279,9 @@ class StatusTest {
     private RequestPatternBuilder sent(final long chatId, final String text) {
         return postRequestedFor(urlPathEqualTo("/sendMessage"))
                 .withRequestBody(matchingJsonPath("$.chat_id", equalTo(String.valueOf(chatId))))
-                .withRequestBody(matchingJsonPath("$.text", equalTo(text)));
+                .withRequestBody(matchingJsonPath("$.text", equalTo(text)))
+                .withRequestBody(matchingJsonPath("$.parse_mode", equalTo(Html.MODE)))
+                .withRequestBody(matchingJsonPath("$.link_preview_options.is_disabled", equalTo("true")));
     }
 
     private Author recordAuthor(final long telegramId) {
@@ -267,6 +307,11 @@ class StatusTest {
 
     private Task titled(final Task task, final String title) {
         QuarkusTransaction.requiringNew().run(() -> tasks.update("title = ?1 where id = ?2", title, task.getId()));
+        return task;
+    }
+
+    private Task tokened(final Task task, final String token) {
+        QuarkusTransaction.requiringNew().run(() -> tasks.update("token = ?1 where id = ?2", token, task.getId()));
         return task;
     }
 

@@ -25,6 +25,10 @@ paths:
   `WAITING` Task names how many Tasks are ahead of it, and names nothing where it is first.
 - The `/status` answer is a snapshot: the button re-renders that same message and nothing else ever edits it; a
   Task with no title of its own is named by the head of its Text.
+- A Task whose Carousel has a Page is named in that line by a link to it — the title itself, and no other word.
+  A Task with no Page is named by its title alone, and so is every Task while `site.base-url` is unset. Both
+  snapshots go with `parse_mode=HTML` and no link preview, so every title in them is escaped: the title of a
+  Task nobody named is the head of the Text, and one stray `<` costs the whole message.
 - The notice that a Task was created is the other snapshot, of that Task alone: `StatusService.CREATED` and the
   Balance left, then the same line `/status` would give it, under a `StatusService.REFRESH` button of its own.
   The Task is named by number once, in that line. A press of either button re-dates the deletion of the message

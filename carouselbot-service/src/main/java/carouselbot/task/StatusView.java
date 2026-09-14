@@ -4,12 +4,12 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Optional;
 
-public record StatusView(long id, String title, Task.Status status, long ahead, Instant takenAt,
+public record StatusView(long id, String title, String token, Task.Status status, long ahead, Instant takenAt,
                          Instant finishedAt) {
 
     static StatusView of(final Task task, final long ahead) {
-        return new StatusView(task.getId(), task.getTitle(), task.getStatus(), ahead, task.getTakenAt(),
-                task.getFinishedAt());
+        return new StatusView(task.getId(), task.getTitle(), task.getToken(), task.getStatus(), ahead,
+                task.getTakenAt(), task.getFinishedAt());
     }
 
     public Optional<Duration> takenAgo() {

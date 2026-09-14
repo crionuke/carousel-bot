@@ -4,12 +4,14 @@ import carouselbot.author.Author;
 import carouselbot.balance.BalanceService;
 import carouselbot.message.Message;
 import carouselbot.servicemessage.ServiceMessages;
+import carouselbot.site.CarouselLink;
 import carouselbot.task.StatusView;
 import carouselbot.task.Task;
 import carouselbot.task.TaskService;
 import carouselbot.telegram.AnswerCallbackQueryRequest;
 import carouselbot.telegram.CallbackQuery;
 import carouselbot.telegram.EditMessageTextRequest;
+import carouselbot.telegram.Html;
 import carouselbot.telegram.InlineKeyboardButton;
 import carouselbot.telegram.SendMessageRequest;
 import carouselbot.telegram.TelegramApi;
@@ -19,7 +21,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.eclipse.microprofile.rest.client.inject.RestClient;
 
 import java.time.Duration;
-import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
@@ -50,6 +51,7 @@ public class StatusService {
 
     private final BalanceService balances;
     private final TaskService tasks;
+    private final CarouselLink links;
     private final ServiceMessages serviceMessages;
     @RestClient
     private final TelegramApi telegramApi;
@@ -59,14 +61,14 @@ public class StatusService {
     }
 
     public void report(final Author author) {
-        serviceMessages.send(SendMessageRequest.withButton(author.getChatId(), snapshot(author), refreshButton()));
+        serviceMessages.send(SendMessageRequest.html(author.getChatId(), snapshot(author), refreshButton()));
         log.info("Status reported to author {}", author.getId());
     }
 
     public void report(final Author author, final Message message, final Task task) {
         final var snapshot = taskSnapshot(author, task.getId()).orElseThrow();
-        serviceMessages.send(SendMessageRequest.reply(author.getChatId(), message.getTelegramMessageId(), snapshot,
-                        List.of(taskRefreshButton(task.getId()))))
+        serviceMessages.send(SendMessageRequest.htmlReply(author.getChatId(), message.getTelegramMessageId(), snapshot,
+                        taskRefreshButton(task.getId())))
                 .ifPresent(messageId -> tasks.attachNotice(task.getId(), messageId));
         log.info("Task {} reported to author {}", task.getId(), author.getId());
     }
@@ -86,8 +88,7 @@ public class StatusService {
         final var button = pressed.map(StatusService::taskRefreshButton).orElseGet(StatusService::refreshButton);
         serviceMessages.expire(chatId, messageId);
         try {
-            telegramApi.editMessageText(
-                    EditMessageTextRequest.withButton(chatId, messageId, snapshot.get(), button));
+            telegramApi.editMessageText(EditMessageTextRequest.html(chatId, messageId, snapshot.get(), button));
             log.info("Status {} re-rendered for author {}", messageId, author.getId());
         } catch (final Exception e) {
             log.warn("Status {} not re-rendered: {}", messageId, e.getMessage());
@@ -96,7 +97,7 @@ public class StatusService {
 
     private String snapshot(final Author author) {
         final var listed = tasks.listForAuthor(author.getId());
-        return listed.isEmpty() ? EMPTY : listed.stream().map(StatusService::line).collect(Collectors.joining("\n"));
+        return listed.isEmpty() ? EMPTY : listed.stream().map(this::line).collect(Collectors.joining("\n"));
     }
 
     private Optional<String> taskSnapshot(final Author author, final long taskId) {
@@ -123,8 +124,14 @@ public class StatusService {
         return new InlineKeyboardButton(REFRESH, TASK_REFRESH_DATA.formatted(taskId));
     }
 
-    private static String line(final StatusView task) {
-        return LINE.formatted(task.id(), task.title(), name(task.status()), suffix(task));
+    private String line(final StatusView task) {
+        return LINE.formatted(task.id(), title(task), name(task.status()), suffix(task));
+    }
+
+    private String title(final StatusView task) {
+        return links.get(task.token())
+                .map(url -> Html.link(task.title(), url))
+                .orElseGet(() -> Html.escape(task.title()));
     }
 
     private static String suffix(final StatusView task) {
