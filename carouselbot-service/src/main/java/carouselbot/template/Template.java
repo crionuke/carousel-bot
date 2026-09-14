@@ -1,6 +1,6 @@
 package carouselbot.template;
 
-public record Template(String key, String title, Long owner, byte[] archive) {
+public record Template(String key, String title, int order, Long owner, byte[] archive) {
 
     public boolean common() {
         return owner == null;

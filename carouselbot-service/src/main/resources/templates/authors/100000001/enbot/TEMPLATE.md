@@ -1,5 +1,6 @@
 ---
 title: Enbot
+order: 1
 ---
 
 # Enbot

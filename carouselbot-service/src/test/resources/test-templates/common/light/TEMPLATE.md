@@ -1,5 +1,6 @@
 ---
 title: Светлая
+order: 1
 ---
 
 # Light

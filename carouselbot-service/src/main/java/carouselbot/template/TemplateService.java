@@ -17,10 +17,11 @@ import java.util.Optional;
 @Slf4j
 public class TemplateService {
 
-    static final int OFFERED = 6;
+    static final int OFFERED = 9;
 
-    private static final Comparator<Template> BY_OWN_THEN_TITLE =
-            Comparator.comparing(Template::common).thenComparing(Template::title);
+    private static final Comparator<Template> BY_OWN_THEN_ORDER = Comparator.comparing(Template::common)
+            .thenComparingInt(Template::order)
+            .thenComparing(Template::title);
 
     private final TemplateConfig config;
 
@@ -46,7 +47,7 @@ public class TemplateService {
     static List<Template> offered(final Collection<Template> templates, final long telegramId) {
         return templates.stream()
                 .filter(template -> template.availableTo(telegramId))
-                .sorted(BY_OWN_THEN_TITLE)
+                .sorted(BY_OWN_THEN_ORDER)
                 .limit(OFFERED)
                 .toList();
     }

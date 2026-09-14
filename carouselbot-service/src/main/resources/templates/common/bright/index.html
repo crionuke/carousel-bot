@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <title>Carousel</title>
+    <style>
+        @font-face {
+            font-family: "Unbounded";
+            src: url("unbounded-latin.woff2") format("woff2");
+            font-weight: 200 900;
+            font-style: normal;
+            unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+        }
+        @font-face {
+            font-family: "Unbounded";
+            src: url("unbounded-cyrillic.woff2") format("woff2");
+            font-weight: 200 900;
+            font-style: normal;
+            unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+        }
+        :root {
+            --paper: #f4ff2f;
+            --ink: #000;
+            --brand: #ff2d6f;
+        }
+        * { box-sizing: border-box; }
+        body { margin: 0; background: #222; font-family: "Unbounded", "Helvetica Neue", sans-serif; -webkit-font-smoothing: antialiased; }
+
+        /* The grid: a safe area of 88px inside a 12px frame, a band for the brand above and one for the count below, the content between. */
+        .slide {
+            --accent: var(--brand);
+            --safe: 88px;
+            --band: 72px;
+            --gap-s: 24px;
+            --gap-m: 40px;
+            --gap-l: 56px;
+            position: relative;
+            overflow: hidden;
+            display: grid;
+            grid-template-rows: var(--band) minmax(0, 1fr) var(--band);
+            row-gap: var(--gap-l);
+            width: 1080px;
+            height: 1350px;
+            margin: 24px auto;
+            padding: var(--safe);
+            background: var(--paper);
+            box-shadow: inset 0 0 0 12px var(--ink);
+            color: var(--ink);
+            font-size: 26px;
+        }
+        /* The one decorative object: an asterisk hung off the top-right corner. */
+        .slide::before {
+            content: "*";
+            position: absolute;
+            top: -60px;
+            right: -150px;
+            font-size: 620px;
+            font-weight: 900;
+            line-height: 1;
+            color: var(--accent);
+            z-index: 0;
+        }
+        .slide > * { position: relative; z-index: 1; }
+
+        /* The bands: brand top left, label bottom left, count bottom right, all in small caps letter-spaced. */
+        .head, .foot {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: var(--gap-s);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.12em;
+        }
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            margin: 0;
+        }
+        .brand::before {
+            content: "";
+            flex: none;
+            width: 22px;
+            height: 22px;
+            background: var(--ink);
+        }
+        .label { margin: 0; min-width: 0; white-space: nowrap; overflow: hidden; }
+        .count {
+            flex: none;
+            margin: 0 0 0 auto;
+            padding: 0 18px;
+            border: 4px solid var(--ink);
+            line-height: 64px;
+            font-size: 36px;
+            font-weight: 800;
+            letter-spacing: 0;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* The content: flush left, from the top; the cover and the quote from the bottom. */
+        .main {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            min-height: 0;
+        }
+        .title-slide .main > :first-child, .quote-slide .main > :first-child { margin-top: auto; }
+        .main > * { max-width: 100%; hyphens: auto; hyphenate-limit-chars: 10 4 4; }
+
+        em {
+            font-style: normal;
+            padding: 0 0.12em;
+            background: var(--ink);
+            color: var(--paper);
+            -webkit-box-decoration-break: clone;
+            box-decoration-break: clone;
+        }
+
+        /* Metadata as a block. */
+        .tag {
+            display: inline-block;
+            margin: 0 0 var(--gap-m);
+            padding: 0 22px;
+            background: var(--ink);
+            line-height: 60px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.12em;
+            color: var(--paper);
+        }
+
+        /* title */
+        .title {
+            margin: 0;
+            font-size: 78px;
+            font-weight: 800;
+            line-height: 1.02;
+            letter-spacing: -0.02em;
+            text-wrap: balance;
+        }
+        .lede {
+            margin: var(--gap-m) 0 0;
+            font-size: 36px;
+            line-height: 1.35;
+            text-wrap: pretty;
+        }
+
+        /* text, list, call */
+        .heading {
+            margin: 0 0 var(--gap-m);
+            font-size: 56px;
+            font-weight: 800;
+            line-height: 1.08;
+            letter-spacing: -0.02em;
+            text-wrap: balance;
+        }
+        .body {
+            margin: 0;
+            font-size: 38px;
+            line-height: 1.35;
+            text-wrap: pretty;
+        }
+        .note {
+            margin: var(--gap-s) 0 0;
+            font-size: 28px;
+            line-height: 1.35;
+            font-weight: 500;
+            text-wrap: pretty;
+        }
+        .items {
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+        .items li {
+            position: relative;
+            margin: 0 0 24px;
+            padding-left: 56px;
+            font-size: 38px;
+            line-height: 1.35;
+            text-wrap: pretty;
+        }
+        .items li:last-child { margin-bottom: 0; }
+        .items li::before {
+            content: "";
+            position: absolute;
+            left: 0;
+            top: 0.5em;
+            width: 22px;
+            height: 22px;
+            background: var(--ink);
+        }
+
+        /* quote: the ground flips to black, the type to yellow, the asterisk stays. */
+        .quote-slide {
+            --paper: #000;
+            --ink: #f4ff2f;
+        }
+        .quote-slide em { padding: 0; background: none; color: var(--accent); }
+        .line {
+            margin: 0;
+            font-size: 68px;
+            font-weight: 800;
+            line-height: 1.08;
+            letter-spacing: -0.02em;
+            text-wrap: balance;
+        }
+        .source {
+            margin: var(--gap-m) 0 0;
+            font-size: 28px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.12em;
+        }
+
+        /* call */
+        .cta {
+            display: block;
+            width: 100%;
+            margin: var(--gap-l) 0 0;
+            padding: 0 32px;
+            background: var(--ink);
+            line-height: 120px;
+            font-size: 40px;
+            font-weight: 800;
+            text-align: center;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            white-space: nowrap;
+            overflow: hidden;
+            color: var(--paper);
+            box-shadow: 14px 14px 0 var(--accent);
+        }
+    </style>
+</head>
+<body>
+
+<!-- One sample per kind of Slide. Copy a sample into the body per Slide, in order, and leave the samples here.
+     Elements with data-slot take the Text; everything else is the Template's. -->
+
+<template data-kind="title">
+    <section class="slide title-slide" data-name="01-title">
+        <header class="head"><p class="brand"><span data-slot="brand">Чей это канал</span></p></header>
+        <div class="main">
+            <span class="tag" data-slot="kicker">О чём эта карусель</span>
+            <h1 class="title" data-slot="heading">Заголовок, который читают первым</h1>
+            <p class="lede" data-slot="lede">Подзаголовок в одну-две строки: что внутри и&nbsp;зачем это листать.</p>
+        </div>
+        <footer class="foot"><p class="label" data-slot="label">Рубрика или подпись</p><span class="count">1/5</span></footer>
+    </section>
+</template>
+
+<template data-kind="text">
+    <section class="slide text-slide" data-name="02-text">
+        <header class="head"><p class="brand"><span data-slot="brand">Чей это канал</span></p></header>
+        <div class="main">
+            <h2 class="heading" data-slot="heading">Одна мысль слайда</h2>
+            <p class="body" data-slot="body">Абзац, который её раскрывает: два-три предложения, не&nbsp;больше шести строк, <em>главное слово</em> выделено.</p>
+            <p class="note" data-slot="note">Поясняющая строка: уточнение, пример или оговорка.</p>
+        </div>
+        <footer class="foot"><p class="label" data-slot="label">Рубрика или подпись</p><span class="count">2/5</span></footer>
+    </section>
+</template>
+
+<template data-kind="list">
+    <section class="slide list-slide" data-name="03-list">
+        <header class="head"><p class="brand"><span data-slot="brand">Чей это канал</span></p></header>
+        <div class="main">
+            <h2 class="heading" data-slot="heading">Заголовок списка</h2>
+            <ul class="items" data-slot="items">
+                <li>Первый пункт в&nbsp;одну-две строки.</li>
+                <li>Второй пункт, такой&nbsp;же короткий.</li>
+                <li>Третий пункт, и&nbsp;не&nbsp;больше пяти.</li>
+            </ul>
+            <p class="note" data-slot="note">Поясняющая строка: откуда список или что в&nbsp;нём главное.</p>
+        </div>
+        <footer class="foot"><p class="label" data-slot="label">Рубрика или подпись</p><span class="count">3/5</span></footer>
+    </section>
+</template>
+
+<template data-kind="quote">
+    <section class="slide quote-slide" data-name="04-quote">
+        <header class="head"><p class="brand"><span data-slot="brand">Чей это канал</span></p></header>
+        <div class="main">
+            <p class="line" data-slot="line">Одна фраза, ради которой сделан весь слайд.</p>
+            <p class="source" data-slot="source">Кому она принадлежит</p>
+        </div>
+        <footer class="foot"><p class="label" data-slot="label">Рубрика или подпись</p><span class="count">4/5</span></footer>
+    </section>
+</template>
+
+<template data-kind="call">
+    <section class="slide call-slide" data-name="05-call">
+        <header class="head"><p class="brand"><span data-slot="brand">Чей это канал</span></p></header>
+        <div class="main">
+            <h2 class="heading" data-slot="heading">Что делать дальше</h2>
+            <p class="body" data-slot="line">Одно действие, к&nbsp;которому зовёт карусель, в&nbsp;одну-три строки.</p>
+            <p class="note" data-slot="note">Поясняющая строка: что это даст.</p>
+            <span class="cta" data-slot="cta">Подпись кнопки</span>
+        </div>
+        <footer class="foot"><p class="label" data-slot="label">Рубрика или подпись</p><span class="count">5/5</span></footer>
+    </section>
+</template>
+
+</body>
+</html>

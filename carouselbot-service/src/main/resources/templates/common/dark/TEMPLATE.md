@@ -1,5 +1,6 @@
 ---
-title: Тёмная
+title: 🌙 Тёмный
+order: 2
 ---
 
 # Dark

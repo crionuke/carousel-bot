@@ -14,6 +14,8 @@ every Carousel comes out of the same system.
 
 - `index.html` carries one `<template data-kind="…">` sample per kind of Slide. A Slide is a copy of its sample
   put in the body; the body is the only thing the Worker edits, the styles and the font are the Template's.
+- `TEMPLATE.md` opens with front matter: `title:`, the emoji and the name as the button shows them, and `order:`,
+  the Template's place among the buttons of its group.
 - The Text goes into the elements carrying `data-slot` and nowhere else. A slot the Text has nothing for is
   removed with its element, and the composition holds without it: the rest stays where it was.
 - A limit is in lines as the Slide renders them and lives in `TEMPLATE.md` next to whether the slot is required.
@@ -29,7 +31,7 @@ every Carousel comes out of the same system.
   on one set of spacing tokens that every kind of Slide shares.
 - **Hierarchy.** The main text is the one focus of the Slide; brand, metadata, note and decor yield to it in
   size, weight and contrast whatever the length of the text.
-- **One accent.** A neutral paper, near-black ink, one secondary grey, one saturated brand colour and tints
+- **One accent per Slide.** A neutral paper, near-black ink, one secondary grey, one saturated brand colour and tints
   derived from it with `color-mix`, so a theme is a set of tokens and the tints follow. `<em>` paints in the
   accent and is the one highlight.
 - **Editorial composition.** Content flush left, air above it or below it by kind. The free space is composed:

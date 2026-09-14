@@ -1,5 +1,6 @@
 ---
-title: Светлая
+title: ☀️ Светлый
+order: 1
 ---
 
 # Light

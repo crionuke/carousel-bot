@@ -8,6 +8,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
@@ -22,6 +23,7 @@ final class TemplateReader {
     private static final Pattern KEY = Pattern.compile("[a-z]+(-[a-z]+)*");
     private static final String FRONT_MATTER = "---";
     private static final String TITLE = "title:";
+    private static final String ORDER = "order:";
 
     private TemplateReader() {
     }
@@ -84,7 +86,8 @@ final class TemplateReader {
                             .formatted(key, KEY_LENGTH));
         }
         require(directory, key, INDEX);
-        return new Template(key, titleOf(require(directory, key, RULES), key), owner, Tar.of(directory));
+        final var rules = require(directory, key, RULES);
+        return new Template(key, titleOf(rules, key), orderOf(rules, key), owner, Tar.of(directory));
     }
 
     private static String require(final Path directory, final String key, final String name) {
@@ -101,17 +104,32 @@ final class TemplateReader {
     }
 
     private static String titleOf(final String rules, final String key) {
+        return frontMatterOf(rules, TITLE)
+                .orElseThrow(() -> new IllegalStateException("template %s has no title".formatted(key)));
+    }
+
+    private static int orderOf(final String rules, final String key) {
+        final var order = frontMatterOf(rules, ORDER)
+                .orElseThrow(() -> new IllegalStateException("template %s has no order".formatted(key)));
+        try {
+            return Integer.parseInt(order);
+        } catch (final NumberFormatException e) {
+            throw new IllegalStateException("template %s has order %s that is no number".formatted(key, order));
+        }
+    }
+
+    private static Optional<String> frontMatterOf(final String rules, final String field) {
         final var lines = rules.lines().toList();
         if (FRONT_MATTER.equals(lines.getFirst().strip())) {
             for (final var line : lines.subList(1, lines.size())) {
                 if (FRONT_MATTER.equals(line.strip())) {
                     break;
                 }
-                if (line.startsWith(TITLE) && !line.substring(TITLE.length()).isBlank()) {
-                    return line.substring(TITLE.length()).strip();
+                if (line.startsWith(field) && !line.substring(field.length()).isBlank()) {
+                    return Optional.of(line.substring(field.length()).strip());
                 }
             }
         }
-        throw new IllegalStateException("template %s has no title".formatted(key));
+        return Optional.empty();
     }
 }

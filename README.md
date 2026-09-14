@@ -76,24 +76,29 @@ the Worker: an Admin deletes directories by hand, or a cron on the server does i
 A Carousel is drawn with a Template: a directory of files in the service's image under
 `carouselbot-service/src/main/resources/templates/`, named by its key. It holds `index.html` with a
 `<template data-kind="…">` sample per kind of Slide it offers, the pictures and fonts those samples use, and
-`TEMPLATE.md` — the title in front matter, the rules the model follows below it.
+`TEMPLATE.md` — the title and the order in front matter, the rules the model follows below it.
 
-| Key     | Title   | What it draws                                        |
-|---------|---------|------------------------------------------------------|
-| `light` | Светлая | Dark type on warm paper, one accent                  |
-| `dark`  | Тёмная  | The same layout, light type on warm black            |
-| `enbot` | Enbot   | An English line taken apart, for one Author          |
+| Key        | Title         | What it draws                                                       |
+|------------|---------------|---------------------------------------------------------------------|
+| `light`    | ☀️ Светлый    | Dark type on warm paper, one accent, Onest                          |
+| `dark`     | 🌙 Тёмный     | The same layout, light type on warm black                           |
+| `bright`   | 🔥 Яркий      | A poster: black on acid yellow in a black frame, a pink asterisk    |
+| `premium`  | ✨ Премиум    | An invitation: ivory serif centred on bottle green in gold hairlines |
+| `color`    | 🎨 Цветной    | A sticker pack: five pastel grounds taken in turn, rounded, Rubik   |
+| `magazine` | 📰 Журнальный | A newsstand page: black masthead, condensed capitals, serif, red    |
+| `enbot`    | Enbot         | An English line taken apart, for one Author                         |
 
 `common/<key>/` is offered to every Author, `authors/<telegram id>/<key>/` to that Author alone. A key is
 lowercase ASCII words joined with hyphens, at most 32 characters, and no two Templates share one. The service
 reads the whole set at startup and refuses to start on a Template without `index.html`, without `TEMPLATE.md`,
-without a title, with a key that repeats or is no key, or under an `authors/` directory that is no telegram id.
+without a title or an order, with a key that repeats or is no key, or under an `authors/` directory that is no
+telegram id.
 
 The buttons under the bot's reply carry the titles of the Templates offered to the Author — their own first, then
-the common ones, each group by title, at most six in two rows of three. A button's callback data is
-`<message id>:<template key>`, which a key of at most 32 characters keeps inside the 64 bytes Telegram allows. A
-press with a key that is unknown or not the Author's to draw with creates no Task and spends no Balance, whatever
-the callback data says.
+the common ones, each group by its order and then by title, at most nine in three rows of three. A button's
+callback data is `<message id>:<template key>`, which a key of at most 32 characters keeps inside the 64 bytes
+Telegram allows. A press with a key that is unknown or not the Author's to draw with creates no Task and spends
+no Balance, whatever the callback data says.
 
 A Template is added by putting a directory in the repository and redeploying — nothing in the bot makes or edits
 one, and there is no upload path. A Template of an Author's own sits under a directory named by their telegram

@@ -19,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class TemplateTest {
 
     static final String INDEX = "<template data-kind=\"title\"><section class=\"slide\"></section></template>";
-    static final String RULES = "---\ntitle:  Базовый \n---\n\nThe rules.\n";
+    static final String RULES = "---\ntitle:  Базовый \norder: 1\n---\n\nThe rules.\n";
 
     @TempDir
     Path root;
@@ -28,14 +28,22 @@ class TemplateTest {
     void readsTheTemplatesTheServiceShips() {
         final var templates = TemplateReader.readClasspath("templates");
 
-        assertEquals(Set.of("light", "dark", "enbot"), templates.keySet());
-        assertEquals("Светлая", templates.get("light").title());
-        assertEquals("Тёмная", templates.get("dark").title());
+        assertEquals(Set.of("light", "dark", "bright", "premium", "color", "magazine", "enbot"), templates.keySet());
+        assertEquals("☀️ Светлый", templates.get("light").title());
+        assertEquals("🌙 Тёмный", templates.get("dark").title());
+        assertEquals("🔥 Яркий", templates.get("bright").title());
+        assertEquals("✨ Премиум", templates.get("premium").title());
+        assertEquals("🎨 Цветной", templates.get("color").title());
+        assertEquals("📰 Журнальный", templates.get("magazine").title());
         assertEquals("Enbot", templates.get("enbot").title());
+        assertEquals(List.of("light", "dark", "bright", "premium", "color", "magazine"),
+                TemplateService.offered(templates.values(), 900).stream().map(Template::key).toList());
         assertTrue(templates.get("light").common());
         assertEquals(100000001L, templates.get("enbot").owner());
         assertTrue(new String(templates.get("dark").archive(), StandardCharsets.ISO_8859_1)
                 .contains("onest.woff2"));
+        assertTrue(new String(templates.get("bright").archive(), StandardCharsets.ISO_8859_1)
+                .contains("unbounded-cyrillic.woff2"));
     }
 
     @Test
@@ -54,27 +62,35 @@ class TemplateTest {
     }
 
     @Test
-    void offersTheAuthorsOwnFirstThenTheCommonOnesByTitle() {
-        write("common/beta", INDEX, titled("Бета"));
-        write("common/alpha", INDEX, titled("Альфа"));
-        write("authors/900/mine", INDEX, titled("Своя"));
-        write("authors/900/also-mine", INDEX, titled("Ещё своя"));
+    void offersTheAuthorsOwnFirstThenTheCommonOnesByOrder() {
+        write("common/beta", INDEX, rules(1, "Бета"));
+        write("common/alpha", INDEX, rules(2, "Альфа"));
+        write("authors/900/mine", INDEX, rules(2, "Своя"));
+        write("authors/900/also-mine", INDEX, rules(1, "Ещё своя"));
 
-        assertEquals(List.of("also-mine", "mine", "alpha", "beta"), offeredTo(900));
+        assertEquals(List.of("also-mine", "mine", "beta", "alpha"), offeredTo(900));
+    }
+
+    @Test
+    void offersTemplatesOfOneOrderByTitle() {
+        write("common/beta", INDEX, rules(1, "Бета"));
+        write("common/alpha", INDEX, rules(1, "Альфа"));
+
+        assertEquals(List.of("alpha", "beta"), offeredTo(900));
     }
 
     @Test
     void offersNoTemplateOfAnotherAuthor() {
         write("common/basic", INDEX, RULES);
-        write("authors/900/mine", INDEX, titled("Своя"));
+        write("authors/900/mine", INDEX, rules(1, "Своя"));
 
         assertEquals(List.of("basic"), offeredTo(901));
     }
 
     @Test
-    void offersNoMoreThanTwoRowsOfButtons() {
+    void offersNoMoreThanThreeRowsOfButtons() {
         for (var n = 0; n <= TemplateService.OFFERED; n++) {
-            write("common/set-" + (char) ('a' + n), INDEX, titled("Набор " + n));
+            write("common/set-" + (char) ('a' + n), INDEX, rules(n, "Набор " + n));
         }
 
         assertEquals(TemplateService.OFFERED, offeredTo(900).size());
@@ -117,9 +133,23 @@ class TemplateTest {
 
     @Test
     void failsOnRulesWithoutATitle() {
-        write("common/basic", INDEX, "---\nkind: basic\n---\n\nThe rules.\n");
+        write("common/basic", INDEX, "---\norder: 1\n---\n\nThe rules.\n");
 
         assertEquals("template basic has no title", failure());
+    }
+
+    @Test
+    void failsOnRulesWithoutAnOrder() {
+        write("common/basic", INDEX, "---\ntitle: Базовый\n---\n\nThe rules.\n");
+
+        assertEquals("template basic has no order", failure());
+    }
+
+    @Test
+    void failsOnAnOrderThatIsNoNumber() {
+        write("common/basic", INDEX, "---\ntitle: Базовый\norder: first\n---\n\nThe rules.\n");
+
+        assertEquals("template basic has order first that is no number", failure());
     }
 
     @Test
@@ -147,8 +177,8 @@ class TemplateTest {
                 .formatted(key), failure());
     }
 
-    private static String titled(final String title) {
-        return "---\ntitle: %s\n---\n\nThe rules.\n".formatted(title);
+    private static String rules(final int order, final String title) {
+        return "---\ntitle: %s\norder: %d\n---\n\nThe rules.\n".formatted(title, order);
     }
 
     private List<String> offeredTo(final long telegramId) {
