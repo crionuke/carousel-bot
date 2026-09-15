@@ -1,9 +1,9 @@
 ---
-title: ✨ Премиум
+title: 📗 Обложка
 order: 4
 ---
 
-# Premium
+# Cover
 
 Bone type on green book cloth inside one hairline of gold, Playfair Display: quiet luxury — the brand line
 above, the footer below, the content flush left and vertically centred between them.

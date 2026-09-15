@@ -83,7 +83,7 @@ A Carousel is drawn with a Template: a directory of files in the service's image
 | `light`    | ☀️ Светлый    | Dark type on warm paper, one accent, Onest                          |
 | `dark`     | 🌙 Тёмный     | The same layout, light type on warm black                           |
 | `bright`   | 🔥 Яркий      | A poster: black on acid yellow in a black frame, a pink asterisk    |
-| `premium`  | ✨ Премиум    | An invitation: ivory serif centred on bottle green in gold hairlines |
+| `cover`    | 📗 Обложка    | A book cover: bone serif flush left on green cloth inside a gold hairline |
 | `color`    | 🎨 Цветной    | A sticker pack: five pastel grounds taken in turn, rounded, Rubik   |
 | `magazine` | 📰 Журнальный | A newsstand page: black masthead, condensed capitals, serif, red    |
 | `enbot`    | Enbot         | An English line taken apart, for one Author                         |

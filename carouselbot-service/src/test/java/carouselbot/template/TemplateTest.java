@@ -28,15 +28,15 @@ class TemplateTest {
     void readsTheTemplatesTheServiceShips() {
         final var templates = TemplateReader.readClasspath("templates");
 
-        assertEquals(Set.of("light", "dark", "bright", "premium", "color", "magazine", "enbot"), templates.keySet());
+        assertEquals(Set.of("light", "dark", "bright", "cover", "color", "magazine", "enbot"), templates.keySet());
         assertEquals("☀️ Светлый", templates.get("light").title());
         assertEquals("🌙 Тёмный", templates.get("dark").title());
         assertEquals("🔥 Яркий", templates.get("bright").title());
-        assertEquals("✨ Премиум", templates.get("premium").title());
+        assertEquals("📗 Обложка", templates.get("cover").title());
         assertEquals("🎨 Цветной", templates.get("color").title());
         assertEquals("📰 Журнальный", templates.get("magazine").title());
         assertEquals("Enbot", templates.get("enbot").title());
-        assertEquals(List.of("light", "dark", "bright", "premium", "color", "magazine"),
+        assertEquals(List.of("light", "dark", "bright", "cover", "color", "magazine"),
                 TemplateService.offered(templates.values(), 900).stream().map(Template::key).toList());
         assertTrue(templates.get("light").common());
         assertEquals(100000001L, templates.get("enbot").owner());
