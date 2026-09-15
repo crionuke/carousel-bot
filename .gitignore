@@ -46,6 +46,8 @@ nb-configuration.xml
 !/.claude/
 /.claude/*
 !/.claude/rules/
+# the developer's own skills, run from this clone
+!/.claude/skills/
 
 .todo
 

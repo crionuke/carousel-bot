@@ -265,6 +265,22 @@ once per clone before it trusts the file. `scrapeatlas` is the only one, an HTTP
 `SCRAPEATLAS_API_KEY`. The key stays out of the file — it is expanded from the environment, which `run_claude.sh`
 fills from `.env`.
 
+## Outreach
+
+A Carousel drawn for somebody who never asked for one: the `/threads-outreach` skill, at
+`.claude/skills/threads-outreach/`, takes the permalink of a Threads Thread, reads it through `scrapeatlas`, draws
+it with the Template its tone calls for and leaves a Dossier under `outreach/`.
+
+```bash
+./run_claude.sh
+/threads-outreach https://www.threads.com/@someone/post/XXXXXXXXXXX
+```
+
+The skill runs in the developer's own Claude Code, not in the Worker, and needs `SCRAPEATLAS_API_KEY` in `.env`
+for the MCP server to answer. A Dossier is `outreach/<segment>/<account>/`: `carousel/` with the Slides,
+`outreach.md` with the links and the message to send, and `log.md` with the run — the raw answer of the MCP
+server, the assembled Text and the Template chosen. Nothing sends it: the messages go out by hand.
+
 ## Bot setup
 
 What Telegram shows about the bot — the command list, the description, the short description, the name and the

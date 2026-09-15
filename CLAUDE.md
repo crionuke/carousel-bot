@@ -9,16 +9,20 @@ takes the path from here.
 |---------------------|------------------------------------------------------------------------------------------|
 | Worker workspace    | `carouselbot-worker/src/main/docker/workspace/`                                          |
 | Worker skill        | `carouselbot-worker/src/main/docker/workspace/.claude/skills/<name>/`                    |
+| Developer skill     | `.claude/skills/<name>/`                                                                 |
 | Worker poll script  | `carouselbot-worker/src/main/docker/poll.sh`                                             |
 | Task API script     | `task_<what>.sh` at the root                                                             |
 | Template            | `carouselbot-service/src/main/resources/templates/{common,authors/<telegram id>}/<key>/` |
 | Template, in a Task | `/home/worker/tasks/<task id>/<drawing>/template/` in the Worker                         |
 | Slide, in a Task    | `/home/worker/tasks/<task id>/<drawing>/out/<order>-<what>.png` in the Worker            |
 | SQL migration       | `carouselbot-service/src/main/resources/db/migration/V<n>__<what>.sql`                   |
+| Dossier             | `outreach/<segment>/<account>/`                                                          |
+| Slide, in a Dossier | `outreach/<segment>/<account>/carousel/<order>-<what>.png`                               |
 
 - `<order>` is two digits from `01`; `<what>` is lowercase ASCII words and digits joined with hyphens.
 - `<drawing>` is the UTC time the drawing started, `YYYYmmdd-HHMMSS`; a Task holds one per drawing.
 - `<key>` is a Template's directory name: lowercase ASCII words joined with hyphens, at most 32 characters.
+- `<segment>` is shaped like a `<key>`; `<account>` is a Threads username in lower case, without the `@`.
 
 ## Issues
 

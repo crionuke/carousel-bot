@@ -153,3 +153,28 @@ What a Card is rendered in. Russian is the only one so far, and every Card is re
 more text in every Card, which the compiler names one by one, and no Card ever falls back to another Language's
 words.
 _Avoid_: Locale, i18n, translation, fallback
+
+### Outreach
+
+**Thread**:
+A chain of posts one Threads account wrote under its own first post, read by its permalink and kept as the Text a
+Carousel is drawn from. What anyone else replied is no part of it: a Thread is the author's own words and nothing
+around them.
+_Avoid_: Post, tweet, chain, conversation
+
+**Account**:
+The Threads account a Thread belongs to, named by its username in lower case and without the `@`. An Account is
+nobody the bot knows — no Balance, no Text, no Author — but somebody a Carousel is drawn for before they have
+heard of the bot at all.
+_Avoid_: User, profile, lead, prospect, Author
+
+**Segment**:
+What an Account's audience makes it: one name over the Dossiers of every Account approached alike. A Segment is
+named when an Account fits none that exist, never for one Account an existing Segment already holds.
+_Avoid_: Category, niche, tag, audience, cohort
+
+**Dossier**:
+Everything one Thread left behind: the Slides drawn from it, the message to send with them and the log of the run
+that made them, under the Segment and the Account. A Dossier is written and read by hand — nothing sends it, and
+the bot never sees it.
+_Avoid_: Campaign, package, folder, bundle
