@@ -40,12 +40,12 @@ instead — nothing fails over a title.
 Telegram recompresses every Slide of an album to JPEG, so a delivered Carousel also gets a page of its own — see
 [Carousel page](#carousel-page).
 
-Every reply the bot writes about itself — the confirmation, the answer to a command, the notice that a Task was
-created — is a Service Message and is deleted `telegram.service-message-ttl` after it is sent, a press of
-`Обновить` counting that time anew, and the Author's own Message goes with it when that Message is no Text: a
-`/balance` and its answer leave the chat together. The notice that a Task was created leaves sooner when the Task
-ends first: the moment its album or its Failure notice is sent. So the chat keeps the Author's Texts and their
-Carousels; the album and the notice of a Failure stay.
+The answer the bot writes to a command is a Service Message and is deleted `telegram.service-message-ttl` after it
+is sent, a press of `Обновить` counting that time anew, and the Author's own Message goes with it when that Message
+is no Text: a `/balance` and its answer leave the chat together. What answers a Text is taken back by an event
+rather than a timer: the Template buttons stay until one is pressed, and the notice that a Task was created stays
+until that Task ends — the moment its album or its Failure notice is sent. So the chat keeps the Author's Texts
+and their Carousels; the album and the notice of a Failure stay.
 
 ## Task files
 

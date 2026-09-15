@@ -92,6 +92,16 @@ class TextTest {
     }
 
     @Test
+    void theConfirmationIsNotScheduledForDeletion() {
+        final var confirmed = BotApiMock.server.countRequestsMatching(sent(AUTHOR, CONFIRMATION).build()).getCount();
+
+        sendText(AUTHOR, "a text in no hurry");
+
+        await().untilAsserted(() -> BotApiMock.server.verify(confirmed + 1, sent(AUTHOR, CONFIRMATION)));
+        assertEquals(0, scheduled(AUTHOR, BotApiMock.messageIds.get()));
+    }
+
+    @Test
     void anotherAuthorIsOfferedTheCommonTemplatesAlone() {
         sendText(STRANGER, "a text of another author");
 
@@ -125,6 +135,7 @@ class TextTest {
                         StatusService.TASK_REFRESH_DATA.formatted(task.getId())))))));
         await().untilAsserted(() -> assertEquals(Optional.of(BotApiMock.messageIds.get()),
                 taskOf(message).orElseThrow().getNoticeMessageId()));
+        assertEquals(0, scheduled(AUTHOR, BotApiMock.messageIds.get()));
         final var press = awaitPressMessage(AUTHOR, "q-first");
         assertNull(press.getText());
         assertNull(press.getTelegramMessageId());

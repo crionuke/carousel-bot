@@ -9,8 +9,10 @@ A Telegram bot that turns a Text into a Carousel: a set of PNG Slides drawn by C
 **Text**:
 A Message with text an Author sends the bot, kept whole: any text at all, in any language. The bot answers a Text
 with a reply carrying one button per Template available to the Author; pressing one makes the Task with that
-Template. One Text makes at most one Task; a second Message is a second Text, and a Text whose buttons are never
-pressed makes nothing. A Text of an Author whose Balance is empty gets the refusal instead of the buttons.
+Template. That reply stays until a button is pressed, however old the Text has grown by then, and leaves the chat
+the moment one is — whether the press made the Task or only the word that the Balance is empty. One Text makes at
+most one Task; a second Message is a second Text, and a Text whose buttons are never pressed makes nothing. A Text
+of an Author whose Balance is empty gets the refusal instead of the buttons.
 _Avoid_: Post, content, source, input
 
 **Message**:
@@ -26,15 +28,15 @@ nowhere but in the Message and is never parsed.
 _Avoid_: Deep link, payload, argument, referral
 
 **Service Message**:
-A message the chat is better off without once it has been read: a reply the bot writes about itself — the
-confirmation under a Text, `Задача создана`, the answer to `/start`, `/balance`, `/contact` and `/status` — and
-the Author's Message that prompted one when that Message is no Text: a command, a photo, a sticker. Each is deleted
-`telegram.service-message-ttl` after it appears, and a press of an `Обновить` button counts that time anew from the
-press, so a command and its answer leave together and what stays in the chat is the Author's Texts and their
-Carousels; `Задача создана` alone does not wait for that time when the Task ends first: it is deleted the moment
-the Carousel or the notice of the Failure is sent. A delete Telegram refuses is nobody's failure. A Text is no
-Service Message, its buttons pressed or not, and neither the delivered Carousel nor the notice of a Failure is one:
-neither is ever deleted, and an Author who loses the failure notice cannot tell why nothing came.
+A message the chat is better off without once it has been read: a reply the bot writes about itself — the answer
+to `/start`, `/balance`, `/contact` and `/status` — and the Author's Message that prompted one when that Message is
+no Text: a command, a photo, a sticker. Each is deleted `telegram.service-message-ttl` after it appears, and a
+press of an `Обновить` button counts that time anew from the press, so a command and its answer leave together and
+what stays in the chat is the Author's Texts and their Carousels. A delete Telegram refuses is nobody's failure.
+What answers a Text is no Service Message: the buttons under it and `Задача создана` are deleted by the event they
+wait for — the press, the end of the Task — and no timer hurries them. A Text is no Service Message,
+its buttons pressed or not, and neither the delivered Carousel nor the notice of a Failure is one: neither is ever
+deleted, and an Author who loses the failure notice cannot tell why nothing came.
 _Avoid_: Notice, system message, bot reply, ephemeral
 
 **Carousel**:
@@ -81,9 +83,9 @@ _Avoid_: Theme, layout, design, preset, style
 **Task**:
 One request to draw a Carousel from one Text, made when the Author presses one of the Template buttons under the
 bot's reply to that Text; the Author hears back `Задача создана` over the line `/status` would name it by and
-the Balance left, under an `Обновить` button that re-renders that notice where it stands, and that notice leaves
-the chat with the Carousel or the Failure notice that answers the Task. It waits, is in work, is done or is
-failed; the Worker takes the oldest waiting one.
+the Balance left, under an `Обновить` button that re-renders that notice where it stands; the notice waits as long
+as the Task does and leaves the chat with the Carousel or the Failure notice that answers it. It waits, is in work,
+is done or is failed; the Worker takes the oldest waiting one.
 The line carries how many Tasks are ahead of it while it waits, and nothing where it is first. The Worker titles
 it along with the Carousel — one line to call it by in `/status` and in the album caption; without one the head
 of its Text serves, and the line ends in the title of the Template the Task draws with. The Worker is one and asks

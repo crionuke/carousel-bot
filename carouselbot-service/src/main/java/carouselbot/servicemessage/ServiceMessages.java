@@ -26,12 +26,17 @@ public class ServiceMessages {
     private final TelegramApi telegramApi;
 
     public Optional<Long> send(final SendMessageRequest request) {
+        final var sent = sendLasting(request);
+        sent.ifPresent(messageId -> expire(request.chatId(), messageId));
+        return sent;
+    }
+
+    public Optional<Long> sendLasting(final SendMessageRequest request) {
         final var sent = telegramApi.sendMessage(request).result();
         if (sent == null || sent.messageId() == null) {
-            log.warn("Service message in chat {} carries no id, its deletion is not scheduled", request.chatId());
+            log.warn("Service message in chat {} carries no id, the bot cannot take it back", request.chatId());
             return Optional.empty();
         }
-        expire(request.chatId(), sent.messageId());
         return Optional.of(sent.messageId());
     }
 

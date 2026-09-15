@@ -49,7 +49,7 @@ public class TextService {
             return;
         }
         final var buttons = offered.stream().map(template -> button(message, template)).toList();
-        serviceMessages.send(SendMessageRequest.reply(author.getChatId(), message.getTelegramMessageId(),
+        serviceMessages.sendLasting(SendMessageRequest.reply(author.getChatId(), message.getTelegramMessageId(),
                 new Confirmation().render(Language.RU), buttons));
         log.info("Text received in message {}: {} characters, {} templates offered", message.getId(),
                 message.getText().length(), offered.size());

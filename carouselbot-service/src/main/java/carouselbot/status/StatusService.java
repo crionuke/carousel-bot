@@ -57,8 +57,8 @@ public class StatusService {
 
     public void report(final Author author, final Message message, final Task task) {
         final var snapshot = taskSnapshot(author, task.getId()).orElseThrow();
-        serviceMessages.send(SendMessageRequest.reply(author.getChatId(), message.getTelegramMessageId(), snapshot,
-                        taskRefreshButton(task.getId())))
+        serviceMessages.sendLasting(SendMessageRequest.reply(author.getChatId(), message.getTelegramMessageId(),
+                        snapshot, taskRefreshButton(task.getId())))
                 .ifPresent(messageId -> tasks.attachNotice(task.getId(), messageId));
         log.info("Task {} reported to author {}", task.getId(), author.getId());
     }
@@ -76,7 +76,9 @@ public class StatusService {
         final var chatId = query.message().chat().id();
         final var messageId = query.message().messageId();
         final var button = pressed.map(StatusService::taskRefreshButton).orElseGet(StatusService::refreshButton);
-        serviceMessages.expire(chatId, messageId);
+        if (pressed.isEmpty()) {
+            serviceMessages.expire(chatId, messageId);
+        }
         try {
             telegramApi.editMessageText(EditMessageTextRequest.of(chatId, messageId, snapshot.get(), button));
             log.info("Status {} re-rendered for author {}", messageId, author.getId());

@@ -61,6 +61,7 @@ class StatusTest {
     static final long MARKUP = 607;
     static final long HISTORY = 608;
     static final long ORPHANED = 609;
+    static final long NOTICE_REFRESHING = 610;
     static final long STATUS_MESSAGE_ID = 888;
     static final String TOKEN = "1f2e3d4c5b6a7908";
     static final String TEMPLATE = "light";
@@ -224,6 +225,20 @@ class StatusTest {
 
         awaitAnswered("q-foreign-task");
         assertEquals(edits, edits(TASK_REFRESHING));
+    }
+
+    @Test
+    void taskRefreshPressLeavesTheNoticeUnscheduled() {
+        final var author = recordAuthor(NOTICE_REFRESHING);
+        final var inWork = task(author, "Рисуется", Task.Status.IN_WORK, minutesAgo(1), null);
+
+        sendPress("q-notice", NOTICE_REFRESHING, StatusService.TASK_REFRESH_DATA.formatted(inWork.getId()));
+
+        awaitReRendered(NOTICE_REFRESHING,
+                new Created(line(inWork, "Рисуется", Task.Status.IN_WORK, minutesAgo(1), null), config.initial())
+                        .render(Language.RU),
+                StatusService.TASK_REFRESH_DATA.formatted(inWork.getId()));
+        assertEquals(0, scheduled(NOTICE_REFRESHING, STATUS_MESSAGE_ID));
     }
 
     @Test
