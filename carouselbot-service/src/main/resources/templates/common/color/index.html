@@ -26,18 +26,18 @@
         * { box-sizing: border-box; }
         body { margin: 0; background: #4a4660; font-family: "Geologica", "Helvetica Neue", sans-serif; -webkit-font-smoothing: antialiased; }
 
-        /* The palette: five candy grounds, each with its pop, taken in turn by the Slide's place in the body. */
-        .slide { --pastel: #e3d8ff; --pop: #5b2eff; }
-        body > .slide:nth-of-type(5n+2) { --pastel: #d4ecff; --pop: #0a6cff; }
-        body > .slide:nth-of-type(5n+3) { --pastel: #d0f5dc; --pop: #0a9a55; }
-        body > .slide:nth-of-type(5n+4) { --pastel: #ffdfcc; --pop: #ff5a1f; }
-        body > .slide:nth-of-type(5n+5) { --pastel: #fff2ad; --pop: #e89b00; }
+        /* The palette: five loud candy grounds, each with its pop, taken in turn by the Slide's place in the body. */
+        .slide { --pastel: #b394ff; --pop: #3a10e0; }
+        body > .slide:nth-of-type(5n+2) { --pastel: #7cc4ff; --pop: #0050d0; }
+        body > .slide:nth-of-type(5n+3) { --pastel: #6ee89f; --pop: #006b32; }
+        body > .slide:nth-of-type(5n+4) { --pastel: #ff9d6e; --pop: #b82e00; }
+        body > .slide:nth-of-type(5n+5) { --pastel: #ffd91f; --pop: #b86500; }
 
         /* The grid: a safe area of 96px, a band for the brand above and one for the footer below, the content between. */
         .slide {
             --paper: var(--pastel);
             --accent: var(--pop);
-            --hint: color-mix(in srgb, var(--ink) 62%, var(--paper));
+            --hint: color-mix(in srgb, var(--ink) 78%, var(--paper));
             --safe: 96px;
             --band: 48px;
             --gap-s: 24px;
@@ -65,7 +65,7 @@
             bottom: -260px;
             width: 600px;
             height: 600px;
-            border: 32px solid color-mix(in srgb, var(--pop) 26%, var(--paper));
+            border: 32px solid color-mix(in srgb, var(--pop) 55%, var(--paper));
             border-radius: 50%;
             z-index: 0;
         }
@@ -237,7 +237,7 @@
             --ink: var(--white);
             --hint: color-mix(in srgb, var(--white) 78%, var(--pop));
         }
-        .quote-slide::before { border-color: color-mix(in srgb, var(--white) 22%, transparent); }
+        .quote-slide::before { border-color: color-mix(in srgb, var(--white) 32%, transparent); }
         .line {
             margin: 0;
             font-size: 84px;
