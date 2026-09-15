@@ -5,7 +5,7 @@ order: 4
 
 # Premium
 
-Bone type on warm black inside one hairline of champagne, Playfair Display: quiet luxury — the brand line
+Bone type on green book cloth inside one hairline of gold, Playfair Display: quiet luxury — the brand line
 above, the footer below, the content flush left and vertically centred between them.
 The headline is the one strong thing on a Slide: the running text is about half its size and held to a narrower
 measure, the brand, the label and the count a quarter of it.
