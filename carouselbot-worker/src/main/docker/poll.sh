@@ -13,6 +13,16 @@ WORKSPACE=/home/worker/workspace
 TASKS=/home/worker/tasks
 TITLE_PROMPT="Title the text below in the language it is written in: one line, at most 60 characters, \
 no quotes, no trailing period. Answer with the title alone."
+DRAW_TRACE='
+    if .type == "assistant" then
+        .message.content[]? |
+            if .type == "thinking" and .thinking != "" then "\n\(.thinking)\n"
+            elif .type == "tool_use" then (.input | tojson) as $input |
+                "\(.name): \($input[0:200])\(if ($input | length) > 200 then "…" else "" end)"
+            elif .type == "text" and .text != "" then .text
+            else empty end
+    elif .type == "system" and .description then "\(.last_tool_name): \(.description)"
+    else empty end'
 
 next_task() {
     curl --silent --show-error --fail-with-body "${SERVICE_URL}/tasks/next"
@@ -39,8 +49,12 @@ unpack_template() {
 draw() {
     local DRAWING_DIR="${1}"
     (cd "${WORKSPACE}" && claude --model "${ANTHROPIC_MODEL}" -p "/generate-carousel ${DRAWING_DIR}" \
-        --dangerously-skip-permissions --output-format json \
-        >"${DRAWING_DIR}/claude.json" 2>"${DRAWING_DIR}/stderr.log")
+        --dangerously-skip-permissions --verbose --output-format stream-json \
+        2>"${DRAWING_DIR}/stderr.log" \
+        | tee "${DRAWING_DIR}/claude.jsonl" \
+        | jq --unbuffered -r "${DRAW_TRACE}") || true
+    jq -c 'select(.type == "result")' "${DRAWING_DIR}/claude.jsonl" 2>/dev/null \
+        | tail -n 1 >"${DRAWING_DIR}/claude.json" || true
 }
 
 title() {
@@ -137,7 +151,7 @@ while true; do
         task_text "${TASK_ID}" >"${DRAWING_DIR}/text.md"
         echo "Task ${TASK_ID} taken into ${DRAWING_DIR}, template ${TEMPLATE_KEY}"
         if unpack_template "${TASK_ID}" "${DRAWING_DIR}"; then
-            draw "${DRAWING_DIR}" || true
+            draw "${DRAWING_DIR}"
             report "${TASK_ID}" "${DRAWING_DIR}"
         else
             echo "Task ${TASK_ID} not drawn: template ${TEMPLATE_KEY} was not given out" >&2

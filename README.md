@@ -53,14 +53,15 @@ Every drawing gets a directory of its own, `/home/worker/tasks/<task id>/<UTC ti
 ever deletes it — the directory of a drawing the Worker died in stays as well. That is where to look when a
 Carousel comes out wrong:
 
-| File          | What it holds                                                    |
-|---------------|------------------------------------------------------------------|
-| `text.md`     | The Text the Task was made from                                  |
-| `template/`   | The Template the Task draws with, unpacked, `index.html` filled  |
-| `out/*.png`   | The Slides drawn, whether or not they passed the service's check |
-| `claude.json` | The drawing's session log, from `claude --output-format json`    |
-| `title.json`  | The titling run's session log, the title itself among it         |
-| `stderr.log`  | What the drawing wrote to stderr; a Failure reason is its tail   |
+| File           | What it holds                                                    |
+|----------------|------------------------------------------------------------------|
+| `text.md`      | The Text the Task was made from                                  |
+| `template/`    | The Template the Task draws with, unpacked, `index.html` filled  |
+| `out/*.png`    | The Slides drawn, whether or not they passed the service's check |
+| `claude.jsonl` | The drawing event by event, as the Worker traced it into its log |
+| `claude.json`  | The `result` event of that stream: what the drawing spent        |
+| `title.json`   | The titling run's session log, the title itself among it         |
+| `stderr.log`   | What the drawing wrote to stderr; a Failure reason is its tail   |
 
 The directory sits on the `carouselbot_worker_tasks` volume, so a restart or a new image keeps the whole history:
 

@@ -22,11 +22,14 @@ paths:
   alone, never to judge the outcome.
 - A Task's title is the `result` of a second, cheap Claude Code run over `text.md`, sent with the result; a run
   that fails or answers nothing sends no title — a Task never fails over one.
-- Both runs write `--output-format json` into the Task directory and both are summed into the cost, the tokens and
-  the duration the answer carries — a Failure as well as a result. A session log holding no `total_cost_usd` is
-  left out of the sum; a Task whose runs yield no figures sends none and is answered all the same.
+- The drawing writes `--output-format stream-json` into `claude.jsonl`, its `result` event kept beside it as
+  `claude.json`; the titling run writes `--output-format json` into `title.json`. The figures of both are summed
+  into the cost, the tokens and the duration the answer carries — a Failure as well as a result. A session log
+  holding no `total_cost_usd` is left out of the sum; a Task whose runs yield no figures sends none and is
+  answered all the same.
 - The script stays silent while `GET /tasks/next` answers 204; a Task logs one line when taken and one when
-  answered.
+  answered. Between the two the drawing traces itself off its stream — what the model thought, what it said,
+  every tool it called with its input cut short — while `claude.jsonl` keeps the stream whole.
 - An answer is sent once: the service's rejection of a result or a Failure is logged with its body and never
   retried — the service has already failed the Task or does not know it.
 - Claude Code runs as the `worker` user, never root — `--dangerously-skip-permissions` is refused otherwise — and
