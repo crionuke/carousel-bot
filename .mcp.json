@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "scrapeatlas": {
+      "type": "http",
+      "url": "https://api.scrapeatlas.com/mcp",
+      "headers": {
+        "Authorization": "Bearer ${SCRAPEATLAS_API_KEY}"
+      }
+    }
+  }
+}

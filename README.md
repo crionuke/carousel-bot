@@ -260,6 +260,11 @@ carouselbot-worker, [poll.sh](carouselbot-worker/src/main/docker/poll.sh):
 ./mvnw verify -Dquarkus.container-image.build=false
 ```
 
+`.mcp.json` at the root declares the MCP servers a Claude Code session in this clone is offered; Claude Code asks
+once per clone before it trusts the file. `scrapeatlas` is the only one, an HTTP server authorized with
+`SCRAPEATLAS_API_KEY`. The key stays out of the file — it is expanded from the environment, which `run_claude.sh`
+fills from `.env`.
+
 ## Bot setup
 
 What Telegram shows about the bot — the command list, the description, the short description, the name and the
