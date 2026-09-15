@@ -44,8 +44,8 @@ class CardTest {
     }
 
     @Test
-    void joinsTheLinksThereAreWithTheSeparator() {
-        assertEquals("a · c", Card.links(Optional.of("a"), Optional.empty(), Optional.of("c")));
-        assertEquals("", Card.links(Optional.empty()));
+    void joinsThePartsThereAreWithTheSeparator() {
+        assertEquals("a · c", Card.join(Optional.of("a"), Optional.empty(), Optional.of("c")));
+        assertEquals("", Card.join(Optional.empty()));
     }
 }

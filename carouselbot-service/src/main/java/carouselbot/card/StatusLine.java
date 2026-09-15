@@ -1,14 +1,17 @@
 package carouselbot.card;
 
 import carouselbot.task.StatusView;
-import carouselbot.task.Task;
 import carouselbot.telegram.Html;
 
 import java.util.Optional;
 
-public record StatusLine(StatusView task, Optional<String> pageUrl) {
+public record StatusLine(StatusView task, Optional<String> pageUrl, Optional<String> template) {
 
     public String text(final Language language) {
+        return Card.join(Optional.of(line(language)), template.map(Html::escape));
+    }
+
+    private String line(final Language language) {
         return switch (language) {
             case RU -> "№%d «%s» — %s%s".formatted(task.id(), title(), status(language), suffix(language));
         };

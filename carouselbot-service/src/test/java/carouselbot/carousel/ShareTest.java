@@ -12,6 +12,8 @@ import carouselbot.message.Message;
 import carouselbot.message.MessageRepository;
 import carouselbot.task.Task;
 import carouselbot.task.TaskRepository;
+import carouselbot.template.Template;
+import carouselbot.template.TemplateService;
 import carouselbot.telegram.User;
 import com.github.tomakehurst.wiremock.matching.MultipartValuePattern;
 import com.github.tomakehurst.wiremock.matching.RequestPatternBuilder;
@@ -52,6 +54,7 @@ class ShareTest {
     static final String TEXT = "a text";
     static final String TITLE = "Привычки";
     static final String MARKED_TITLE = "a <b> & c";
+    static final String TEMPLATE = "light";
 
     @Inject
     AuthorRepository authors;
@@ -61,6 +64,9 @@ class ShareTest {
 
     @Inject
     TaskRepository tasks;
+
+    @Inject
+    TemplateService templates;
 
     @Test
     void aStrangerStartingWithATokenGetsTheCarousel() {
@@ -105,7 +111,8 @@ class ShareTest {
                         .build())));
         BotApiMock.server.verify(1, album(OWNER).withRequestBodyPart(replyToTheText())
                 .withRequestBodyPart(aMultipart().withName("media").withBody(matchingJsonPath("$[0].caption",
-                        equalTo(new Delivered(id, MARKED_TITLE, 2, links(id)).render(Language.RU)))).build()));
+                        equalTo(new Delivered(id, MARKED_TITLE, 2, template(), links(id)).render(Language.RU))))
+                .build()));
     }
 
     @Test
@@ -118,6 +125,10 @@ class ShareTest {
 
     private String sharedCaption(final long id, final String title, final int slides) {
         return new Shared(id, Optional.of(title), slides, links(id)).render(Language.RU);
+    }
+
+    private Optional<String> template() {
+        return templates.find(TEMPLATE).map(Template::title);
     }
 
     private Links links(final long id) {
@@ -149,7 +160,7 @@ class ShareTest {
             });
             final var message = new Message(author.getId(), OWNER, TEXT_MESSAGE_ID, TEXT, "{}");
             messages.persist(message);
-            final var task = new Task(message, "basic");
+            final var task = new Task(message, TEMPLATE);
             tasks.persist(task);
             return task.getId();
         });

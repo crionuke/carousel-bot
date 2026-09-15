@@ -8,6 +8,8 @@ import carouselbot.card.Language;
 import carouselbot.message.Message;
 import carouselbot.message.MessageRepository;
 import carouselbot.slide.SlideRepository;
+import carouselbot.template.Template;
+import carouselbot.template.TemplateService;
 import carouselbot.telegram.Html;
 import carouselbot.telegram.User;
 import com.github.tomakehurst.wiremock.matching.RequestPatternBuilder;
@@ -26,6 +28,7 @@ import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
 import static com.github.tomakehurst.wiremock.client.WireMock.matchingJsonPath;
@@ -67,6 +70,9 @@ class TaskApiTest {
 
     @Inject
     TaskService taskService;
+
+    @Inject
+    TemplateService templates;
 
     @BeforeEach
     void removeTasks() {
@@ -423,15 +429,19 @@ class TaskApiTest {
         return files;
     }
 
-    private static RequestPatternBuilder failureNotice(final long id) {
+    private Optional<String> template() {
+        return templates.find(TEMPLATE).map(Template::title);
+    }
+
+    private RequestPatternBuilder failureNotice(final long id) {
         return failureNotice(id, "a text");
     }
 
-    private static RequestPatternBuilder failureNotice(final long id, final String title) {
+    private RequestPatternBuilder failureNotice(final long id, final String title) {
         return postRequestedFor(urlPathEqualTo("/sendMessage"))
                 .withRequestBody(matchingJsonPath("$.chat_id", equalTo(String.valueOf(TELEGRAM_ID))))
                 .withRequestBody(matchingJsonPath("$.text",
-                        equalTo(new Failed(id, title).render(Language.RU))))
+                        equalTo(new Failed(id, title, template()).render(Language.RU))))
                 .withRequestBody(matchingJsonPath("$.parse_mode", equalTo(Html.MODE)))
                 .withRequestBody(matchingJsonPath("$.reply_parameters.message_id", equalTo("1")));
     }

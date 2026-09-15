@@ -15,6 +15,8 @@ import carouselbot.task.StatusView;
 import carouselbot.task.Task;
 import carouselbot.task.TaskRepository;
 import carouselbot.task.TaskService;
+import carouselbot.template.Template;
+import carouselbot.template.TemplateService;
 import com.github.tomakehurst.wiremock.matching.RequestPatternBuilder;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.common.QuarkusTestResource;
@@ -61,6 +63,9 @@ class BalanceTest {
     @Inject
     BalanceConfig config;
 
+    @Inject
+    TemplateService templates;
+
     private final List<Long> created = new ArrayList<>();
 
     @AfterEach
@@ -100,10 +105,11 @@ class BalanceTest {
         final var task = awaitTask(message);
         await().untilAsserted(() -> assertEquals(config.initial() - 1, balanceOf(403)));
         final var left = config.initial() - 1;
-        final var view = new StatusView(task.getId(), "a text to pay for", null, Task.Status.WAITING,
+        final var view = new StatusView(task.getId(), "a text to pay for", null, TEMPLATE, Task.Status.WAITING,
                 taskService.countAhead(task.getId()), null, null);
+        final var line = new StatusLine(view, Optional.empty(), templates.find(TEMPLATE).map(Template::title));
         await().untilAsserted(() -> BotApiMock.server.verify(1,
-                sent(403, new Created(new StatusLine(view, Optional.empty()), left).render(Language.RU))
+                sent(403, new Created(line, left).render(Language.RU))
                 .withRequestBody(matchingJsonPath("$.reply_parameters.message_id",
                         equalTo(String.valueOf(telegramMessageId))))));
     }

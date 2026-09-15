@@ -15,6 +15,8 @@ import carouselbot.slide.SlideSpec;
 import carouselbot.task.Task;
 import carouselbot.task.TaskService;
 import carouselbot.task.Usage;
+import carouselbot.template.Template;
+import carouselbot.template.TemplateService;
 import carouselbot.telegram.InputFile;
 import carouselbot.telegram.InputMediaPhoto;
 import carouselbot.telegram.ReplyParameters;
@@ -43,6 +45,7 @@ public class CarouselService {
     private final CarouselLink links;
     private final ShareLink shareLinks;
     private final ServiceMessages serviceMessages;
+    private final TemplateService templates;
     private final ObjectMapper objectMapper;
     @RestClient
     private final TelegramApi telegramApi;
@@ -66,8 +69,8 @@ public class CarouselService {
         final var task = tasks.getRequired(taskId);
         final var message = task.getMessage();
         final var files = filesOf(taskId);
-        final var caption = new Delivered(taskId, task.getTitle(), files.size(), linksOf(task.getToken()))
-                .render(Language.RU);
+        final var caption = new Delivered(taskId, task.getTitle(), files.size(), templateOf(task),
+                linksOf(task.getToken())).render(Language.RU);
         try {
             sendAlbum(message.getChatId(), replyTo(message), files, caption);
             log.info("Task {} album sent: {} slides", taskId, files.size());
@@ -102,12 +105,16 @@ public class CarouselService {
         final var message = task.getMessage();
         try {
             telegramApi.sendMessage(SendMessageRequest.reply(message.getChatId(), message.getTelegramMessageId(),
-                    new Failed(taskId, task.getTitle()).render(Language.RU)));
+                    new Failed(taskId, task.getTitle(), templateOf(task)).render(Language.RU)));
             log.info("Task {} failure reported", taskId);
             deleteNotice(task);
         } catch (final Exception e) {
             log.error("Task {} failure not reported: {}", taskId, e.getMessage(), e);
         }
+    }
+
+    private Optional<String> templateOf(final Task task) {
+        return templates.find(task.getTemplateKey()).map(Template::title);
     }
 
     private List<InputFile> filesOf(final long taskId) {

@@ -18,6 +18,8 @@ import carouselbot.task.StatusView;
 import carouselbot.task.Task;
 import carouselbot.task.TaskRepository;
 import carouselbot.task.TaskService;
+import carouselbot.template.Template;
+import carouselbot.template.TemplateService;
 import com.github.tomakehurst.wiremock.matching.RequestPatternBuilder;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.common.QuarkusTestResource;
@@ -69,6 +71,9 @@ class TextTest {
 
     @Inject
     ServiceMessageRepository serviceMessages;
+
+    @Inject
+    TemplateService templates;
 
     @Test
     void textIsConfirmedWithOneButtonPerTemplate() {
@@ -307,9 +312,14 @@ class TextTest {
 
     private String created(final Task task, final String title) {
         final var left = balanceOf(AUTHOR);
-        final var view = new StatusView(task.getId(), title, null, Task.Status.WAITING,
+        final var view = new StatusView(task.getId(), title, null, task.getTemplateKey(), Task.Status.WAITING,
                 taskService.countAhead(task.getId()), null, null);
-        return new Created(new StatusLine(view, Optional.empty()), left).render(Language.RU);
+        final var line = new StatusLine(view, Optional.empty(), templateTitle(task));
+        return new Created(line, left).render(Language.RU);
+    }
+
+    private Optional<String> templateTitle(final Task task) {
+        return templates.find(task.getTemplateKey()).map(Template::title);
     }
 
     private RequestPatternBuilder sent(final long chatId, final String text) {

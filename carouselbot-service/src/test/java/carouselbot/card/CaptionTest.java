@@ -14,7 +14,10 @@ class CaptionTest {
     static final String LINK = "https://carousel.test/c/4f0c2a";
     static final String SHARE = "https://t.me/share/url?url=https%3A%2F%2Ft.me%2Fcarouselbot%3Fstart%3D4f0c2a";
     static final String HEAD = Html.bold(TITLE) + "\n";
+    static final String TEMPLATE = "🌙 Тёмный";
+    static final Optional<String> NO_TEMPLATE = Optional.empty();
     static final String DELIVERED = "Задача №17, карусель из 8 слайдов";
+    static final String FAILED = "Задача №17 не выполнена";
     static final String OPEN_LINK = "<a href=\"%s\">Открыть карусель</a>".formatted(LINK);
     static final String SHARE_LINK = "<a href=\"%s\">Поделиться</a>".formatted(SHARE);
     static final Links NO_LINKS = new Links(Optional.empty(), Optional.empty());
@@ -22,31 +25,45 @@ class CaptionTest {
 
     @Test
     void headsWithTheTitleAndNamesTheTaskAndTheSlides() {
-        assertEquals(HEAD + DELIVERED, new Delivered(17, TITLE, 8, NO_LINKS).render(Language.RU));
+        assertEquals(HEAD + DELIVERED, new Delivered(17, TITLE, 8, NO_TEMPLATE, NO_LINKS).render(Language.RU));
     }
 
     @Test
     void carriesThePageLinkAfterABlankLine() {
+        final var links = new Links(Optional.of(LINK), Optional.empty());
         assertEquals(HEAD + DELIVERED + "\n\n" + OPEN_LINK,
-                new Delivered(17, TITLE, 8, new Links(Optional.of(LINK), Optional.empty())).render(Language.RU));
+                new Delivered(17, TITLE, 8, NO_TEMPLATE, links).render(Language.RU));
     }
 
     @Test
     void carriesTheShareLinkAloneWithoutThePage() {
+        final var links = new Links(Optional.empty(), Optional.of(SHARE));
         assertEquals(HEAD + DELIVERED + "\n\n" + SHARE_LINK,
-                new Delivered(17, TITLE, 8, new Links(Optional.empty(), Optional.of(SHARE))).render(Language.RU));
+                new Delivered(17, TITLE, 8, NO_TEMPLATE, links).render(Language.RU));
     }
 
     @Test
     void joinsThePageAndTheShareLinkOnOneLine() {
         assertEquals(HEAD + DELIVERED + "\n\n" + OPEN_LINK + Card.SEPARATOR + SHARE_LINK,
-                new Delivered(17, TITLE, 8, BOTH_LINKS).render(Language.RU));
+                new Delivered(17, TITLE, 8, NO_TEMPLATE, BOTH_LINKS).render(Language.RU));
+    }
+
+    @Test
+    void namesTheTemplateAfterTheSlides() {
+        assertEquals(HEAD + DELIVERED + Card.SEPARATOR + TEMPLATE,
+                new Delivered(17, TITLE, 8, Optional.of(TEMPLATE), NO_LINKS).render(Language.RU));
     }
 
     @Test
     void escapesTheTitle() {
         assertEquals(Html.bold("a <b> & c") + "\n" + DELIVERED,
-                new Delivered(17, "a <b> & c", 8, NO_LINKS).render(Language.RU));
+                new Delivered(17, "a <b> & c", 8, NO_TEMPLATE, NO_LINKS).render(Language.RU));
+    }
+
+    @Test
+    void escapesTheTemplateTitle() {
+        assertEquals(HEAD + DELIVERED + Card.SEPARATOR + "a &lt;b&gt; &amp; c",
+                new Delivered(17, TITLE, 8, Optional.of("a <b> & c"), NO_LINKS).render(Language.RU));
     }
 
     @Test
@@ -64,6 +81,12 @@ class CaptionTest {
 
     @Test
     void failureNamesTheTaskUnderTheTitle() {
-        assertEquals(HEAD + "Задача №17 не выполнена", new Failed(17, TITLE).render(Language.RU));
+        assertEquals(HEAD + FAILED, new Failed(17, TITLE, NO_TEMPLATE).render(Language.RU));
+    }
+
+    @Test
+    void failureNamesTheTemplateItDrewWith() {
+        assertEquals(HEAD + FAILED + Card.SEPARATOR + TEMPLATE,
+                new Failed(17, TITLE, Optional.of(TEMPLATE)).render(Language.RU));
     }
 }

@@ -25,7 +25,7 @@ public interface Card {
     }
 
     @SafeVarargs
-    static String links(final Optional<String>... links) {
-        return Stream.of(links).flatMap(Optional::stream).collect(Collectors.joining(SEPARATOR));
+    static String join(final Optional<String>... parts) {
+        return Stream.of(parts).flatMap(Optional::stream).collect(Collectors.joining(SEPARATOR));
     }
 }

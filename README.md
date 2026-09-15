@@ -21,10 +21,11 @@ Postgres and the edge proxy are not this repo's: on the server they come from th
 
 An Author's Text is answered with a reply carrying one button per Template offered to the Author; pressing one
 picks the Template, creates the Task and the Author hears back `Задача создана` over the line `/status` would give
-it — its id, its title and its state, with how many Tasks are ahead of it while it waits — and the Balance left,
-under an `Обновить` button that re-renders the notice where it stands, the same button `/status` carries. The
-Slides the Worker returns are checked, stored and sent to the Author as one album of photos in reply to the Text; a
-failed Task is answered with a reply that heads with its title and says only that it failed, never why.
+it — its id, its title and its state, with how many Tasks are ahead of it while it waits, and the Template it draws
+with at the end — and the Balance left, under an `Обновить` button that re-renders the notice where it stands, the
+same button `/status` carries. The Slides the Worker returns are checked, stored and sent to the Author as one
+album of photos in reply to the Text; a failed Task is answered with a reply that heads with its title and says
+only that it failed, never why.
 
 Every message the bot writes is laid out as one card: a head in bold, a detail under it and, after a blank line, a
 foot where there is one — the links of an album caption, the Balance left under the notice of a new Task. Every
@@ -114,7 +115,9 @@ Fill `carouselbot-service/src/main/resources/templates/authors/<telegram id>/<ke
 and the button shows up under that Author's next Text and under nobody else's.
 
 A Task keeps the key it was launched with, and a Task whose Template is gone by the time the Worker asks for it
-ends as a Failure with the Balance given back.
+ends as a Failure with the Balance given back. Every message that names a Task — the notice it was created, its
+`/status` line, the album caption, the notice of a Failure — ends in the title of that Template; a key whose
+Template is gone by then ends the line where it was.
 
 ## Balance
 

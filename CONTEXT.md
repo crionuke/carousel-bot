@@ -40,10 +40,10 @@ _Avoid_: Notice, system message, bot reply, ephemeral
 **Carousel**:
 The set of Slides drawn from one Text with one Template, in order, handed to the Author as one album. It holds at
 most ten Slides — what Telegram fits in one album — and the first is its cover: it alone carries the caption, which
-names the Task, holds the address of its Page where there is one and, where the bot knows its own username, the
-`Поделиться` link: Telegram's share dialog on the bot's link with the Task's token as the Start parameter. A
-Carousel the Author has been handed also has a Page. A Carousel handed over by its Start parameter names no Task
-in its caption: the title the Worker wrote, or `Карусель №N`, and never the Text.
+names the Task and the Template it was drawn with, holds the address of its Page where there is one and, where the
+bot knows its own username, the `Поделиться` link: Telegram's share dialog on the bot's link with the Task's token
+as the Start parameter. A Carousel the Author has been handed also has a Page. A Carousel handed over by its Start
+parameter names no Task in its caption: the title the Worker wrote, or `Карусель №N`, and never the Text.
 _Avoid_: Album, set, images, deck
 
 **Page**:
@@ -71,7 +71,9 @@ with a sample of every kind of Slide it offers, the pictures and fonts those sam
 carrying its title and the rules the model follows. A Template is common to every Author or an Author's own; the
 Author picks one by its title under the bot's reply, at most nine offered — their own first, then the common ones,
 each group by its order. A Task keeps the key it was launched with, and the Worker fills a copy, never the Template
-itself. Nothing in the bot makes or edits one — a Template arrives with a redeploy.
+itself. Every message that names a Task names that Template too, by its title, after the rest of the line; a key
+whose Template is gone by then is named by nothing. Nothing in the bot makes or edits one — a Template arrives with
+a redeploy.
 _Avoid_: Theme, layout, design, preset, style
 
 ### Work
@@ -84,9 +86,9 @@ the chat with the Carousel or the Failure notice that answers the Task. It waits
 failed; the Worker takes the oldest waiting one.
 The line carries how many Tasks are ahead of it while it waits, and nothing where it is first. The Worker titles
 it along with the Carousel — one line to call it by in `/status` and in the album caption; without one the head
-of its Text serves. The Worker is one and asks for a Task only between Tasks, so a Task still in work when it asks
-was abandoned: the service fails it, Failure notice and all, before answering, whether or not a waiting Task
-follows.
+of its Text serves, and the line ends in the title of the Template the Task draws with. The Worker is one and asks
+for a Task only between Tasks, so a Task still in work when it asks was abandoned: the service fails it, Failure
+notice and all, before answering, whether or not a waiting Task follows.
 _Avoid_: Job, request, order, generation, lock, lease
 
 **Worker**:
@@ -107,7 +109,7 @@ _Avoid_: Cost, spend, metrics, stats, tokens
 The Worker's answer that no Carousel came out of a Task, or the service's verdict that what the Worker returned is
 no Carousel or that a Task still in work when the Worker asks for one was abandoned, with the reason in words
 either way. A Task with a Failure is failed and is not retried on its own; its Author is answered in reply to the
-Text with the Task's title over `Задача №N не выполнена`, and never with the reason.
+Text with the Task's title over `Задача №N не выполнена` and the Template it drew with, and never with the reason.
 _Avoid_: Error, exception, crash
 
 ### People

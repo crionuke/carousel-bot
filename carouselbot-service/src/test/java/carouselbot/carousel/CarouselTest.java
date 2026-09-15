@@ -13,6 +13,8 @@ import carouselbot.servicemessage.ServiceMessageRepository;
 import carouselbot.task.Task;
 import carouselbot.task.TaskRepository;
 import carouselbot.task.TaskService;
+import carouselbot.template.Template;
+import carouselbot.template.TemplateService;
 import carouselbot.telegram.Html;
 import carouselbot.telegram.User;
 import com.github.tomakehurst.wiremock.matching.RequestPatternBuilder;
@@ -54,7 +56,7 @@ class CarouselTest {
     static final long ALBUM_NOTICE_ID = 7001;
     static final long FAILURE_NOTICE_ID = 7002;
     static final long REFUSED_NOTICE_ID = 7003;
-    static final String TEMPLATE = "basic";
+    static final String TEMPLATE = "light";
     static final String TITLE = "a worker title";
 
     @Inject
@@ -71,6 +73,9 @@ class CarouselTest {
 
     @Inject
     ServiceMessageRepository serviceMessages;
+
+    @Inject
+    TemplateService templates;
 
     @Test
     void carouselIsSentAsAnAlbumInReplyToTheText() {
@@ -231,11 +236,15 @@ class CarouselTest {
         BotApiMock.server.verify(1, failureNotice(id));
         BotApiMock.server.verify(0, album(CHAT_ID).withRequestBodyPart(aMultipart().withName("media")
                 .withBody(matchingJsonPath("$[0].caption",
-                        containing(new Delivered(id, "", 1, links(id)).detail(Language.RU)))).build()));
+                        containing(new Delivered(id, "", 1, template(), links(id)).detail(Language.RU)))).build()));
     }
 
     private String caption(final long id, final String title, final int slides) {
-        return new Delivered(id, title, slides, links(id)).render(Language.RU);
+        return new Delivered(id, title, slides, template(), links(id)).render(Language.RU);
+    }
+
+    private Optional<String> template() {
+        return templates.find(TEMPLATE).map(Template::title);
     }
 
     private Links links(final long id) {
@@ -288,7 +297,7 @@ class CarouselTest {
         return postRequestedFor(urlPathEqualTo("/sendMessage"))
                 .withRequestBody(matchingJsonPath("$.chat_id", equalTo(String.valueOf(CHAT_ID))))
                 .withRequestBody(matchingJsonPath("$.text",
-                        equalTo(new Failed(id, "a text").render(Language.RU))))
+                        equalTo(new Failed(id, "a text", template()).render(Language.RU))))
                 .withRequestBody(matchingJsonPath("$.parse_mode", equalTo(Html.MODE)))
                 .withRequestBody(matchingJsonPath("$.reply_parameters.message_id",
                         equalTo(String.valueOf(TEXT_MESSAGE_ID))));

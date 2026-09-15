@@ -4,6 +4,7 @@ import carouselbot.BotApiMock;
 import carouselbot.author.Author;
 import carouselbot.author.AuthorRepository;
 import carouselbot.balance.BalanceConfig;
+import carouselbot.card.Card;
 import carouselbot.card.Created;
 import carouselbot.card.Label;
 import carouselbot.card.Language;
@@ -18,6 +19,8 @@ import carouselbot.task.Task;
 import carouselbot.task.TaskRepository;
 import carouselbot.task.TaskService;
 import carouselbot.task.Title;
+import carouselbot.template.Template;
+import carouselbot.template.TemplateService;
 import carouselbot.telegram.Html;
 import com.github.tomakehurst.wiremock.matching.RequestPatternBuilder;
 import io.quarkus.narayana.jta.QuarkusTransaction;
@@ -42,6 +45,7 @@ import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 import static org.awaitility.Awaitility.await;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 @QuarkusTest
 @QuarkusTestResource(BotApiMock.class)
@@ -56,9 +60,11 @@ class StatusTest {
     static final long READY = 606;
     static final long MARKUP = 607;
     static final long HISTORY = 608;
+    static final long ORPHANED = 609;
     static final long STATUS_MESSAGE_ID = 888;
     static final String TOKEN = "1f2e3d4c5b6a7908";
-    static final String TEMPLATE = "basic";
+    static final String TEMPLATE = "light";
+    static final String GONE_TEMPLATE = "vanished";
     static final String LONG_TEXT = "Пять привычек, которые сделают день продуктивнее любой системы планирования";
 
     @Inject
@@ -78,6 +84,9 @@ class StatusTest {
 
     @Inject
     BalanceConfig config;
+
+    @Inject
+    TemplateService templates;
 
     @Inject
     CarouselLink links;
@@ -154,6 +163,18 @@ class StatusTest {
         sendText(QUIET, "/status");
 
         awaitSnapshot(QUIET, List.of());
+    }
+
+    @Test
+    void statusNamesNoTemplateWhereTheOneTheTaskDrewWithIsGone() {
+        final var author = recordAuthor(ORPHANED);
+        final var orphaned = task(author, "Осиротевшая", Task.Status.WAITING, null, null, GONE_TEMPLATE);
+
+        sendText(ORPHANED, "/status");
+
+        final var line = line(orphaned, "Осиротевшая", Task.Status.WAITING, null, null);
+        assertFalse(line.text(Language.RU).contains(Card.SEPARATOR));
+        awaitSnapshot(ORPHANED, List.of(line));
     }
 
     @Test
@@ -254,18 +275,23 @@ class StatusTest {
 
     private StatusLine line(final Task task, final String title, final Task.Status status, final Instant takenAt,
                             final Instant finishedAt) {
-        return new StatusLine(view(task, title, status, takenAt, finishedAt), Optional.empty());
+        return new StatusLine(view(task, title, status, takenAt, finishedAt), Optional.empty(), templateTitle(task));
     }
 
     private StatusLine linkedLine(final Task task, final String title, final String token, final Instant takenAt,
                                   final Instant finishedAt) {
-        return new StatusLine(view(task, title, Task.Status.DONE, takenAt, finishedAt), links.get(token));
+        return new StatusLine(view(task, title, Task.Status.DONE, takenAt, finishedAt), links.get(token),
+                templateTitle(task));
     }
 
     private StatusView view(final Task task, final String title, final Task.Status status, final Instant takenAt,
                             final Instant finishedAt) {
         final var ahead = status == Task.Status.WAITING ? taskService.countAhead(task.getId()) : 0;
-        return new StatusView(task.getId(), title, null, status, ahead, takenAt, finishedAt);
+        return new StatusView(task.getId(), title, null, task.getTemplateKey(), status, ahead, takenAt, finishedAt);
+    }
+
+    private Optional<String> templateTitle(final Task task) {
+        return templates.find(task.getTemplateKey()).map(Template::title);
     }
 
     private static Instant minutesAgo(final int minutes) {
@@ -301,11 +327,16 @@ class StatusTest {
 
     private Task task(final Author author, final String text, final Task.Status status, final Instant takenAt,
                       final Instant finishedAt) {
+        return task(author, text, status, takenAt, finishedAt, TEMPLATE);
+    }
+
+    private Task task(final Author author, final String text, final Task.Status status, final Instant takenAt,
+                      final Instant finishedAt, final String templateKey) {
         return QuarkusTransaction.requiringNew().call(() -> {
             final var message = new Message(author.getId(), author.getChatId(),
                     BotApiMock.messageIds.incrementAndGet(), text, "{}");
             messages.persist(message);
-            final var task = new Task(message, TEMPLATE);
+            final var task = new Task(message, templateKey);
             tasks.persist(task);
             tasks.update("status = ?1, takenAt = ?2, finishedAt = ?3 where id = ?4", status, takenAt, finishedAt,
                     task.getId());

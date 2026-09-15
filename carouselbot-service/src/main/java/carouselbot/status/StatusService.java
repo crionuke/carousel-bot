@@ -13,6 +13,8 @@ import carouselbot.site.CarouselLink;
 import carouselbot.task.StatusView;
 import carouselbot.task.Task;
 import carouselbot.task.TaskService;
+import carouselbot.template.Template;
+import carouselbot.template.TemplateService;
 import carouselbot.telegram.AnswerCallbackQueryRequest;
 import carouselbot.telegram.CallbackQuery;
 import carouselbot.telegram.EditMessageTextRequest;
@@ -40,6 +42,7 @@ public class StatusService {
     private final TaskService tasks;
     private final CarouselLink links;
     private final ServiceMessages serviceMessages;
+    private final TemplateService templates;
     @RestClient
     private final TelegramApi telegramApi;
 
@@ -93,7 +96,7 @@ public class StatusService {
     }
 
     private StatusLine line(final StatusView view) {
-        return new StatusLine(view, links.get(view.token()));
+        return new StatusLine(view, links.get(view.token()), templates.find(view.templateKey()).map(Template::title));
     }
 
     private static Optional<Long> taskPressed(final String data) {
