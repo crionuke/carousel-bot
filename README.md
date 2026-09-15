@@ -309,8 +309,8 @@ dispatches the `Deploy` workflow of the `dev-server` repo once for `carouselbot_
 which pulls `main-snapshot` — ghcr matches the tag case-insensitively.
 
 The dispatch needs `DEV_SERVER_DISPATCH_TOKEN`, a fine-grained PAT scoped to `crionuke/dev-server` with
-`Actions: read and write`, in this repository's secrets. It is fire-and-forget: a deploy that fails is reported
-in `dev-server`, not here.
+`Actions: read and write`, in this repository's secrets. The `deploy` job waits for each run it started and goes
+red when that run does — a failed deploy is not silent here.
 
 What dev-server carries for it — `bundle/compose.yaml`:
 

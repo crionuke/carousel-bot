@@ -68,6 +68,23 @@ jobs:
             gh run list -R "$DEV_SERVER" -w deploy.yaml -L 1 --json databaseId --jq '.[0].databaseId // empty'
           }
 
+          await_run() {
+            local verdict
+            for _ in $(seq 200); do
+              verdict=$(gh run view "$1" -R "$DEV_SERVER" --json status,conclusion \
+                --jq 'if .status == "completed" then .conclusion else "running" end')
+              if [ "$verdict" = success ]; then
+                return 0
+              elif [ "$verdict" != running ]; then
+                echo "::error::run $1 on $DEV_SERVER finished $verdict"
+                return 1
+              fi
+              sleep 5
+            done
+            echo "::error::run $1 on $DEV_SERVER has not finished in time"
+            return 1
+          }
+
           for service in carouselbot_service carouselbot_worker; do
             before=$(latest_run)
             gh workflow run deploy.yaml -R "$DEV_SERVER" --ref main -f service="$service" -f mode=deploy
@@ -87,5 +104,5 @@ jobs:
             fi
 
             echo "$service deploys in https://github.com/$DEV_SERVER/actions/runs/$run_id"
-            gh run watch "$run_id" -R "$DEV_SERVER" --compact --exit-status
+            await_run "$run_id"
           done
