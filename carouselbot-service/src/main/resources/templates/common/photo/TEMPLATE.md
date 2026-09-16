@@ -1,6 +1,6 @@
 ---
 title: Фото
-order: 1
+order: 2
 ---
 
 # Photo

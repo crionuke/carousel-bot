@@ -1,6 +1,6 @@
 ---
 title: Тёмный
-order: 5
+order: 6
 ---
 
 # Dark

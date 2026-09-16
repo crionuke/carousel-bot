@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <title>Carousel</title>
+    <style>
+        @font-face {
+            font-family: "Alumni Sans";
+            src: url("alumnisans-latin.woff2") format("woff2");
+            font-weight: 400 900;
+            font-style: normal;
+            unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+        }
+        @font-face {
+            font-family: "Alumni Sans";
+            src: url("alumnisans-cyrillic.woff2") format("woff2");
+            font-weight: 400 900;
+            font-style: normal;
+            unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+        }
+        @font-face {
+            font-family: "Rubik";
+            src: url("rubik-latin.woff2") format("woff2");
+            font-weight: 400 700;
+            font-style: normal;
+            unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+        }
+        @font-face {
+            font-family: "Rubik";
+            src: url("rubik-cyrillic.woff2") format("woff2");
+            font-weight: 400 700;
+            font-style: normal;
+            unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+        }
+        /* The palette, and the only thing a theme changes. */
+        :root {
+            --page: #111111;
+            --paper: #f4f4ef;
+            --ink: #111111;
+            --soft: #35352f;
+            --deep: #1a1a1a;
+            --accent: #ff5a3c;
+        }
+        /* The one mark the Template draws rather than sets: the arrow, which neither face carries. It is only
+           ever laid on the ink, so it is drawn in the accent. */
+        :root {
+            --arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 28' fill='none' stroke='%23ff5a3c' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 14h50'/%3E%3Cpath d='M43 4 57 14 43 24'/%3E%3C/svg%3E");
+        }
+        * { box-sizing: border-box; }
+        body { margin: 0; background: var(--page); font-family: "Rubik", "Helvetica Neue", sans-serif; -webkit-font-smoothing: antialiased; }
+
+        /* The grid: a safe area of 92px, the meta line above, the band of the kind's object below, the content
+           between them. One column, never wider than the safe area, whatever the Text brings. */
+        .slide {
+            --mark: var(--accent);
+            --safe: 92px;
+            --band: 124px;
+            --gap-s: 32px;
+            --gap-m: 44px;
+            --gap-l: 56px;
+            overflow: hidden;
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            grid-template-rows: auto minmax(0, 1fr) auto;
+            row-gap: var(--gap-l);
+            width: 1080px;
+            height: 1350px;
+            margin: 24px auto;
+            padding: var(--safe);
+            background: var(--paper);
+            color: var(--ink);
+        }
+
+        /* The meta line: brand and label flush left behind a square, the count right, all of it one rule of
+           small capitals. */
+        .head {
+            display: flex;
+            align-items: center;
+            gap: var(--gap-s);
+            font-size: 32px;
+            font-weight: 700;
+            line-height: 1;
+            letter-spacing: 0.18em;
+            text-transform: uppercase;
+            color: var(--ink);
+        }
+        .brand { min-width: 0; margin: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+        .label {
+            display: flex;
+            align-items: center;
+            gap: var(--gap-s);
+            min-width: 0;
+            margin: 0;
+            overflow: hidden;
+            white-space: nowrap;
+        }
+        .label::before { content: ""; flex: none; width: 16px; height: 16px; background: var(--mark); }
+        .label:first-child::before { display: none; }
+        .count { flex: none; margin-left: auto; font-variant-numeric: tabular-nums; }
+
+        /* The content: flush left, centred between the bands; a word too long for the measure breaks. */
+        .main {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            justify-content: safe center;
+            row-gap: var(--gap-m);
+            min-height: 0;
+        }
+        .main > * { max-width: 100%; }
+        .text-slide .main > .body:only-child { font-size: 60px; color: var(--ink); }
+
+        /* The lower band: one object per kind — a plate with the arrow, a note over a rule, the beat of a
+           quote, a button. It keeps its height when the slot it holds is removed, so the content above stays
+           where it was. */
+        .foot {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            justify-content: flex-end;
+            row-gap: var(--gap-s);
+            min-height: var(--band);
+        }
+
+        /* The highlight: a block painted behind the words. It is drawn as a band the height of the line rather
+           than as a background of the whole inline box, which at this leading would lie over the line above.
+           Reading type gets the accent; the display face, already the loudest thing on the Slide, gets the ink
+           with the accent cut out of it. */
+        em {
+            padding: 0 12px;
+            background-image: linear-gradient(var(--accent), var(--accent));
+            background-repeat: no-repeat;
+            background-size: 100% 1.02em;
+            background-position: 0 0.12em;
+            box-decoration-break: clone;
+            -webkit-box-decoration-break: clone;
+            font-style: normal;
+            color: var(--ink);
+        }
+        .title em, .heading em, .line em {
+            padding: 0 0.07em;
+            background-image: linear-gradient(var(--ink), var(--ink));
+            background-size: 100% 0.90em;
+            background-position: 0 0.22em;
+            color: var(--accent);
+        }
+
+        /* Type: a condensed face shouts in capitals, a plain one is read under it. */
+        .title, .heading, .line { font-family: "Alumni Sans", "Arial Narrow", sans-serif; font-weight: 800; text-transform: uppercase; }
+        .title {
+            margin: 0;
+            font-size: 208px;
+            line-height: 0.92;
+            letter-spacing: -0.015em;
+            text-wrap: balance;
+            overflow-wrap: break-word;
+        }
+        .lede {
+            margin: 0;
+            max-width: 720px;
+            font-size: 54px;
+            font-weight: 500;
+            line-height: 1.3;
+            text-wrap: pretty;
+            overflow-wrap: break-word;
+        }
+        .heading {
+            margin: 0;
+            font-size: 124px;
+            line-height: 0.96;
+            letter-spacing: -0.01em;
+            text-wrap: balance;
+            overflow-wrap: break-word;
+        }
+        .body {
+            margin: 0;
+            max-width: 820px;
+            font-size: 48px;
+            line-height: 1.5;
+            text-wrap: pretty;
+            overflow-wrap: break-word;
+            color: var(--soft);
+        }
+        .note {
+            align-self: stretch;
+            margin: 0;
+            padding-top: 28px;
+            border-top: 8px solid var(--accent);
+            font-size: 38px;
+            font-weight: 700;
+            line-height: 1.4;
+            text-wrap: pretty;
+            overflow-wrap: break-word;
+            color: var(--soft);
+        }
+
+        /* Lists: a square of accent before every item — a numeral where the Text counts, a bar where it only
+           enumerates. */
+        .items {
+            align-self: stretch;
+            display: flex;
+            flex-direction: column;
+            row-gap: 28px;
+            margin: 0;
+            padding: 0;
+            list-style: none;
+            counter-reset: item;
+        }
+        .items li {
+            display: grid;
+            grid-template-columns: 84px minmax(0, 1fr);
+            gap: 28px;
+            align-items: center;
+            font-size: 50px;
+            font-weight: 500;
+            line-height: 1.25;
+            text-wrap: pretty;
+            overflow-wrap: break-word;
+        }
+        .items li::before {
+            align-self: start;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 84px;
+            height: 84px;
+            background: var(--accent);
+            color: var(--ink);
+        }
+        ul.items li::before {
+            content: "";
+            background-image: linear-gradient(var(--ink), var(--ink));
+            background-position: center;
+            background-size: 36px 8px;
+            background-repeat: no-repeat;
+        }
+        ol.items li::before {
+            counter-increment: item;
+            content: counter(item);
+            font-family: "Alumni Sans", "Arial Narrow", sans-serif;
+            font-size: 52px;
+            font-weight: 800;
+            line-height: 1;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* The two Slides the accent floods. The type stands on that ground, so the highlight turns to ink and
+           the squares of the meta line with it. */
+        .title-slide, .call-slide {
+            --mark: var(--ink);
+            background: var(--accent);
+        }
+
+        /* title: the plate that says the Carousel goes on. */
+        .plate {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 180px;
+            height: 112px;
+            border-radius: 999px;
+            background: var(--ink);
+        }
+        .plate::after { content: ""; width: 64px; height: 28px; background: center / contain no-repeat var(--arrow); }
+
+        /* quote: the line alone on the ink, the beat of the accent under it. */
+        .quote-slide {
+            background: var(--deep);
+            color: var(--paper);
+        }
+        .quote-slide .head { color: var(--accent); }
+        .quote-slide .line em { background-image: linear-gradient(var(--accent), var(--accent)); color: var(--ink); }
+        .quote { margin: 0; display: flex; flex-direction: column; row-gap: var(--gap-m); }
+        .line {
+            margin: 0;
+            font-size: 132px;
+            line-height: 0.94;
+            letter-spacing: -0.015em;
+            text-wrap: balance;
+            overflow-wrap: break-word;
+        }
+        .source {
+            margin: 0;
+            font-size: 38px;
+            font-weight: 700;
+            line-height: 1.2;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+            overflow-wrap: break-word;
+            color: var(--accent);
+        }
+        .source::before { content: "— "; }
+        .beat { width: 168px; height: 16px; background: var(--accent); }
+
+        /* call: the action as a button in the lower band. */
+        .call-slide .body { max-width: 760px; font-weight: 500; color: var(--ink); }
+        .cta {
+            display: flex;
+            align-items: center;
+            gap: 28px;
+            align-self: flex-start;
+            max-width: 760px;
+            padding: 30px 56px;
+            border-radius: 999px;
+            background: var(--ink);
+            font-size: 42px;
+            font-weight: 700;
+            line-height: 1.2;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            text-wrap: balance;
+            overflow-wrap: anywhere;
+            color: var(--accent);
+        }
+        .cta::after { content: ""; flex: none; width: 64px; height: 28px; background: center / contain no-repeat var(--arrow); }
+        .call-slide .note { border-top-color: var(--ink); color: var(--ink); }
+    </style>
+</head>
+<body>
+
+<!-- One sample per kind of Slide. Copy a sample into the body per Slide, in order, and leave the samples here.
+     Elements with data-slot take the Text; everything else is the Template's. -->
+
+<template data-kind="title">
+    <section class="slide title-slide" data-name="01-title">
+        <header class="head">
+            <p class="brand" data-slot="brand">Мой канал</p>
+            <p class="label" data-slot="label">Рубрика</p>
+            <span class="count">01/05</span>
+        </header>
+        <div class="main">
+            <h1 class="title" data-slot="heading">Заголовок, который <em>читают</em></h1>
+            <p class="lede" data-slot="lede">Подзаголовок в&nbsp;одну-две строки: что внутри и&nbsp;зачем это листать.</p>
+        </div>
+        <footer class="foot"><span class="plate"></span></footer>
+    </section>
+</template>
+
+<template data-kind="text">
+    <section class="slide text-slide" data-name="02-text">
+        <header class="head">
+            <p class="brand" data-slot="brand">Мой канал</p>
+            <p class="label" data-slot="label">Рубрика</p>
+            <span class="count">02/05</span>
+        </header>
+        <div class="main">
+            <h2 class="heading" data-slot="heading">Одна мысль слайда</h2>
+            <p class="body" data-slot="body">Абзац, который её раскрывает: два-три предложения, не&nbsp;больше шести строк, <em>главное слово</em> выделено.</p>
+        </div>
+        <footer class="foot"><p class="note" data-slot="note">Поясняющая строка: уточнение, пример или оговорка.</p></footer>
+    </section>
+</template>
+
+<template data-kind="list">
+    <section class="slide list-slide" data-name="03-list">
+        <header class="head">
+            <p class="brand" data-slot="brand">Мой канал</p>
+            <p class="label" data-slot="label">Рубрика</p>
+            <span class="count">03/05</span>
+        </header>
+        <div class="main">
+            <h2 class="heading" data-slot="heading">Заголовок списка</h2>
+            <ol class="items" data-slot="items">
+                <li>Первый пункт в&nbsp;одну-две строки.</li>
+                <li>Второй пункт, такой&nbsp;же короткий.</li>
+                <li>Третий пункт, и&nbsp;не&nbsp;больше пяти.</li>
+            </ol>
+        </div>
+        <footer class="foot"><p class="note" data-slot="note">Поясняющая строка: откуда список или что в&nbsp;нём главное.</p></footer>
+    </section>
+</template>
+
+<template data-kind="quote">
+    <section class="slide quote-slide" data-name="04-quote">
+        <header class="head">
+            <p class="brand" data-slot="brand">Мой канал</p>
+            <p class="label" data-slot="label">Рубрика</p>
+            <span class="count">04/05</span>
+        </header>
+        <div class="main">
+            <blockquote class="quote">
+                <p class="line" data-slot="line">Одна фраза, ради которой сделан весь слайд.</p>
+                <p class="source" data-slot="source">Кому она принадлежит</p>
+            </blockquote>
+        </div>
+        <footer class="foot"><span class="beat"></span></footer>
+    </section>
+</template>
+
+<template data-kind="call">
+    <section class="slide call-slide" data-name="05-call">
+        <header class="head">
+            <p class="brand" data-slot="brand">Мой канал</p>
+            <p class="label" data-slot="label">Рубрика</p>
+            <span class="count">05/05</span>
+        </header>
+        <div class="main">
+            <h2 class="heading" data-slot="heading">Что делать <em>дальше</em></h2>
+            <p class="body" data-slot="line">Одно действие, к&nbsp;которому зовёт карусель, в&nbsp;одну-три строки.</p>
+        </div>
+        <footer class="foot">
+            <span class="cta" data-slot="cta">Действие одной строкой</span>
+            <p class="note" data-slot="note">Поясняющая строка: что это даст.</p>
+        </footer>
+    </section>
+</template>
+
+</body>
+</html>
