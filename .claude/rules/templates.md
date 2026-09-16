@@ -27,18 +27,21 @@ every Carousel comes out of the same system.
 
 ## The system
 
-- **One grid.** A safe area, a band above for the brand and one below for the footer, the content between them
-  on one set of spacing tokens that every kind of Slide shares.
+- **One grid.** A safe area, a band above and a band below, the content between them on one set of spacing
+  tokens that every kind of Slide shares.
 - **Hierarchy.** The main text is the one focus of the Slide; brand, metadata, note and decor yield to it in
   size, weight and contrast whatever the length of the text.
-- **One accent per Slide.** A neutral paper, near-black ink, one secondary grey, one saturated brand colour and tints
-  derived from it with `color-mix`, so a theme is a set of tokens and the tints follow. `<em>` paints in the
-  accent and is the one highlight.
-- **Editorial composition.** Content flush left, air above it or below it by kind. The free space is composed:
-  one low-contrast background shape gives it weight.
-- **Secondary UI as objects.** Metadata is a pill or a label, the brand a dot and a line, navigation a count with
-  a direction — each small, optional, in a fixed place.
-- **Soft depth on secondary UI alone:** a gradient on a button, a halo on a figure. Type stays flat.
+- **One accent per Slide.** A neutral paper, a near-black ink, one secondary grey and one accent — a saturated
+  colour or the ink itself — with its tints derived by `color-mix`, so a theme is a set of tokens and the tints
+  follow. `<em>` paints in the accent and is the one highlight.
+- **Editorial composition.** Content flush left, air above it or below it by kind. The free space is composed,
+  not left over: a low-contrast background shape gives it weight where the Template has one, the bands and the
+  measure where it has none.
+- **Secondary UI as objects.** The brand, the metadata and the count are objects of the Template, not runs of
+  text: each small, in a fixed place on every kind. What the object is — a pill, a label behind a rule, a dot, a
+  boxed line — is the Template's own.
+- **Soft depth on secondary UI alone,** where a Template uses depth at all: a gradient on a button, a halo on a
+  figure. Type stays flat.
 - **Restraint.** One decorative object at most, one highlight, one accent: a Slide reads at a glance in a feed.
-- **Stress-render before merging.** Every kind at its limits and with every optional slot removed, through the
-  Worker's `render.mjs`, in every theme the Template ships.
+- **Stress-render before merging.** Every kind at its limits, with every optional slot removed, and with a word
+  too long to fit the measure, through the Worker's `render.mjs`, in every theme the Template ships.
