@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <title>Carousel</title>
+    <style>
+        @font-face {
+            font-family: "Golos Text";
+            src: url("golos-text-latin.woff2") format("woff2");
+            font-weight: 400 900;
+            font-style: normal;
+            unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+        }
+        @font-face {
+            font-family: "Golos Text";
+            src: url("golos-text-cyrillic.woff2") format("woff2");
+            font-weight: 400 900;
+            font-style: normal;
+            unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+        }
+        @font-face {
+            font-family: "Lora";
+            src: url("lora-italic-latin.woff2") format("woff2");
+            font-weight: 400;
+            font-style: italic;
+            unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+        }
+        @font-face {
+            font-family: "Lora";
+            src: url("lora-italic-cyrillic.woff2") format("woff2");
+            font-weight: 400;
+            font-style: italic;
+            unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+        }
+        :root {
+            --paper: #f4efe4;
+            --ink: #151310;
+            --brown: #7b6753;
+        }
+        * { box-sizing: border-box; }
+        body { margin: 0; background: #6f665c; font-family: "Golos Text", "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+
+        /* The grid: a safe area of 96px, the header band above, the footer band below, the content between them under a wide gap. */
+        .slide {
+            --rule: color-mix(in srgb, var(--brown) 45%, var(--paper));
+            --safe: 96px;
+            --band: 48px;
+            --band-foot: 64px;
+            --gap-s: 24px;
+            --gap-m: 40px;
+            --gap-l: 64px;
+            --measure: 76%;
+            position: relative;
+            overflow: hidden;
+            display: grid;
+            grid-template-rows: var(--band) minmax(0, 1fr) var(--band-foot);
+            row-gap: var(--gap-l);
+            width: 1080px;
+            height: 1350px;
+            margin: 24px auto;
+            padding: var(--safe);
+            background: var(--paper);
+            color: var(--ink);
+            font-size: 28px;
+        }
+
+        /* Line art: one stroke, no fill, the brown of the secondary text; the weight is set where it is used. */
+        svg { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
+        svg * { vector-effect: non-scaling-stroke; }
+        .figure { width: 320px; height: 320px; stroke-width: 4px; color: var(--brown); }
+        .mark { stroke-width: 2.5px; color: var(--brown); }
+
+        /* The header: the rubric in capitals, a hairline to the far edge, a hand-drawn star at its end. */
+        .head {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+        .kicker {
+            margin: 0;
+            font-size: 22px;
+            font-weight: 600;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            white-space: nowrap;
+            color: var(--brown);
+        }
+        .head .rule { flex: 1; height: 1.5px; background: var(--rule); }
+        .head .mark { width: 24px; height: 24px; flex: none; }
+
+        /* The footer, the same on every Slide: a hairline, the brand and its caption left, the count in a badge right. */
+        .foot {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding-top: 18px;
+            border-top: 1.5px solid var(--rule);
+            font-size: 22px;
+        }
+        .brand { margin: 0; font-weight: 600; white-space: nowrap; }
+        .label {
+            margin: 0;
+            min-width: 0;
+            overflow: hidden;
+            white-space: nowrap;
+            font-family: "Lora", Georgia, serif;
+            font-style: italic;
+            font-size: 24px;
+            color: var(--brown);
+        }
+        .count {
+            margin: 0 0 0 auto;
+            padding: 0 18px;
+            border: 1.5px solid var(--rule);
+            border-radius: 999px;
+            line-height: 42px;
+            font-size: 24px;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+        }
+
+        /* The content: flush left, from the top; the row splits it into text and figure. */
+        .main {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            min-height: 0;
+        }
+        .main > * { max-width: 100%; hyphens: auto; hyphenate-limit-chars: 10 4 4; }
+        .main > .body, .main > .note { max-width: var(--measure); }
+        .row {
+            display: grid;
+            grid-template-columns: 55fr 45fr;
+            column-gap: 48px;
+            align-items: center;
+            width: 100%;
+        }
+        .row > * { min-width: 0; }
+        .row .figure { grid-column: 2; justify-self: end; }
+        .col { display: flex; flex-direction: column; align-items: flex-start; }
+
+        /* The one highlight: a hand-drawn wave under the words. */
+        em {
+            font-style: normal;
+            font-weight: inherit;
+            padding-bottom: 0.08em;
+            background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='10' viewBox='0 0 48 10'%3E%3Cpath d='M1 6c6-5 12-5 18 0s12 5 18 0 8-4 10-2' fill='none' stroke='%237b6753' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E") repeat-x left bottom;
+            background-size: auto 0.22em;
+            -webkit-box-decoration-break: clone;
+            box-decoration-break: clone;
+        }
+
+        /* Type: the heading is the Slide; the running text is well under half of it, the meta a quarter. */
+        .title {
+            margin: 0;
+            font-size: 120px;
+            font-weight: 900;
+            line-height: 0.95;
+            letter-spacing: -0.035em;
+            text-wrap: balance;
+        }
+        .heading {
+            margin: 0 0 var(--gap-m);
+            font-size: 84px;
+            font-weight: 900;
+            line-height: 1;
+            letter-spacing: -0.03em;
+            text-wrap: balance;
+        }
+        .lede {
+            margin: 0;
+            font-size: 40px;
+            line-height: 1.4;
+            text-wrap: pretty;
+        }
+        .body {
+            margin: 0;
+            font-size: 36px;
+            line-height: 1.5;
+            text-wrap: pretty;
+        }
+        .note {
+            margin: var(--gap-s) 0 0;
+            font-family: "Lora", Georgia, serif;
+            font-style: italic;
+            font-size: 28px;
+            line-height: 1.45;
+            text-wrap: pretty;
+            color: var(--brown);
+        }
+
+        /* The card: an outline on the paper, a big radius, air inside. */
+        .card {
+            width: 100%;
+            padding: 40px 44px;
+            border: 1.5px solid var(--rule);
+            border-radius: 32px;
+        }
+        .card-title {
+            margin: 0 0 var(--gap-s);
+            font-size: 30px;
+            font-weight: 700;
+            line-height: 1.2;
+        }
+        .items {
+            margin: 0;
+            padding: 0;
+            list-style: none;
+            counter-reset: item;
+        }
+        .items li {
+            position: relative;
+            padding-left: 52px;
+            font-size: 32px;
+            line-height: 1.45;
+            text-wrap: pretty;
+            counter-increment: item;
+        }
+        .items li + li { margin-top: 18px; }
+        .items li::before {
+            position: absolute;
+            left: 0;
+            color: var(--brown);
+        }
+        ul.items li::before {
+            content: "";
+            top: 0.68em;
+            width: 22px;
+            height: 1.5px;
+            background: var(--brown);
+        }
+        ol.items li::before {
+            content: counter(item);
+            top: 0;
+            font-weight: 700;
+        }
+
+        /* cover: the title over everything, the lede and the figure at the foot of the content, a hand-drawn loop between. */
+        .cover-slide .row { margin-top: auto; align-items: end; }
+        .cover-slide .col { grid-column: 2; flex-direction: row; align-items: center; gap: 28px; justify-self: end; }
+        .cover-slide .loop { width: 132px; height: 132px; margin-top: -60px; }
+
+        /* content: the heading and the text across, then the card left and the figure right. */
+        .content-slide .row { grid-template-columns: 65fr 35fr; margin-top: var(--gap-m); }
+        .content-slide .row:nth-child(2) { margin-top: 0; }
+        .content-slide .card { padding: 32px 36px; }
+        .content-slide .items li { padding-left: 44px; }
+        .content-slide .figure { width: 260px; height: 260px; }
+
+        /* list: a smaller figure beside the heading, one card of items across. */
+        .list-slide .row { grid-template-columns: 1fr 200px; margin-bottom: var(--gap-m); }
+        .list-slide .heading { margin: 0; }
+        .list-slide .figure { width: 200px; height: 200px; }
+        .list-slide .note { max-width: 100%; }
+
+        /* process: the scheme at the foot of the content, steps in a row, dashed links with a plain arrow. */
+        .process-slide .body { font-size: 32px; }
+        .steps {
+            display: flex;
+            width: 100%;
+            margin: auto 0;
+            padding: 0;
+            list-style: none;
+        }
+        .step {
+            position: relative;
+            flex: 1;
+            min-width: 0;
+            padding-right: 24px;
+        }
+        .step svg { display: block; width: 96px; height: 96px; stroke-width: 3px; color: var(--brown); }
+        .step span {
+            display: block;
+            margin-top: var(--gap-s);
+            font-size: 26px;
+            line-height: 1.35;
+            text-wrap: pretty;
+            hyphens: auto;
+        }
+        .step:not(:last-child)::before {
+            content: "";
+            position: absolute;
+            top: 48px;
+            left: 112px;
+            right: 22px;
+            border-top: 2px dashed var(--rule);
+        }
+        .step:not(:last-child)::after {
+            content: "";
+            position: absolute;
+            top: 42px;
+            right: 26px;
+            width: 12px;
+            height: 12px;
+            border: 2px solid var(--rule);
+            border-width: 2px 2px 0 0;
+            transform: rotate(45deg);
+        }
+
+        /* quote: one line at the optical centre, a hand-drawn star over it. */
+        .quote-slide .main { justify-content: center; }
+        .quote-slide .star { width: 64px; height: 64px; margin-bottom: var(--gap-m); }
+        .line {
+            margin: 0;
+            font-size: 92px;
+            font-weight: 900;
+            line-height: 1;
+            letter-spacing: -0.03em;
+            text-wrap: balance;
+        }
+        .quote-slide .main > .line:last-child { font-size: 108px; }
+        .source {
+            margin: var(--gap-m) 0 0;
+            font-family: "Lora", Georgia, serif;
+            font-style: italic;
+            font-size: 32px;
+            color: var(--brown);
+        }
+
+        /* call: the action as one heavy line behind a hand-drawn arrow at the foot of the content. */
+        .cta {
+            position: relative;
+            margin: auto 0 0;
+            padding: var(--gap-l) 0 0 148px;
+            font-size: 52px;
+            font-weight: 800;
+            line-height: 1.1;
+            letter-spacing: -0.02em;
+            text-wrap: balance;
+        }
+        .cta::before {
+            content: "";
+            position: absolute;
+            left: 0;
+            bottom: -0.15em;
+            width: 116px;
+            height: 116px;
+            background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120' fill='none' stroke='%237b6753' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 16c-4 30 6 58 30 74 14 10 30 12 46 8'/%3E%3Cpath d='M98 98l-14-10M98 98l-12 10'/%3E%3C/svg%3E") no-repeat center / contain;
+        }
+    </style>
+</head>
+<body>
+
+<!-- The pictograms and the hand-drawn marks: one stroke each, drawn in a 120×120 box, placed by <use href="#name">. -->
+<svg width="0" height="0" style="position: absolute" aria-hidden="true">
+    <symbol id="arrow" viewBox="0 0 120 120"><path d="M18 60h82M68 28l32 32-32 32"/></symbol>
+    <symbol id="person" viewBox="0 0 120 120"><circle cx="60" cy="36" r="18"/><path d="M24 106c0-22 16-38 36-38s36 16 36 38"/></symbol>
+    <symbol id="people" viewBox="0 0 120 120"><circle cx="44" cy="40" r="16"/><path d="M12 104c0-20 14-34 32-34s32 14 32 34"/><circle cx="86" cy="46" r="12"/><path d="M84 70c14 0 24 12 24 30"/></symbol>
+    <symbol id="eye" viewBox="0 0 120 120"><path d="M10 60c14-24 30-36 50-36s36 12 50 36c-14 24-30 36-50 36S24 84 10 60z"/><circle cx="60" cy="60" r="15"/></symbol>
+    <symbol id="document" viewBox="0 0 120 120"><path d="M28 12h44l22 22v74H28z"/><path d="M72 12v22h22M44 64h32M44 82h32"/></symbol>
+    <symbol id="browser" viewBox="0 0 120 120"><rect x="12" y="20" width="96" height="80" rx="8"/><path d="M12 40h96M24 30h4M36 30h4M48 30h4"/></symbol>
+    <symbol id="cursor" viewBox="0 0 120 120"><path d="M32 20l58 34-24 6 14 26-12 6-14-26-18 18z"/></symbol>
+    <symbol id="megaphone" viewBox="0 0 120 120"><path d="M20 48v22h14l40 26V24L34 48z"/><path d="M88 46c8 4 8 22 0 26M34 70l6 28h14l-6-28"/></symbol>
+    <symbol id="bulb" viewBox="0 0 120 120"><path d="M44 84c0-12-20-20-20-40a36 36 0 0 1 72 0c0 20-20 28-20 40z"/><path d="M46 98h28M50 110h20"/></symbol>
+    <symbol id="clock" viewBox="0 0 120 120"><circle cx="60" cy="60" r="44"/><path d="M60 32v30l20 12"/></symbol>
+    <symbol id="bubble" viewBox="0 0 120 120"><path d="M20 24h80v54H56L34 98V78H20z"/></symbol>
+    <symbol id="search" viewBox="0 0 120 120"><circle cx="52" cy="52" r="30"/><path d="M74 74l30 30"/></symbol>
+    <symbol id="check" viewBox="0 0 120 120"><path d="M20 64l24 24 56-56"/></symbol>
+    <symbol id="chart" viewBox="0 0 120 120"><path d="M16 104h92M30 104V66M54 104V40M78 104V76M102 104V22"/></symbol>
+    <symbol id="target" viewBox="0 0 120 120"><circle cx="60" cy="60" r="44"/><circle cx="60" cy="60" r="26"/><circle cx="60" cy="60" r="8"/></symbol>
+    <symbol id="link" viewBox="0 0 120 120"><path d="M50 70l20-20"/><path d="M46 78l-10 10a17 17 0 0 1-24-24l16-16a17 17 0 0 1 24 0"/><path d="M74 42l10-10a17 17 0 0 1 24 24L92 72a17 17 0 0 1-24 0"/></symbol>
+    <symbol id="mark-star" viewBox="0 0 120 120"><path d="M60 18c1 14-2 28 1 42M20 46c14 3 26 8 40 14M100 44c-14 4-26 10-39 16M32 100c8-12 18-24 28-38M88 102c-9-13-19-25-27-40"/></symbol>
+    <symbol id="mark-loop" viewBox="0 0 120 120"><path d="M22 16c-4 30 6 58 30 74 14 10 30 12 46 8"/><path d="M98 98l-14-10M98 98l-12 10"/></symbol>
+</svg>
+
+<!-- One sample per kind of Slide. Copy a sample into the body per Slide, in order, and leave the samples here.
+     Elements with data-slot take the Text; a .figure and a .step take the name of a pictogram; everything else is the Template's. -->
+
+<template data-kind="cover">
+    <section class="slide cover-slide" data-name="01-cover">
+        <header class="head"><p class="kicker" data-slot="kicker">Раздел или рубрика</p><span class="rule"></span><svg class="mark"><use href="#mark-star"/></svg></header>
+        <div class="main">
+            <h1 class="title" data-slot="heading">Крупный заголовок слайда</h1>
+            <div class="row">
+                <p class="lede" data-slot="lede">Подзаголовок в одну-две строки: что внутри и&nbsp;зачем это листать.</p>
+                <div class="col"><svg class="mark loop"><use href="#mark-loop"/></svg><svg class="figure"><use href="#eye"/></svg></div>
+            </div>
+        </div>
+        <footer class="foot"><p class="brand" data-slot="brand">Имя или бренд</p><p class="label" data-slot="label">небольшая подпись</p><span class="count">1/6</span></footer>
+    </section>
+</template>
+
+<template data-kind="content">
+    <section class="slide content-slide" data-name="02-content">
+        <header class="head"><p class="kicker" data-slot="kicker">Раздел или рубрика</p><span class="rule"></span><svg class="mark"><use href="#mark-star"/></svg></header>
+        <div class="main">
+            <h2 class="heading" data-slot="heading">Одна мысль слайда</h2>
+            <p class="body" data-slot="body">Короткое объяснение в&nbsp;два-три предложения, <em>главное</em> подчёркнуто от&nbsp;руки.</p>
+            <div class="row">
+                <div class="card">
+                    <h3 class="card-title" data-slot="card-title">Подзаголовок карточки</h3>
+                    <ul class="items" data-slot="items">
+                        <li>Первый пункт в&nbsp;одну строку.</li>
+                        <li>Второй пункт, такой&nbsp;же короткий.</li>
+                        <li>Третий пункт, и&nbsp;не&nbsp;больше четырёх.</li>
+                    </ul>
+                </div>
+                <svg class="figure"><use href="#browser"/></svg>
+            </div>
+        </div>
+        <footer class="foot"><p class="brand" data-slot="brand">Имя или бренд</p><p class="label" data-slot="label">небольшая подпись</p><span class="count">2/6</span></footer>
+    </section>
+</template>
+
+<template data-kind="list">
+    <section class="slide list-slide" data-name="03-list">
+        <header class="head"><p class="kicker" data-slot="kicker">Раздел или рубрика</p><span class="rule"></span><svg class="mark"><use href="#mark-star"/></svg></header>
+        <div class="main">
+            <div class="row">
+                <h2 class="heading" data-slot="heading">Заголовок списка</h2>
+                <svg class="figure"><use href="#document"/></svg>
+            </div>
+            <div class="card">
+                <ul class="items" data-slot="items">
+                    <li>Первый пункт в&nbsp;одну строку.</li>
+                    <li>Второй пункт, такой&nbsp;же короткий.</li>
+                    <li>Третий пункт списка.</li>
+                    <li>Четвёртый пункт, и&nbsp;не&nbsp;больше семи.</li>
+                </ul>
+            </div>
+            <p class="note" data-slot="note">Поясняющая строка: откуда список или что в&nbsp;нём главное.</p>
+        </div>
+        <footer class="foot"><p class="brand" data-slot="brand">Имя или бренд</p><p class="label" data-slot="label">небольшая подпись</p><span class="count">3/6</span></footer>
+    </section>
+</template>
+
+<template data-kind="process">
+    <section class="slide process-slide" data-name="04-process">
+        <header class="head"><p class="kicker" data-slot="kicker">Раздел или рубрика</p><span class="rule"></span><svg class="mark"><use href="#mark-star"/></svg></header>
+        <div class="main">
+            <h2 class="heading" data-slot="heading">Как это происходит</h2>
+            <p class="body" data-slot="body">Короткое описание последовательности в&nbsp;одну-две строки.</p>
+            <ol class="steps" data-slot="steps">
+                <li class="step"><svg><use href="#search"/></svg><span>Первый шаг</span></li>
+                <li class="step"><svg><use href="#document"/></svg><span>Второй шаг</span></li>
+                <li class="step"><svg><use href="#cursor"/></svg><span>Третий шаг</span></li>
+                <li class="step"><svg><use href="#check"/></svg><span>Четвёртый шаг</span></li>
+            </ol>
+        </div>
+        <footer class="foot"><p class="brand" data-slot="brand">Имя или бренд</p><p class="label" data-slot="label">небольшая подпись</p><span class="count">4/6</span></footer>
+    </section>
+</template>
+
+<template data-kind="quote">
+    <section class="slide quote-slide" data-name="05-quote">
+        <header class="head"><p class="kicker" data-slot="kicker">Раздел или рубрика</p><span class="rule"></span><svg class="mark"><use href="#mark-star"/></svg></header>
+        <div class="main">
+            <svg class="mark star"><use href="#mark-star"/></svg>
+            <p class="line" data-slot="line">Одна фраза, ради которой сделан <em>весь</em> слайд.</p>
+            <p class="source" data-slot="source">Кому она принадлежит</p>
+        </div>
+        <footer class="foot"><p class="brand" data-slot="brand">Имя или бренд</p><p class="label" data-slot="label">небольшая подпись</p><span class="count">5/6</span></footer>
+    </section>
+</template>
+
+<template data-kind="call">
+    <section class="slide call-slide" data-name="06-call">
+        <header class="head"><p class="kicker" data-slot="kicker">Раздел или рубрика</p><span class="rule"></span><svg class="mark"><use href="#mark-star"/></svg></header>
+        <div class="main">
+            <h2 class="heading" data-slot="heading">Что делать дальше</h2>
+            <p class="body" data-slot="line">Одно действие, к&nbsp;которому зовёт карусель, в&nbsp;одну-три строки.</p>
+            <p class="note" data-slot="note">Поясняющая строка: что это даст.</p>
+            <p class="cta" data-slot="cta">Действие одной строкой</p>
+        </div>
+        <footer class="foot"><p class="brand" data-slot="brand">Имя или бренд</p><p class="label" data-slot="label">небольшая подпись</p><span class="count">6/6</span></footer>
+    </section>
+</template>
+
+</body>
+</html>

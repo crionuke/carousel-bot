@@ -101,6 +101,7 @@ A Carousel is drawn with a Template: a directory of files in the service's image
 | `color`    | 🎨 Цветной    | A sticker pack: five pastel grounds taken in turn, rounded, Rubik   |
 | `magazine` | 📰 Журнальный | A newsstand page: black masthead, condensed capitals, serif, red    |
 | `enbot`    | Enbot         | An English line taken apart, for one Author                         |
+| `editorial` | Editorial    | A magazine page: black grotesk on ivory, brown line art, hand-drawn marks, for one Author |
 
 `common/<key>/` is offered to every Author, `authors/<telegram id>/<key>/` to that Author alone. A key is
 lowercase ASCII words joined with hyphens, at most 32 characters, and no two Templates share one. The service
