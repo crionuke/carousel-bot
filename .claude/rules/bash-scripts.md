@@ -18,7 +18,8 @@ paths:
   beside the script.
 - The Worker's `poll.sh` reads the Text from `GET /tasks/{id}/text`, never out of the JSON of `GET /tasks/next`.
 - A Task is done when `out/` holds at least one PNG after Claude Code returns, whatever its exit code; otherwise it
-  is failed with the tail of Claude Code's stderr as the reason. What the drawing said is read for the figures
+  is failed with the tail of Claude Code's stderr as the reason, sent to the service and logged nowhere — the
+  service scrubs it, the untouched tail stays in `stderr.log`. What the drawing said is read for the figures
   alone, never to judge the outcome.
 - A Task's title is the `result` of a second, cheap Claude Code run over `text.md`, sent with the result; a run
   that fails or answers nothing sends no title — a Task never fails over one.

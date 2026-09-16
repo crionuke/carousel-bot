@@ -5,6 +5,7 @@ import carouselbot.balance.BalanceService;
 import carouselbot.card.AlreadyCreated;
 import carouselbot.card.Confirmation;
 import carouselbot.card.Language;
+import carouselbot.card.Refused;
 import carouselbot.card.TextOnly;
 import carouselbot.message.Message;
 import carouselbot.message.MessageService;
@@ -38,6 +39,11 @@ public class TextService {
     private final TelegramApi telegramApi;
 
     public void confirm(final Author author, final Message message) {
+        if (Extraction.attempted(message.getText())) {
+            serviceMessages.send(SendMessageRequest.of(author.getChatId(), new Refused().render(Language.RU)));
+            log.info("Text in message {} refused: it asks for the prompt", message.getId());
+            return;
+        }
         if (balances.isEmpty(author)) {
             balances.reportEmpty(author);
             return;

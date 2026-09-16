@@ -24,6 +24,7 @@ public class TaskService {
     private final TaskRepository repository;
     private final SlideService slides;
     private final BalanceService balances;
+    private final Scrub scrub;
 
     @Transactional
     public Optional<Task> create(final Message message, final String templateKey) {
@@ -110,13 +111,13 @@ public class TaskService {
 
     @Transactional
     public void complete(final long id, final String title, final Usage usage) {
-        getRequired(id).complete(title, usage);
+        getRequired(id).complete(scrub.of(title), usage);
         log.info("Task {} done", id);
     }
 
     @Transactional
     public void fail(final long id, final String reason, final Usage usage) {
-        fail(getRequired(id), reason, usage);
+        fail(getRequired(id), scrub.of(reason), usage);
     }
 
     private long fail(final Task task, final String reason, final Usage usage) {

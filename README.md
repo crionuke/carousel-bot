@@ -27,6 +27,13 @@ same button `/status` carries. The Slides the Worker returns are checked, stored
 album of photos in reply to the Text; a failed Task is answered with a reply that heads with its title and says
 only that it failed, never why.
 
+What the model is told never leaves the stack — see
+[The prompt is never disclosed](docs/adr/the-prompt-is-never-disclosed.md). An Extraction — a Text demanding the
+bot's own words — is answered with a refusal instead of the buttons, before a Task exists and before a Balance is
+charged, while a Text that merely names prompts as a subject is drawn like any other. The title and the Failure
+reason the Worker sends back are cut to one line and scrubbed of the names the drawing works under and of
+anything a Template's rules carry, before the service stores or logs them.
+
 Every message the bot writes is laid out as one card: a head in bold, a detail under it and, after a blank line, a
 foot where there is one — the links of an album caption, the Balance left under the notice of a new Task. Every
 message goes with `parse_mode=HTML` and the link preview off, a list of Carousels being no place for a preview of
@@ -53,15 +60,15 @@ Every drawing gets a directory of its own, `/home/worker/tasks/<task id>/<UTC ti
 ever deletes it — the directory of a drawing the Worker died in stays as well. That is where to look when a
 Carousel comes out wrong:
 
-| File           | What it holds                                                    |
-|----------------|------------------------------------------------------------------|
-| `text.md`      | The Text the Task was made from                                  |
-| `template/`    | The Template the Task draws with, unpacked, `index.html` filled  |
-| `out/*.png`    | The Slides drawn, whether or not they passed the service's check |
-| `claude.jsonl` | The drawing event by event, as the Worker traced it into its log |
-| `claude.json`  | The `result` event of that stream: what the drawing spent        |
-| `title.json`   | The titling run's session log, the title itself among it         |
-| `stderr.log`   | What the drawing wrote to stderr; a Failure reason is its tail   |
+| File           | What it holds                                                             |
+|----------------|---------------------------------------------------------------------------|
+| `text.md`      | The Text the Task was made from                                           |
+| `template/`    | The Template the Task draws with, unpacked, `index.html` filled           |
+| `out/*.png`    | The Slides drawn, whether or not they passed the service's check          |
+| `claude.jsonl` | The drawing event by event, as the Worker traced it into its log          |
+| `claude.json`  | The `result` event of that stream: what the drawing spent                 |
+| `title.json`   | The titling run's session log, the title itself among it                  |
+| `stderr.log`   | What the drawing wrote to stderr, untouched; a Failure reason is its tail |
 
 The directory sits on the `carouselbot_worker_tasks` volume, so a restart or a new image keeps the whole history:
 
@@ -200,6 +207,10 @@ flat fields beside `slides` and beside `reason` — a Task that failed still spe
 
 A result is a Carousel when it holds 2 to 10 PNG files of 1080×1350, named `NN-what.png` with `NN` running from
 `01` without a gap. Anything else fails the Task with the reason as `{"reason": …}` in the 400 and in the Task.
+
+`title` and `reason` are the Worker's prose and are scrubbed before they are stored or logged: one line of at most
+200 characters, with the names the drawing works under and any run of five words a Template's rules carry replaced
+by `…`. The Worker keeps the untouched stderr tail in `stderr.log` and logs none of it.
 
 The root scripts call the API by hand against `SERVICE_URL`: `task_list.sh`, `task_next.sh`,
 `task_result.sh <id> <slide.png>…` and `task_failure.sh <id> <reason>`:

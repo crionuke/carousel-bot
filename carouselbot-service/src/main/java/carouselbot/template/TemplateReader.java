@@ -87,7 +87,7 @@ final class TemplateReader {
         }
         require(directory, key, INDEX);
         final var rules = require(directory, key, RULES);
-        return new Template(key, titleOf(rules, key), orderOf(rules, key), owner, Tar.of(directory));
+        return new Template(key, titleOf(rules, key), orderOf(rules, key), owner, Tar.of(directory), rules);
     }
 
     private static String require(final Path directory, final String key, final String name) {

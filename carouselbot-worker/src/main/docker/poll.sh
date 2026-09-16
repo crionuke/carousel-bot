@@ -135,7 +135,7 @@ report() {
         if REPLY=$(curl --silent --show-error --fail-with-body -H 'content-type: application/json' \
             --data "$(failure_body "${REASON:-no slides drawn}")" \
             "${SERVICE_URL}/tasks/${TASK_ID}/failure"); then
-            echo "Task ${TASK_ID} failed${COST_USD:+ after \$${COST_USD}}: ${REASON:-no slides drawn}" >&2
+            echo "Task ${TASK_ID} failed${COST_USD:+ after \$${COST_USD}}, the reason is with the service" >&2
         else
             echo "Task ${TASK_ID} failure rejected: ${REPLY}" >&2
         fi

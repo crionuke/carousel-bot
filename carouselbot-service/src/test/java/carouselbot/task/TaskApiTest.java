@@ -366,6 +366,34 @@ class TaskApiTest {
     }
 
     @Test
+    void failureKeepsNothingOfThePromptOrTheTemplate() {
+        final var id = createTask("a text");
+        given().get("/tasks/next").then().statusCode(200);
+
+        given().contentType("application/json")
+                .body("{\"reason\":\"cannot read /home/worker/workspace/.claude/skills/generate-carousel/SKILL.md\"}")
+                .post("/tasks/" + id + "/failure")
+                .then().statusCode(202);
+
+        given().get("/tasks").then().body("[0].status", is("FAILED"))
+                .body("[0].reason", is("cannot read /…/workspace/.claude/skills/…"));
+    }
+
+    @Test
+    void titleKeepsNothingOfTheTemplate() {
+        final var id = createTask("a text");
+        given().get("/tasks/next").then().statusCode(200);
+
+        given().multiPart("title", "The set the tests draw with: one kind of Slide")
+                .multiPart("slides", "01-title.png", PNG, "image/png")
+                .multiPart("slides", "02-text.png", PNG, "image/png")
+                .post("/tasks/" + id + "/result")
+                .then().statusCode(202);
+
+        given().get("/tasks").then().body("[0].status", is("DONE")).body("[0].title", is(Scrub.CUT));
+    }
+
+    @Test
     void rejectsAnAnswerToAWaitingTask() {
         final var id = createTask("a text");
 

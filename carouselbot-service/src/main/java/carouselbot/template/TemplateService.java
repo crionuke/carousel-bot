@@ -32,6 +32,10 @@ public class TemplateService {
         log.info("Templates read from {}: {}", config.root(), templates.keySet());
     }
 
+    public Collection<Template> all() {
+        return templates.values();
+    }
+
     public Optional<Template> find(final String key) {
         return Optional.ofNullable(templates.get(key));
     }
