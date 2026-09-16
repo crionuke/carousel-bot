@@ -1,6 +1,6 @@
 ---
 title: Цветной
-order: 9
+order: 10
 ---
 
 # Color

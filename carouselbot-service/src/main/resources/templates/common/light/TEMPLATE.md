@@ -1,6 +1,6 @@
 ---
 title: Светлый
-order: 5
+order: 6
 ---
 
 # Light
