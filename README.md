@@ -104,7 +104,6 @@ A Carousel is drawn with a Template: a directory of files in the service's image
 | `cover`      | Обложка    | A book cover: bone serif flush left on green cloth inside a gold hairline                 |
 | `color`      | Цветной    | A sticker pack: five pastel grounds taken in turn, rounded, Geologica                     |
 | `magazine`   | Журнальный | A newsstand page: black masthead, condensed capitals, serif, red                          |
-| `contrast`   | Контраст   | Colour blocks: condensed capitals on five flat grounds taken in turn, Oswald over Rubik   |
 | `enbot`      | Enbot      | An English line taken apart, for one Author                                               |
 | `editorial`  | Editorial  | A magazine page: black grotesk on ivory, brown line art, hand-drawn marks, for one Author |
 
