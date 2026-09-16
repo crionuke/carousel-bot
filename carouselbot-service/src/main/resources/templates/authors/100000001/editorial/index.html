@@ -40,15 +40,16 @@
         * { box-sizing: border-box; }
         body { margin: 0; background: #6f665c; font-family: "Golos Text", "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing: antialiased; }
 
-        /* The grid: a safe area of 96px, the header band above, the footer band below, the content between them under a wide gap. */
+        /* The grid: a safe area of 96px, the header band above, the footer band below, the content between them.
+           Three gaps: --gap-s inside an object, --gap-m from a heading to its text, --gap-l between the two registers of the content. */
         .slide {
-            --rule: color-mix(in srgb, var(--brown) 45%, var(--paper));
+            --rule: color-mix(in srgb, var(--brown) 32%, var(--paper));
             --safe: 96px;
-            --band: 48px;
-            --band-foot: 64px;
-            --gap-s: 24px;
-            --gap-m: 40px;
-            --gap-l: 64px;
+            --band: 40px;
+            --band-foot: 56px;
+            --gap-s: 20px;
+            --gap-m: 48px;
+            --gap-l: 72px;
             --measure: 76%;
             position: relative;
             overflow: hidden;
@@ -67,35 +68,35 @@
         /* Line art: one stroke, no fill, the brown of the secondary text; the weight is set where it is used. */
         svg { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
         svg * { vector-effect: non-scaling-stroke; }
-        .figure { width: 320px; height: 320px; stroke-width: 4px; color: var(--brown); }
-        .mark { stroke-width: 2.5px; color: var(--brown); }
+        .figure { width: 280px; height: 280px; stroke-width: 3px; color: var(--brown); }
+        .mark { stroke-width: 2px; color: var(--brown); }
 
-        /* The header: the rubric in capitals, a hairline to the far edge, a hand-drawn star at its end. */
+        /* The header, a quiet line of branding: the rubric, a hairline to the far edge, a small hand-drawn star at its end. */
         .head {
             display: flex;
             align-items: center;
-            gap: 20px;
+            gap: 16px;
         }
         .kicker {
             margin: 0;
-            font-size: 22px;
-            font-weight: 600;
-            letter-spacing: 0.12em;
+            font-size: 18px;
+            font-weight: 500;
+            letter-spacing: 0.14em;
             text-transform: uppercase;
             white-space: nowrap;
             color: var(--brown);
         }
-        .head .rule { flex: 1; height: 1.5px; background: var(--rule); }
-        .head .mark { width: 24px; height: 24px; flex: none; }
+        .head .rule { flex: 1; height: 1px; background: var(--rule); }
+        .head .mark { width: 18px; height: 18px; flex: none; }
 
-        /* The footer, the same on every Slide: a hairline, the brand and its caption left, the count in a badge right. */
+        /* The footer, the same on every Slide: a hairline, the brand and its caption left, the count in a thin badge right. */
         .foot {
             display: flex;
             align-items: center;
-            gap: 16px;
-            padding-top: 18px;
-            border-top: 1.5px solid var(--rule);
-            font-size: 22px;
+            gap: 14px;
+            padding-top: 16px;
+            border-top: 1px solid var(--rule);
+            font-size: 20px;
         }
         .brand { margin: 0; font-weight: 600; white-space: nowrap; }
         .label {
@@ -105,34 +106,34 @@
             white-space: nowrap;
             font-family: "Lora", Georgia, serif;
             font-style: italic;
-            font-size: 24px;
+            font-size: 22px;
             color: var(--brown);
         }
         .count {
             margin: 0 0 0 auto;
-            padding: 0 18px;
-            border: 1.5px solid var(--rule);
+            padding: 0 14px;
+            border: 1px solid var(--rule);
             border-radius: 999px;
-            line-height: 42px;
-            font-size: 24px;
+            line-height: 36px;
+            font-size: 20px;
             font-weight: 600;
             font-variant-numeric: tabular-nums;
             white-space: nowrap;
         }
 
-        /* The content: flush left, from the top; the row splits it into text and figure. */
+        /* The content in two registers: the text at the top, the object at the foot, the free space between them composed, not left over. */
         .main {
             display: flex;
             flex-direction: column;
             align-items: flex-start;
             min-height: 0;
         }
-        .main > * { max-width: 100%; hyphens: auto; hyphenate-limit-chars: 10 4 4; }
-        .main > .body, .main > .note { max-width: var(--measure); }
+        .main > * { max-width: 100%; }
+        .text { display: flex; flex-direction: column; align-items: flex-start; }
         .row {
             display: grid;
-            grid-template-columns: 55fr 45fr;
-            column-gap: 48px;
+            grid-template-columns: 60fr 40fr;
+            column-gap: var(--gap-l);
             align-items: center;
             width: 100%;
         }
@@ -145,63 +146,54 @@
             font-style: normal;
             font-weight: inherit;
             padding-bottom: 0.08em;
-            background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='10' viewBox='0 0 48 10'%3E%3Cpath d='M1 6c6-5 12-5 18 0s12 5 18 0 8-4 10-2' fill='none' stroke='%237b6753' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E") repeat-x left bottom;
+            background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='10' viewBox='0 0 48 10'%3E%3Cpath d='M1 6c6-5 12-5 18 0s12 5 18 0 8-4 10-2' fill='none' stroke='%237b6753' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") repeat-x left bottom;
             background-size: auto 0.22em;
             -webkit-box-decoration-break: clone;
             box-decoration-break: clone;
         }
+        .title em, .line em { background-size: auto 0.14em; }
 
-        /* Type: the heading is the Slide; the running text is well under half of it, the meta a quarter. */
-        .title {
+        /* Type on three levels: the display line at 96, the heading at 68, the text at 34; the captions in Lora at 28, the meta at 20.
+           Headings wrap balanced and never hyphenate; running text hyphenates and keeps to a measure. */
+        .title, .line, .heading, .value { margin: 0; font-weight: 800; hyphens: manual; text-wrap: balance; }
+        .title, .line { font-size: 96px; line-height: 1.04; letter-spacing: -0.03em; }
+        .heading { font-size: 68px; line-height: 1.08; letter-spacing: -0.025em; }
+        .lede, .body, .note, .source, .items li, .half-body, .step span { hyphens: auto; hyphenate-limit-chars: 10 4 4; text-wrap: pretty; }
+        .lede, .body {
             margin: 0;
-            font-size: 120px;
-            font-weight: 900;
-            line-height: 0.95;
-            letter-spacing: -0.035em;
-            text-wrap: balance;
+            max-width: var(--measure);
+            font-size: 34px;
+            line-height: 1.55;
         }
-        .heading {
-            margin: 0 0 var(--gap-m);
-            font-size: 84px;
-            font-weight: 900;
-            line-height: 1;
-            letter-spacing: -0.03em;
-            text-wrap: balance;
-        }
-        .lede {
+        .note, .source {
             margin: 0;
-            font-size: 40px;
-            line-height: 1.4;
-            text-wrap: pretty;
-        }
-        .body {
-            margin: 0;
-            font-size: 36px;
-            line-height: 1.5;
-            text-wrap: pretty;
-        }
-        .note {
-            margin: var(--gap-s) 0 0;
+            max-width: var(--measure);
             font-family: "Lora", Georgia, serif;
             font-style: italic;
             font-size: 28px;
             line-height: 1.45;
-            text-wrap: pretty;
             color: var(--brown);
         }
 
-        /* The card: an outline on the paper, a big radius, air inside. */
+        /* Spacing: the heading holds its text at --gap-m, a note follows at --gap-s; the top register keeps --gap-l from the object, which takes the rest. */
+        .text > .title, .text > .heading { margin-bottom: var(--gap-m); }
+        .text > .note { margin-top: var(--gap-s); }
+        .main > .text, .main > .title, .main > .value { margin-bottom: var(--gap-l); }
+        .main > .row, .main > .card, .main > .steps, .main > .pair, .main > .cta { margin-top: auto; }
+        .main > .card + .note { margin-top: var(--gap-s); }
+
+        /* The card: a faint outline on the paper, air inside, the title held apart from the items. */
         .card {
             width: 100%;
-            padding: 40px 44px;
-            border: 1.5px solid var(--rule);
-            border-radius: 32px;
+            padding: 44px 52px 48px;
+            border: 1px solid var(--rule);
+            border-radius: 24px;
         }
         .card-title {
-            margin: 0 0 var(--gap-s);
-            font-size: 30px;
+            margin: 0 0 28px;
+            font-size: 34px;
             font-weight: 700;
-            line-height: 1.2;
+            line-height: 1.25;
         }
         .items {
             margin: 0;
@@ -211,13 +203,12 @@
         }
         .items li {
             position: relative;
-            padding-left: 52px;
-            font-size: 32px;
+            padding-left: 48px;
+            font-size: 34px;
             line-height: 1.45;
-            text-wrap: pretty;
             counter-increment: item;
         }
-        .items li + li { margin-top: 18px; }
+        .items li + li { margin-top: var(--gap-s); }
         .items li::before {
             position: absolute;
             left: 0;
@@ -225,8 +216,8 @@
         }
         ul.items li::before {
             content: "";
-            top: 0.68em;
-            width: 22px;
+            top: 0.7em;
+            width: 20px;
             height: 1.5px;
             background: var(--brown);
         }
@@ -236,30 +227,51 @@
             font-weight: 700;
         }
 
-        /* cover: the title over everything, the lede and the figure at the foot of the content, a hand-drawn loop between. */
-        .cover-slide .row { margin-top: auto; align-items: end; }
-        .cover-slide .col { grid-column: 2; flex-direction: row; align-items: center; gap: 28px; justify-self: end; }
-        .cover-slide .loop { width: 132px; height: 132px; margin-top: -60px; }
+        /* cover: the title and the lede at the top left; the figure at the foot right, a hand-drawn swoop leading into it. */
+        .cover-slide .col { margin-top: auto; align-self: flex-end; flex-direction: row; align-items: center; gap: 24px; }
+        .cover-slide .loop { width: 96px; height: 96px; margin-top: -48px; }
 
-        /* content: the heading and the text across, then the card left and the figure right. */
-        .content-slide .row { grid-template-columns: 65fr 35fr; margin-top: var(--gap-m); }
-        .content-slide .row:nth-child(2) { margin-top: 0; }
-        .content-slide .card { padding: 32px 36px; }
-        .content-slide .items li { padding-left: 44px; }
-        .content-slide .figure { width: 260px; height: 260px; }
+        /* content: the heading and its text at the top, the card left and the figure right at the foot. */
+        .content-slide .row { grid-template-columns: 72fr 28fr; }
+        .content-slide .card { padding: 40px 44px 44px; }
+        .content-slide .card-title { font-size: 32px; }
+        .content-slide .items li { padding-left: 40px; font-size: 32px; }
+        .content-slide .figure { width: 200px; height: 200px; }
 
-        /* list: a smaller figure beside the heading, one card of items across. */
-        .list-slide .row { grid-template-columns: 1fr 200px; margin-bottom: var(--gap-m); }
-        .list-slide .heading { margin: 0; }
-        .list-slide .figure { width: 200px; height: 200px; }
+        /* point: the text at the top left, one large figure at the bottom right. */
+        .point-slide .row { flex: 1; grid-template-columns: 56fr 44fr; align-items: stretch; }
+        .point-slide .body { max-width: 100%; }
+        .point-slide .figure { width: 360px; height: 360px; stroke-width: 3.5px; align-self: end; }
+
+        /* list: a small figure beside the heading; one card of items across at the foot, the note under it. */
+        .list-slide .row { margin: 0 0 var(--gap-l); grid-template-columns: 1fr 160px; align-items: start; }
+        .list-slide .figure { width: 160px; height: 160px; stroke-width: 2.5px; }
         .list-slide .note { max-width: 100%; }
 
-        /* process: the scheme at the foot of the content, steps in a row, dashed links with a plain arrow. */
-        .process-slide .body { font-size: 32px; }
+        /* columns: the heading at the top, two halves at the foot parted by a hairline. */
+        .pair {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            width: 100%;
+        }
+        .half { min-width: 0; padding-right: 48px; }
+        .half + .half { padding: 0 0 0 48px; border-left: 1px solid var(--rule); }
+        .half-title {
+            margin: 0 0 var(--gap-s);
+            font-size: 34px;
+            font-weight: 700;
+            line-height: 1.25;
+        }
+        .half-body {
+            margin: 0;
+            font-size: 32px;
+            line-height: 1.5;
+        }
+
+        /* process: the scheme at the foot, steps in a row, dashed links with a plain arrowhead. */
         .steps {
             display: flex;
             width: 100%;
-            margin: auto 0;
             padding: 0;
             list-style: none;
         }
@@ -269,74 +281,74 @@
             min-width: 0;
             padding-right: 24px;
         }
-        .step svg { display: block; width: 96px; height: 96px; stroke-width: 3px; color: var(--brown); }
+        .step:last-child { padding-right: 0; }
+        .step svg { display: block; width: 80px; height: 80px; stroke-width: 2.5px; color: var(--brown); }
         .step span {
             display: block;
             margin-top: var(--gap-s);
-            font-size: 26px;
+            font-size: 28px;
             line-height: 1.35;
-            text-wrap: pretty;
-            hyphens: auto;
         }
         .step:not(:last-child)::before {
             content: "";
             position: absolute;
-            top: 48px;
-            left: 112px;
-            right: 22px;
-            border-top: 2px dashed var(--rule);
+            top: 40px;
+            left: 96px;
+            right: 26px;
+            border-top: 1.5px dashed var(--rule);
         }
         .step:not(:last-child)::after {
             content: "";
             position: absolute;
-            top: 42px;
-            right: 26px;
-            width: 12px;
-            height: 12px;
-            border: 2px solid var(--rule);
-            border-width: 2px 2px 0 0;
+            top: 35px;
+            right: 28px;
+            width: 10px;
+            height: 10px;
+            border: 1.5px solid var(--rule);
+            border-width: 1.5px 1.5px 0 0;
             transform: rotate(45deg);
         }
 
-        /* quote: one line at the optical centre, a hand-drawn star over it. */
-        .quote-slide .main { justify-content: center; }
-        .quote-slide .star { width: 64px; height: 64px; margin-bottom: var(--gap-m); }
-        .line {
-            margin: 0;
-            font-size: 92px;
-            font-weight: 900;
-            line-height: 1;
-            letter-spacing: -0.03em;
-            text-wrap: balance;
+        /* number: the figure alone at the top right, the heading and its text at the foot left. */
+        .value {
+            align-self: flex-end;
+            font-size: 220px;
+            line-height: 0.9;
+            letter-spacing: -0.05em;
         }
-        .quote-slide .main > .line:last-child { font-size: 108px; }
-        .source {
-            margin: var(--gap-m) 0 0;
-            font-family: "Lora", Georgia, serif;
-            font-style: italic;
-            font-size: 32px;
-            color: var(--brown);
+        .number-slide .text { margin: auto 0 0; }
+
+        /* quote: one line at the optical centre, a small hand-drawn star over it, the source after a short dash. */
+        .quote-slide .main { justify-content: center; }
+        .quote-slide .star { width: 40px; height: 40px; margin-bottom: var(--gap-m); }
+        .source { margin-top: var(--gap-m); }
+        .source::before {
+            content: "";
+            display: inline-block;
+            width: 32px;
+            margin: 0 16px 0.3em 0;
+            border-top: 1px solid var(--brown);
         }
 
-        /* call: the action as one heavy line behind a hand-drawn arrow at the foot of the content. */
+        /* call: the action as one heavy line behind a hand-drawn arrow at the foot. */
         .cta {
             position: relative;
-            margin: auto 0 0;
-            padding: var(--gap-l) 0 0 148px;
-            font-size: 52px;
-            font-weight: 800;
-            line-height: 1.1;
+            padding-left: 120px;
+            font-size: 44px;
+            font-weight: 700;
+            line-height: 1.15;
             letter-spacing: -0.02em;
+            hyphens: manual;
             text-wrap: balance;
         }
         .cta::before {
             content: "";
             position: absolute;
             left: 0;
-            bottom: -0.15em;
-            width: 116px;
-            height: 116px;
-            background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120' fill='none' stroke='%237b6753' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 16c-4 30 6 58 30 74 14 10 30 12 46 8'/%3E%3Cpath d='M98 98l-14-10M98 98l-12 10'/%3E%3C/svg%3E") no-repeat center / contain;
+            bottom: -0.1em;
+            width: 88px;
+            height: 88px;
+            background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120' fill='none' stroke='%237b6753' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 16c-4 30 6 58 30 74 14 10 30 12 46 8'/%3E%3Cpath d='M98 98l-14-10M98 98l-12 10'/%3E%3C/svg%3E") no-repeat center / contain;
         }
     </style>
 </head>
@@ -371,13 +383,13 @@
     <section class="slide cover-slide" data-name="01-cover">
         <header class="head"><p class="kicker" data-slot="kicker">Раздел или рубрика</p><span class="rule"></span><svg class="mark"><use href="#mark-star"/></svg></header>
         <div class="main">
-            <h1 class="title" data-slot="heading">Крупный заголовок слайда</h1>
-            <div class="row">
+            <div class="text">
+                <h1 class="title" data-slot="heading">Крупный заголовок слайда</h1>
                 <p class="lede" data-slot="lede">Подзаголовок в одну-две строки: что внутри и&nbsp;зачем это листать.</p>
-                <div class="col"><svg class="mark loop"><use href="#mark-loop"/></svg><svg class="figure"><use href="#eye"/></svg></div>
             </div>
+            <div class="col"><svg class="mark loop"><use href="#mark-loop"/></svg><svg class="figure"><use href="#eye"/></svg></div>
         </div>
-        <footer class="foot"><p class="brand" data-slot="brand">Имя или бренд</p><p class="label" data-slot="label">небольшая подпись</p><span class="count">1/6</span></footer>
+        <footer class="foot"><p class="brand" data-slot="brand">Имя или бренд</p><p class="label" data-slot="label">небольшая подпись</p><span class="count">1/9</span></footer>
     </section>
 </template>
 
@@ -385,8 +397,10 @@
     <section class="slide content-slide" data-name="02-content">
         <header class="head"><p class="kicker" data-slot="kicker">Раздел или рубрика</p><span class="rule"></span><svg class="mark"><use href="#mark-star"/></svg></header>
         <div class="main">
-            <h2 class="heading" data-slot="heading">Одна мысль слайда</h2>
-            <p class="body" data-slot="body">Короткое объяснение в&nbsp;два-три предложения, <em>главное</em> подчёркнуто от&nbsp;руки.</p>
+            <div class="text">
+                <h2 class="heading" data-slot="heading">Одна мысль слайда</h2>
+                <p class="body" data-slot="body">Короткое объяснение в&nbsp;два-три предложения, <em>главное</em> подчёркнуто от&nbsp;руки.</p>
+            </div>
             <div class="row">
                 <div class="card">
                     <h3 class="card-title" data-slot="card-title">Подзаголовок карточки</h3>
@@ -399,12 +413,28 @@
                 <svg class="figure"><use href="#browser"/></svg>
             </div>
         </div>
-        <footer class="foot"><p class="brand" data-slot="brand">Имя или бренд</p><p class="label" data-slot="label">небольшая подпись</p><span class="count">2/6</span></footer>
+        <footer class="foot"><p class="brand" data-slot="brand">Имя или бренд</p><p class="label" data-slot="label">небольшая подпись</p><span class="count">2/9</span></footer>
+    </section>
+</template>
+
+<template data-kind="point">
+    <section class="slide point-slide" data-name="03-point">
+        <header class="head"><p class="kicker" data-slot="kicker">Раздел или рубрика</p><span class="rule"></span><svg class="mark"><use href="#mark-star"/></svg></header>
+        <div class="main">
+            <div class="row">
+                <div class="text">
+                    <h2 class="heading" data-slot="heading">Мысль и её образ</h2>
+                    <p class="body" data-slot="body">Объяснение в&nbsp;три-четыре строки рядом с&nbsp;крупной пиктограммой, которая его иллюстрирует.</p>
+                </div>
+                <svg class="figure"><use href="#bulb"/></svg>
+            </div>
+        </div>
+        <footer class="foot"><p class="brand" data-slot="brand">Имя или бренд</p><p class="label" data-slot="label">небольшая подпись</p><span class="count">3/9</span></footer>
     </section>
 </template>
 
 <template data-kind="list">
-    <section class="slide list-slide" data-name="03-list">
+    <section class="slide list-slide" data-name="04-list">
         <header class="head"><p class="kicker" data-slot="kicker">Раздел или рубрика</p><span class="rule"></span><svg class="mark"><use href="#mark-star"/></svg></header>
         <div class="main">
             <div class="row">
@@ -421,16 +451,41 @@
             </div>
             <p class="note" data-slot="note">Поясняющая строка: откуда список или что в&nbsp;нём главное.</p>
         </div>
-        <footer class="foot"><p class="brand" data-slot="brand">Имя или бренд</p><p class="label" data-slot="label">небольшая подпись</p><span class="count">3/6</span></footer>
+        <footer class="foot"><p class="brand" data-slot="brand">Имя или бренд</p><p class="label" data-slot="label">небольшая подпись</p><span class="count">4/9</span></footer>
+    </section>
+</template>
+
+<template data-kind="columns">
+    <section class="slide columns-slide" data-name="05-columns">
+        <header class="head"><p class="kicker" data-slot="kicker">Раздел или рубрика</p><span class="rule"></span><svg class="mark"><use href="#mark-star"/></svg></header>
+        <div class="main">
+            <div class="text">
+                <h2 class="heading" data-slot="heading">Две стороны одного</h2>
+                <p class="body" data-slot="body">Строка о&nbsp;том, что сравнивается или противопоставляется.</p>
+            </div>
+            <div class="pair">
+                <div class="half">
+                    <h3 class="half-title" data-slot="left-title">Слева</h3>
+                    <p class="half-body" data-slot="left-body">Первая сторона: два-три предложения о&nbsp;том, как это устроено.</p>
+                </div>
+                <div class="half">
+                    <h3 class="half-title" data-slot="right-title">Справа</h3>
+                    <p class="half-body" data-slot="right-body">Вторая сторона: столько&nbsp;же, чтобы колонки читались парой.</p>
+                </div>
+            </div>
+        </div>
+        <footer class="foot"><p class="brand" data-slot="brand">Имя или бренд</p><p class="label" data-slot="label">небольшая подпись</p><span class="count">5/9</span></footer>
     </section>
 </template>
 
 <template data-kind="process">
-    <section class="slide process-slide" data-name="04-process">
+    <section class="slide process-slide" data-name="06-process">
         <header class="head"><p class="kicker" data-slot="kicker">Раздел или рубрика</p><span class="rule"></span><svg class="mark"><use href="#mark-star"/></svg></header>
         <div class="main">
-            <h2 class="heading" data-slot="heading">Как это происходит</h2>
-            <p class="body" data-slot="body">Короткое описание последовательности в&nbsp;одну-две строки.</p>
+            <div class="text">
+                <h2 class="heading" data-slot="heading">Как это происходит</h2>
+                <p class="body" data-slot="body">Короткое описание последовательности в&nbsp;одну-две строки.</p>
+            </div>
             <ol class="steps" data-slot="steps">
                 <li class="step"><svg><use href="#search"/></svg><span>Первый шаг</span></li>
                 <li class="step"><svg><use href="#document"/></svg><span>Второй шаг</span></li>
@@ -438,32 +493,48 @@
                 <li class="step"><svg><use href="#check"/></svg><span>Четвёртый шаг</span></li>
             </ol>
         </div>
-        <footer class="foot"><p class="brand" data-slot="brand">Имя или бренд</p><p class="label" data-slot="label">небольшая подпись</p><span class="count">4/6</span></footer>
+        <footer class="foot"><p class="brand" data-slot="brand">Имя или бренд</p><p class="label" data-slot="label">небольшая подпись</p><span class="count">6/9</span></footer>
+    </section>
+</template>
+
+<template data-kind="number">
+    <section class="slide number-slide" data-name="07-number">
+        <header class="head"><p class="kicker" data-slot="kicker">Раздел или рубрика</p><span class="rule"></span><svg class="mark"><use href="#mark-star"/></svg></header>
+        <div class="main">
+            <p class="value" data-slot="value">80%</p>
+            <div class="text">
+                <h2 class="heading" data-slot="heading">Что значит эта цифра</h2>
+                <p class="body" data-slot="body">Откуда она и&nbsp;почему важна, в&nbsp;одно-два предложения.</p>
+            </div>
+        </div>
+        <footer class="foot"><p class="brand" data-slot="brand">Имя или бренд</p><p class="label" data-slot="label">небольшая подпись</p><span class="count">7/9</span></footer>
     </section>
 </template>
 
 <template data-kind="quote">
-    <section class="slide quote-slide" data-name="05-quote">
+    <section class="slide quote-slide" data-name="08-quote">
         <header class="head"><p class="kicker" data-slot="kicker">Раздел или рубрика</p><span class="rule"></span><svg class="mark"><use href="#mark-star"/></svg></header>
         <div class="main">
             <svg class="mark star"><use href="#mark-star"/></svg>
             <p class="line" data-slot="line">Одна фраза, ради которой сделан <em>весь</em> слайд.</p>
             <p class="source" data-slot="source">Кому она принадлежит</p>
         </div>
-        <footer class="foot"><p class="brand" data-slot="brand">Имя или бренд</p><p class="label" data-slot="label">небольшая подпись</p><span class="count">5/6</span></footer>
+        <footer class="foot"><p class="brand" data-slot="brand">Имя или бренд</p><p class="label" data-slot="label">небольшая подпись</p><span class="count">8/9</span></footer>
     </section>
 </template>
 
 <template data-kind="call">
-    <section class="slide call-slide" data-name="06-call">
+    <section class="slide call-slide" data-name="09-call">
         <header class="head"><p class="kicker" data-slot="kicker">Раздел или рубрика</p><span class="rule"></span><svg class="mark"><use href="#mark-star"/></svg></header>
         <div class="main">
-            <h2 class="heading" data-slot="heading">Что делать дальше</h2>
-            <p class="body" data-slot="line">Одно действие, к&nbsp;которому зовёт карусель, в&nbsp;одну-три строки.</p>
-            <p class="note" data-slot="note">Поясняющая строка: что это даст.</p>
+            <div class="text">
+                <h2 class="heading" data-slot="heading">Что делать дальше</h2>
+                <p class="body" data-slot="line">Одно действие, к&nbsp;которому зовёт карусель, в&nbsp;одну-три строки.</p>
+                <p class="note" data-slot="note">Поясняющая строка: что это даст.</p>
+            </div>
             <p class="cta" data-slot="cta">Действие одной строкой</p>
         </div>
-        <footer class="foot"><p class="brand" data-slot="brand">Имя или бренд</p><p class="label" data-slot="label">небольшая подпись</p><span class="count">6/6</span></footer>
+        <footer class="foot"><p class="brand" data-slot="brand">Имя или бренд</p><p class="label" data-slot="label">небольшая подпись</p><span class="count">9/9</span></footer>
     </section>
 </template>
 
