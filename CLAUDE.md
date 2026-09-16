@@ -11,7 +11,6 @@ takes the path from here.
 | Worker skill        | `carouselbot-worker/src/main/docker/workspace/.claude/skills/<name>/`                    |
 | Developer skill     | `.claude/skills/<name>/`                                                                 |
 | Worker poll script  | `carouselbot-worker/src/main/docker/poll.sh`                                             |
-| Task API script     | `task_<what>.sh` at the root                                                             |
 | Template            | `carouselbot-service/src/main/resources/templates/{common,authors/<telegram id>}/<key>/` |
 | Template, in a Task | `/home/worker/tasks/<task id>/<drawing>/template/` in the Worker                         |
 | Slide, in a Task    | `/home/worker/tasks/<task id>/<drawing>/out/<order>-<what>.png` in the Worker            |

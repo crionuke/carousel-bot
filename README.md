@@ -219,15 +219,8 @@ A result is a Carousel when it holds 2 to 10 PNG files of 1080×1350, named `NN-
 200 characters, with the names the drawing works under and any run of five words a Template's rules carry replaced
 by `…`. The Worker keeps the untouched stderr tail in `stderr.log` and logs none of it.
 
-The root scripts call the API by hand against `SERVICE_URL`: `task_list.sh`, `task_next.sh`,
-`task_result.sh <id> <slide.png>…` and `task_failure.sh <id> <reason>`:
-
-```bash
-set -a && source .env && set +a
-./task_list.sh
-```
-
-On the server the internal API is reached through the service container alone:
+Nothing in the repository calls the internal API. It is reached with `curl` by hand: locally on
+`http://localhost:8080`, and on the server through the service container alone:
 
 ```bash
 docker exec carouselbot_service curl --fail-with-body --silent http://localhost:8080/tasks

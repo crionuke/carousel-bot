@@ -10,8 +10,7 @@ paths:
 - Every `*.sh` starts with `#!/usr/bin/env bash` and `set -euo pipefail`; curl calls to the service pass
   `--fail-with-body`; a JSON body is read and written with `jq`, never picked apart or escaped by hand. `jq` is
   installed in the Worker's image and is the developer's own to have for the root scripts.
-- The root `task_*.sh` scripts call the Task API by hand: they read `SERVICE_URL` from the environment, source
-  nothing and print the response with its status code.
+- No script calls the Task API: the Worker's `poll.sh` is its only caller, and an Admin reaches it with `curl`.
 - `bot_setup.sh` is the only home of what Telegram shows about the bot — the name, the description, the short
   description and the command list — each in English without a `language_code` and in Russian under `ru`, and
   none of them a copy of a reply text the service sends; the profile photo goes up with them, from `icon.png`
