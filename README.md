@@ -275,11 +275,6 @@ and take no variable.
 ./mvnw verify -Dquarkus.container-image.build=false
 ```
 
-`.mcp.json` at the root declares the MCP servers a Claude Code session in this clone is offered; Claude Code asks
-once per clone before it trusts the file. `scrapeatlas` is the only one, an HTTP server authorized with
-`SCRAPEATLAS_API_KEY`. The key stays out of the file — it is expanded from the environment, which `run_claude.sh`
-fills from `.env`.
-
 ## Outreach
 
 A Carousel drawn for somebody who never asked for one: the `/threads-outreach` skill, at
@@ -291,12 +286,13 @@ it with the Template its tone calls for and leaves a Dossier under `outreach/`.
 /threads-outreach https://www.threads.com/@someone/post/XXXXXXXXXXX
 ```
 
-The skill runs in the developer's own Claude Code, not in the Worker, and needs `SCRAPEATLAS_API_KEY` in `.env`
-for the MCP server to answer. A Dossier is `outreach/<segment>/<account>/`: `carousel/` with the Slides,
-`outreach.md` with the links and the Outreach Message to send, and `log.md` with the run — the raw answer of the
-MCP server, the assembled Text, the Template chosen and the three Outreach Messages written for the Thread, one of
-which reached the Dossier. No two Accounts in a Segment read the same words. Nothing sends them: they go out by
-hand.
+The skill runs in the developer's own Claude Code, not in the Worker. The `scrapeatlas` MCP server it reads through
+comes from outside this repository: `install_plugins.sh` of `capabilities` adds it once, and it reads
+`SCRAPEATLAS_API_KEY` from the environment. A Dossier is `outreach/<segment>/<account>/`: `carousel/` with the
+Slides, `outreach.md` with the links and the Outreach Message to send, and `log.md` with the run — the raw answer
+of the MCP server, the assembled Text, the Template chosen and the three Outreach Messages written for the Thread,
+one of which reached the Dossier. No two Accounts in a Segment read the same words. Nothing sends them: they go out
+by hand.
 
 Where the Threads come from: the `/threads-scout` skill, at `.claude/skills/threads-scout/`, takes a topic,
 searches Threads through `scrapeatlas` a word at a time, sieves the posts and checks their authors, and leaves

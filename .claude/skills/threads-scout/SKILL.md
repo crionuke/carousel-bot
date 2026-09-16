@@ -14,10 +14,10 @@ to draw from. Nothing is sent anywhere. The `<budget>` is how many credits the r
 every successful call of the server costs one, a failure none.
 
 The server answers one call at a time: five in parallel come back `429` and `502`. Where it is not attached to
-the session — the session was opened outside this clone — the same tools answer over HTTP: JSON-RPC
-`tools/call` at the `url` of `.mcp.json`, with the `Authorization` header from `SCRAPEATLAS_API_KEY` in `.env`
-and `Accept: application/json, text/event-stream`. Every tool answers with one `text` content whose JSON carries
-`httpStatus`, `body` and `creditsRemaining`.
+the session — `install_plugins.sh` of the `capabilities` repository never ran — the same tools answer over
+HTTP: JSON-RPC `tools/call` at `https://api.scrapeatlas.com/mcp`, with the `Authorization` header carrying
+`SCRAPEATLAS_API_KEY` from the environment and `Accept: application/json, text/event-stream`. Every tool answers
+with one `text` content whose JSON carries `httpStatus`, `body` and `creditsRemaining`.
 
 ## The log
 
