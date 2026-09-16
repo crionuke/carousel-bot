@@ -14,7 +14,7 @@ class CaptionTest {
     static final String LINK = "https://carousel.test/c/4f0c2a";
     static final String SHARE = "https://t.me/share/url?url=https%3A%2F%2Ft.me%2Fcarouselbot%3Fstart%3D4f0c2a";
     static final String HEAD = Html.bold(TITLE) + "\n";
-    static final String TEMPLATE = "🌙 Тёмный";
+    static final String TEMPLATE = "Тёмный";
     static final Optional<String> NO_TEMPLATE = Optional.empty();
     static final String DELIVERED = "Задача №17, карусель из 8 слайдов";
     static final String FAILED = "Задача №17 не выполнена";

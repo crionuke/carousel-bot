@@ -14,8 +14,8 @@ every Carousel comes out of the same system.
 
 - `index.html` carries one `<template data-kind="…">` sample per kind of Slide. A Slide is a copy of its sample
   put in the body; the body is the only thing the Worker edits, the styles and the font are the Template's.
-- `TEMPLATE.md` opens with front matter: `title:`, the emoji and the name as the button shows them, and `order:`,
-  the Template's place among the buttons of its group.
+- `TEMPLATE.md` opens with front matter: `title:`, the name as the button shows it — no emoji, no icon — and
+  `order:`, the Template's place among the buttons of its group.
 - The Text goes into the elements carrying `data-slot` and nowhere else. A slot the Text has nothing for is
   removed with its element, and the composition holds without it: the rest stays where it was.
 - A limit is in lines as the Slide renders them and lives in `TEMPLATE.md` next to whether the slot is required.

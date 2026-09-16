@@ -30,12 +30,12 @@ class TemplateTest {
 
         assertEquals(Set.of("light", "dark", "bright", "cover", "color", "magazine", "enbot", "editorial"),
                 templates.keySet());
-        assertEquals("☀️ Светлый", templates.get("light").title());
-        assertEquals("🌙 Тёмный", templates.get("dark").title());
-        assertEquals("🔥 Яркий", templates.get("bright").title());
-        assertEquals("📗 Обложка", templates.get("cover").title());
-        assertEquals("🎨 Цветной", templates.get("color").title());
-        assertEquals("📰 Журнальный", templates.get("magazine").title());
+        assertEquals("Светлый", templates.get("light").title());
+        assertEquals("Тёмный", templates.get("dark").title());
+        assertEquals("Яркий", templates.get("bright").title());
+        assertEquals("Обложка", templates.get("cover").title());
+        assertEquals("Цветной", templates.get("color").title());
+        assertEquals("Журнальный", templates.get("magazine").title());
         assertEquals("Enbot", templates.get("enbot").title());
         assertEquals("Editorial", templates.get("editorial").title());
         assertEquals(List.of("light", "dark", "bright", "cover", "color", "magazine"),
