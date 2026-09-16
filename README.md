@@ -94,6 +94,7 @@ A Carousel is drawn with a Template: a directory of files in the service's image
 
 | Key          | Title      | What it draws                                                                             |
 |--------------|------------|-------------------------------------------------------------------------------------------|
+| `playful`    | Игривый    | A lavender kit: ink on white, round bubbles and counters, one pastel accent, Nunito       |
 | `hand-drawn` | От руки    | A sheet of paper: ink on bone in a drawn border, Caveat, a yellow marker                  |
 | `light`      | Светлый    | Dark type on warm paper, one accent, Onest                                                |
 | `dark`       | Тёмный     | The same layout, light type on warm black                                                 |
@@ -111,7 +112,7 @@ without a title or an order, with a key that repeats or is no key, or under an `
 telegram id.
 
 The buttons under the bot's reply carry the titles of the Templates offered to the Author — their own first, then
-the common ones, each group by its order and then by title, at most nine in three rows of three. A button's
+the common ones, each group by its order and then by title, at most ten in rows of three. A button's
 callback data is `<message id>:<template key>`, which a key of at most 32 characters keeps inside the 64 bytes
 Telegram allows. A press with a key that is unknown or not the Author's to draw with creates no Task and spends
 no Balance, whatever the callback data says.

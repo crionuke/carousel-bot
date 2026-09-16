@@ -28,8 +28,9 @@ class TemplateTest {
     void readsTheTemplatesTheServiceShips() {
         final var templates = TemplateReader.readClasspath("templates");
 
-        assertEquals(Set.of("hand-drawn", "light", "dark", "bright", "cover", "color", "magazine", "enbot",
-                "editorial"), templates.keySet());
+        assertEquals(Set.of("playful", "hand-drawn", "light", "dark", "bright", "cover", "color", "magazine",
+                "enbot", "editorial"), templates.keySet());
+        assertEquals("Игривый", templates.get("playful").title());
         assertEquals("От руки", templates.get("hand-drawn").title());
         assertEquals("Светлый", templates.get("light").title());
         assertEquals("Тёмный", templates.get("dark").title());
@@ -39,13 +40,13 @@ class TemplateTest {
         assertEquals("Журнальный", templates.get("magazine").title());
         assertEquals("Enbot", templates.get("enbot").title());
         assertEquals("Editorial", templates.get("editorial").title());
-        assertEquals(List.of("hand-drawn", "light", "dark", "bright", "cover", "color", "magazine"),
+        assertEquals(List.of("playful", "hand-drawn", "light", "dark", "bright", "cover", "color", "magazine"),
                 TemplateService.offered(templates.values(), 900).stream().map(Template::key).toList());
         assertTrue(templates.get("light").common());
         assertEquals(100000001L, templates.get("enbot").owner());
         assertEquals(100000001L, templates.get("editorial").owner());
-        assertEquals(List.of("enbot", "editorial", "hand-drawn", "light", "dark", "bright", "cover", "color",
-                "magazine"), TemplateService.offered(templates.values(), 100000001).stream()
+        assertEquals(List.of("enbot", "editorial", "playful", "hand-drawn", "light", "dark", "bright", "cover",
+                "color", "magazine"), TemplateService.offered(templates.values(), 100000001).stream()
                 .map(Template::key).toList());
         assertTrue(new String(templates.get("dark").archive(), StandardCharsets.ISO_8859_1)
                 .contains("onest.woff2"));
@@ -53,6 +54,8 @@ class TemplateTest {
                 .contains("unbounded-cyrillic.woff2"));
         assertTrue(new String(templates.get("hand-drawn").archive(), StandardCharsets.ISO_8859_1)
                 .contains("caveat-cyrillic.woff2"));
+        assertTrue(new String(templates.get("playful").archive(), StandardCharsets.ISO_8859_1)
+                .contains("nunito-cyrillic.woff2"));
     }
 
     @Test
@@ -97,7 +100,7 @@ class TemplateTest {
     }
 
     @Test
-    void offersNoMoreThanThreeRowsOfButtons() {
+    void offersNoMoreThanTheKeyboardHolds() {
         for (var n = 0; n <= TemplateService.OFFERED; n++) {
             write("common/set-" + (char) ('a' + n), INDEX, rules(n, "Набор " + n));
         }

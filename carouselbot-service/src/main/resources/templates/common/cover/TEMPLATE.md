@@ -1,6 +1,6 @@
 ---
 title: Обложка
-order: 5
+order: 6
 ---
 
 # Cover
