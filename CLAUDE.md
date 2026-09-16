@@ -18,6 +18,7 @@ takes the path from here.
 | SQL migration       | `carouselbot-service/src/main/resources/db/migration/V<n>__<what>.sql`                   |
 | Dossier             | `outreach/<segment>/<account>/`                                                          |
 | Slide, in a Dossier | `outreach/<segment>/<account>/carousel/<order>-<what>.png`                               |
+| Promo text          | `promo/<what>/text.md`                                                                   |
 
 - `<order>` is two digits from `01`; `<what>` is lowercase ASCII words and digits joined with hyphens.
 - `<drawing>` is the UTC time the drawing started, `YYYYmmdd-HHMMSS`; a Task holds one per drawing.
