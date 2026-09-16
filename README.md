@@ -296,6 +296,16 @@ MCP server, the assembled Text, the Template chosen and the three Outreach Messa
 which reached the Dossier. No two Accounts in a Segment read the same words. Nothing sends them: they go out by
 hand.
 
+Where the Threads come from: the `/threads-scout` skill, at `.claude/skills/threads-scout/`, takes a topic,
+searches Threads through `scrapeatlas` a word at a time, sieves the posts and checks their authors, and leaves
+the Candidates graded in `outreach/<segment>/candidates.md` with the log of the run under
+`outreach/<segment>/scout/`. A run spends the credits it is given, twenty by default: one per search, one per
+Account checked and one more for the profile of an Account a post turned up.
+
+```bash
+/threads-scout маркетинг 20
+```
+
 ## Bot setup
 
 What Telegram shows about the bot — the command list, the description, the short description, the name and the

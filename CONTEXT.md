@@ -196,6 +196,13 @@ of the run that made them, under the Segment and the Account. A Dossier is writt
 sends it, and the bot never sees it.
 _Avoid_: Campaign, package, folder, bundle
 
+**Candidate**:
+An Account a scouting run found on a topic and graded on seven marks — topic, structure, length, activity,
+reaction, carousels, size — with the one Thread of theirs worth drawing. A Candidate is a row in the Segment's
+`candidates.md` and nothing more until `/threads-outreach` takes its Thread and makes a Dossier; an Account with a
+Dossier is no Candidate again.
+_Avoid_: Lead, prospect, target, match, hit
+
 **Outreach Message**:
 The few lines that go out beside the Slides. Each is written for the Thread it goes with — it opens on what only
 that Thread holds, hands the Carousel over and asks for nothing back — and repeats none of those a neighbour in
