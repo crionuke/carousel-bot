@@ -1,6 +1,6 @@
 ---
 title: Журнальный
-order: 6
+order: 7
 ---
 
 # Magazine
