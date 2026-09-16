@@ -191,7 +191,13 @@ named when an Account fits none that exist, never for one Account an existing Se
 _Avoid_: Category, niche, tag, audience, cohort
 
 **Dossier**:
-Everything one Thread left behind: the Slides drawn from it, the message to send with them and the log of the run
-that made them, under the Segment and the Account. A Dossier is written and read by hand — nothing sends it, and
-the bot never sees it.
+Everything one Thread left behind: the Slides drawn from it, the Outreach Message to send with them and the log
+of the run that made them, under the Segment and the Account. A Dossier is written and read by hand — nothing
+sends it, and the bot never sees it.
 _Avoid_: Campaign, package, folder, bundle
+
+**Outreach Message**:
+The few lines that go out beside the Slides. Each is written for the Thread it goes with — it opens on what only
+that Thread holds, hands the Carousel over and asks for nothing back — and repeats none of those a neighbour in
+the Segment has already read. It lives in the Dossier and goes out by hand.
+_Avoid_: Message, DM, pitch, template, copy, blurb

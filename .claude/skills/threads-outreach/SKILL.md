@@ -1,6 +1,6 @@
 ---
 name: threads-outreach
-description: Turns a Threads Thread into a Dossier — reads the Thread, draws a Carousel from it and leaves the Slides, the message and the log in outreach/<segment>/<account>/.
+description: Turns a Threads Thread into a Dossier — reads the Thread, draws a Carousel from it and leaves the Slides, the Outreach Message and the log in outreach/<segment>/<account>/.
 ---
 
 # Threads outreach
@@ -8,8 +8,8 @@ description: Turns a Threads Thread into a Dossier — reads the Thread, draws a
 Invoked as `/threads-outreach <permalink>`.
 
 One run covers one Thread: it is read through the `scrapeatlas` MCP server, drawn as a Carousel with one of the
-Templates of this repository and left as a Dossier under `outreach/` — the Slides, the message to send with them
-and the log of the run. Nothing is sent anywhere: the run ends with files on disk.
+Templates of this repository and left as a Dossier under `outreach/` — the Slides, the Outreach Message to send
+with them and the log of the run. Nothing is sent anywhere: the run ends with files on disk.
 
 ## The log
 
@@ -47,7 +47,25 @@ asking for the Thread again.
    Append the drawing directory, the kind of every Slide and what the renderer said to the log.
 7. Copy the PNG files from `out/` into `outreach/<segment>/<account>/carousel/`, under the names the drawing gave
    them, and append the list to the log.
-8. Write `outreach/<segment>/<account>/outreach.md`:
+8. Write the Outreach Message: the few lines that go with the Slides. It is written for this Thread and copied
+   from nowhere — not from this file, not from a Dossier that exists.
+
+   Read first what has gone out before: the `## Сообщение` section of every `outreach/*/*/outreach.md`. Those are
+   the words an Account's neighbours have already read, and the new ones share with them no opening, no turn and
+   no closing.
+
+   What holds:
+
+   - Russian and «ты», the voice of one person who read the Thread and made something out of it. No greeting by
+     name, no compliment that would fit any Thread, no mention of the bot, no link, no price, no question.
+   - It opens on what only this Thread holds: its subject, the count of things it lists, the one turn in it worth
+     drawing. «Увидел твой тред» opens nothing — it fits every Thread there is.
+   - It ends by handing the Carousel over and asking for nothing back.
+   - At most 300 characters, and at most two emoji: 👇 where the Slides follow, and one at the close.
+
+   Write three and keep one. Append all three to the log, and one line on why the one that goes into the Dossier
+   reads better for this Thread than the other two.
+9. Write `outreach/<segment>/<account>/outreach.md`:
 
    ```markdown
    # <account>
@@ -57,9 +75,7 @@ asking for the Thread again.
 
    ## Сообщение
 
-   Увидел твой тред и решил собрать из него карусель 👇
-
-   Если пригодится — забирай 🙂
+   <the Outreach Message>
    ```
 
-9. Answer with the directory of the Dossier, the Slides in it and the message to send. Nothing else.
+10. Answer with the directory of the Dossier, the Slides in it and the Outreach Message to send. Nothing else.

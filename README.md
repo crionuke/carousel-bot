@@ -290,8 +290,10 @@ it with the Template its tone calls for and leaves a Dossier under `outreach/`.
 
 The skill runs in the developer's own Claude Code, not in the Worker, and needs `SCRAPEATLAS_API_KEY` in `.env`
 for the MCP server to answer. A Dossier is `outreach/<segment>/<account>/`: `carousel/` with the Slides,
-`outreach.md` with the links and the message to send, and `log.md` with the run — the raw answer of the MCP
-server, the assembled Text and the Template chosen. Nothing sends it: the messages go out by hand.
+`outreach.md` with the links and the Outreach Message to send, and `log.md` with the run — the raw answer of the
+MCP server, the assembled Text, the Template chosen and the three Outreach Messages written for the Thread, one of
+which reached the Dossier. No two Accounts in a Segment read the same words. Nothing sends them: they go out by
+hand.
 
 ## Bot setup
 
