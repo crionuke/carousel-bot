@@ -92,21 +92,22 @@ A Carousel is drawn with a Template: a directory of files in the service's image
 `<template data-kind="…">` sample per kind of Slide it offers, the pictures and fonts those samples use, and
 `TEMPLATE.md` — the title and the order in front matter, the rules the model follows below it.
 
-| Key          | Title      | What it draws                                                                             |
-|--------------|------------|-------------------------------------------------------------------------------------------|
-| `simple`     | Простой    | A plain sheet: near-black Golos Text on warm grey card, an earth-red accent               |
-| `poster`     | Постер     | A street poster: black condensed capitals on vermilion and bone, Alumni Sans              |
-| `photo`      | Фото       | A photograph under every Slide, eight taken in turn: white serif on a scrim, sand accent  |
-| `playful`    | Игривый    | A lavender kit: ink on white, round bubbles and counters, one pastel accent, Nunito       |
-| `hand-drawn` | От руки    | A sheet of paper: ink on bone in a drawn border, Caveat, a yellow marker                  |
-| `light`      | Светлый    | Dark type on warm paper, one accent, Onest                                                |
-| `dark`       | Тёмный     | A dark room: bone Rubik on near-black, a periwinkle accent and its halo                   |
-| `bright`     | Яркий      | A poster: black on acid yellow in a black frame, a pink asterisk                          |
-| `cover`      | Обложка    | A book cover: bone serif flush left on green cloth inside a gold hairline                 |
-| `color`      | Цветной    | A sticker pack: five pastel grounds taken in turn, rounded, Geologica                     |
-| `magazine`   | Журнальный | A newsstand page: black masthead, condensed capitals, serif, red                          |
-| `enbot`      | Enbot      | An English line taken apart, for one Author                                               |
-| `editorial`  | Editorial  | A magazine page: black grotesk on ivory, brown line art, hand-drawn marks, for one Author |
+| Key            | Title       | What it draws                                                                                |
+|----------------|-------------|----------------------------------------------------------------------------------------------|
+| `simple`       | Простой     | A plain sheet: near-black Golos Text on warm grey card, an earth-red accent                  |
+| `poster`       | Постер      | A street poster: black condensed capitals on vermilion and bone, Alumni Sans                 |
+| `photo`        | Фото        | A photograph under every Slide, eight taken in turn: white serif on a scrim, sand accent     |
+| `playful`      | Игривый     | A lavender kit: ink on white, round bubbles and counters, one pastel accent, Nunito          |
+| `hand-drawn`   | От руки     | A sheet of paper: ink on bone in a drawn border, Caveat, a yellow marker                     |
+| `light`        | Светлый     | Dark type on warm paper, one accent, Onest                                                   |
+| `dark`         | Тёмный      | A dark room: bone Rubik on near-black, a periwinkle accent and its halo                      |
+| `bright`       | Яркий       | A poster: black on acid yellow in a black frame, a pink asterisk                             |
+| `cover`        | Обложка     | A book cover: bone serif flush left on green cloth inside a gold hairline                    |
+| `color`        | Цветной     | A sticker pack: five pastel grounds taken in turn, rounded, Geologica                        |
+| `magazine`     | Журнальный  | A newsstand page: black masthead, condensed capitals, serif, red                             |
+| `illustration` | Иллюстрация | A drawn kit: Caveat over Nunito on warm paper, a line drawing per kind, four accents in turn |
+| `enbot`        | Enbot       | An English line taken apart, for one Author                                                  |
+| `editorial`    | Editorial   | A magazine page: black grotesk on ivory, brown line art, hand-drawn marks, for one Author    |
 
 `common/<key>/` is offered to every Author, `authors/<telegram id>/<key>/` to that Author alone. A key is
 lowercase ASCII words joined with hyphens, at most 32 characters, and no two Templates share one. The service
@@ -115,7 +116,7 @@ without a title or an order, with a key that repeats or is no key, or under an `
 telegram id.
 
 The buttons under the bot's reply carry the titles of the Templates offered to the Author — their own first, then
-the common ones, each group by its order and then by title, at most thirteen in rows of three. A button's
+the common ones, each group by its order and then by title, at most fourteen in rows of three. A button's
 callback data is `<message id>:<template key>`, which a key of at most 32 characters keeps inside the 64 bytes
 Telegram allows. A press with a key that is unknown or not the Author's to draw with creates no Task and spends
 no Balance, whatever the callback data says.
