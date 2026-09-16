@@ -17,7 +17,7 @@ import java.util.Optional;
 @Slf4j
 public class TemplateService {
 
-    static final int OFFERED = 10;
+    static final int OFFERED = 11;
 
     private static final Comparator<Template> BY_OWN_THEN_ORDER = Comparator.comparing(Template::common)
             .thenComparingInt(Template::order)

@@ -1,0 +1,13 @@
+The eight photographs this Template takes in turn. Each is from Unsplash, cropped to 1080×1350 and encoded as
+WebP; the photographers are named below and the licence is Unsplash's own — free to use, no permission needed.
+
+https://unsplash.com/license
+
+photo-1.webp  Frances Gunn            https://unsplash.com/photos/8BmNurlVR6M
+photo-2.webp  Ales Krivec             https://unsplash.com/photos/HkTMcmlMOUQ
+photo-3.webp  Patrick Fore            https://unsplash.com/photos/V6s1cmE39XM
+photo-4.webp  Aleksandra Boguslawska  https://unsplash.com/photos/USOu_Ob9rxo
+photo-5.webp  Olivier Miche           https://unsplash.com/photos/iIg4F2IWbTM
+photo-6.webp  Tim Marshall            https://unsplash.com/photos/yEOCA6oiVqg
+photo-7.webp  Rosan Harmens           https://unsplash.com/photos/Sd8O2SgKDJA
+photo-8.webp  Annie Spratt            https://unsplash.com/photos/x8R2oSWZRSE

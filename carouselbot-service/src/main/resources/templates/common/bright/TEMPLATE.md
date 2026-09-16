@@ -1,6 +1,6 @@
 ---
 title: Яркий
-order: 5
+order: 6
 ---
 
 # Bright

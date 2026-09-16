@@ -37,6 +37,10 @@ every Carousel comes out of the same system.
 - **Editorial composition.** Content flush left, air above it or below it by kind. The free space is composed,
   not left over: a low-contrast background shape gives it weight where the Template has one, the bands and the
   measure where it has none.
+- **A photographic ground is scrimmed, not decorated.** Where a Template stands its type on a picture, the
+  picture is a file of the Template and which Slide gets which follows from the Slide's place in the Carousel,
+  never from the Text; a scrim mixed from the paper takes it down to the contrast the kind's text needs, and the
+  picture is that Slide's one decorative object.
 - **Secondary UI as objects.** The brand, the metadata and the count are objects of the Template, not runs of
   text: each small, in a fixed place on every kind. What the object is — a pill, a label behind a rule, a dot, a
   boxed line — is the Template's own.
