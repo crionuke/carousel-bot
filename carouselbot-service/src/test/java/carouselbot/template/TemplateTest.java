@@ -50,7 +50,7 @@ class TemplateTest {
                 "cover", "color", "magazine"), TemplateService.offered(templates.values(), 100000001).stream()
                 .map(Template::key).toList());
         assertTrue(new String(templates.get("dark").archive(), StandardCharsets.ISO_8859_1)
-                .contains("onest.woff2"));
+                .contains("rubik-cyrillic.woff2"));
         assertTrue(new String(templates.get("bright").archive(), StandardCharsets.ISO_8859_1)
                 .contains("unbounded-cyrillic.woff2"));
         assertTrue(new String(templates.get("hand-drawn").archive(), StandardCharsets.ISO_8859_1)

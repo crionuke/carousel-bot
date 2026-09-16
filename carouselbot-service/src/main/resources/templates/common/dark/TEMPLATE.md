@@ -5,10 +5,12 @@ order: 5
 
 # Dark
 
-Bone type on near-black paper, nothing coloured but the ink, Onest: the Text alone carries the Carousel, on one
-grid — the meta line above, the object of the kind below, the content flush left and centred between them.
-The headline is the one strong thing on a Slide: the running text is about a third of its size, the meta line a
-tenth of it and set in small capitals.
+A dark room: bone type on near-black paper, one periwinkle accent and nothing else coloured, Rubik. Every Slide
+is on one grid — the meta line above, the object of the kind below, the content flush left and centred between
+them. The headline is the one strong thing on a Slide: the running text is about a third of its size, the meta
+line a tenth of it and set in small capitals. The accent carries the whole of it — the word an `<em>` paints, the
+mark before a list item, the bar under a quoted line, the button of a `call` — and on `title` and `quote` it
+falls once more as a halo out of the corner the content leaves empty, the Template's one decorative object.
 
 ## Kinds
 
@@ -17,7 +19,7 @@ tenth of it and set in small capitals.
 | `title` | What the Carousel is about                               | First, always                                    |
 | `text`  | One thought and the paragraph that unfolds it            | The body of the Carousel, most Slides            |
 | `list`  | A heading and the items the Text itself enumerates       | Where the Text lists; at most one in three       |
-| `quote` | A line the Carousel is made for, on the inverted ground  | The rhythm: one in every three or four Slides, never two in a row, never first or last |
+| `quote` | A line the Carousel is made for, alone under the halo   | The rhythm: one in every three or four Slides, never two in a row, never first or last |
 | `call`  | What to do next                                          | Last, always                                     |
 
 ## Slots
@@ -56,7 +58,7 @@ held to that one line.
 | Slot      | Required | Limit                        | What goes here                          |
 |-----------|----------|------------------------------|-----------------------------------------|
 | `heading` | yes      | 2 lines                      | What the items have in common           |
-| `items`   | yes      | 3–5 `<li>`, 8 lines in all   | The items, one `<li>` each: an `<ol>` numbered 01, 02, 03 where the Text counts or orders them, a `<ul>` with a rule before each where it only enumerates |
+| `items`   | yes      | 3–5 `<li>`, 8 lines in all   | The items, one `<li>` each on a card of its own: an `<ol>` numbered 01, 02, 03 where the Text counts or orders them, a `<ul>` marked with a dot where it only enumerates |
 | `note`    | no       | 2 lines                      | An aside under the list                 |
 
 `quote`
@@ -82,12 +84,12 @@ held to that one line.
 - `data-name` is `<order>-<what>`: two digits from `01`, then lowercase ASCII words and digits joined with
   hyphens naming what the Slide shows.
 - `.count` carries `<order>/<total>`, two digits each, and is filled on every Slide.
-- The object in the band below the content is the Template's: the arrow of a `title`, the rule of a `quote`. It
+- The object in the band below the content is the Template's: the arrow of a `title`, the bar of a `quote`. It
   stays whatever the Text brings.
 - One thought per Slide: a thought that does not fit the frame is two Slides, never a smaller font.
 - `<em>` paints the words a Slide is built around, at most once per Slide, in `lede`, `body`, `items` and `line`;
   the rest of the text carries no markup.
-- The `quote` Slide is the beat of the run: place one after every three or four other Slides, on a line worth the
-  flip of the ground, never two in a row and never as the first or the last Slide.
+- The `quote` Slide is the beat of the run: place one after every three or four other Slides, on a line worth a
+  whole frame to itself, never two in a row and never as the first or the last Slide.
 - In Russian text a preposition or conjunction of one or two letters is followed by `&nbsp;`.
 - Nothing but the body is edited: the styles, the font and its licence are the Template's.

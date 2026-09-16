@@ -98,7 +98,7 @@ A Carousel is drawn with a Template: a directory of files in the service's image
 | `playful`    | Игривый    | A lavender kit: ink on white, round bubbles and counters, one pastel accent, Nunito       |
 | `hand-drawn` | От руки    | A sheet of paper: ink on bone in a drawn border, Caveat, a yellow marker                  |
 | `light`      | Светлый    | Dark type on warm paper, one accent, Onest                                                |
-| `dark`       | Тёмный     | The same layout, light type on warm black                                                 |
+| `dark`       | Тёмный     | A dark room: bone Rubik on near-black, a periwinkle accent and its halo                   |
 | `bright`     | Яркий      | A poster: black on acid yellow in a black frame, a pink asterisk                          |
 | `cover`      | Обложка    | A book cover: bone serif flush left on green cloth inside a gold hairline                 |
 | `color`      | Цветной    | A sticker pack: five pastel grounds taken in turn, rounded, Rubik                         |

@@ -5,34 +5,43 @@
     <title>Carousel</title>
     <style>
         @font-face {
-            font-family: "Onest";
-            src: url("onest.woff2") format("woff2");
-            font-weight: 400 900;
+            font-family: "Rubik";
+            src: url("rubik-latin.woff2") format("woff2");
+            font-weight: 400 700;
             font-style: normal;
+            unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+        }
+        @font-face {
+            font-family: "Rubik";
+            src: url("rubik-cyrillic.woff2") format("woff2");
+            font-weight: 400 700;
+            font-style: normal;
+            unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
         }
         /* The palette, and the only thing a theme changes. */
         :root {
-            --paper: #16150f;
-            --ink: #f2f1ec;
-            --soft: #cfcbc0;
-            --hint: #a8a49a;
-            --brand: #e8e3d7;
-            --accent-ink: #16150f;
-            --page: #23221c;
+            --page: #0a0a0c;
+            --paper: #121215;
+            --raised: #1b1b20;
+            --ink: #f5f5f7;
+            --soft: #b9b9c2;
+            --hint: #9a9aa5;
+            --accent: #8b8bf5;
         }
         * { box-sizing: border-box; }
-        body { margin: 0; background: var(--page); font-family: "Onest", "Helvetica Neue", sans-serif; -webkit-font-smoothing: antialiased; }
+        body { margin: 0; background: var(--page); font-family: "Rubik", "Helvetica Neue", sans-serif; -webkit-font-smoothing: antialiased; }
 
         /* The grid: a safe area of 88px, the meta line above, the band of the kind's object below, the content
            between them. One column, never wider than the safe area, whatever the Text brings. */
         .slide {
-            --accent: var(--brand);
-            --rule: color-mix(in srgb, var(--ink) 20%, transparent);
+            --rule: color-mix(in srgb, var(--ink) 14%, transparent);
+            --card-ink: color-mix(in srgb, var(--ink) 88%, var(--paper));
             --safe: 88px;
             --band: 64px;
             --gap-s: 32px;
-            --gap-m: 52px;
+            --gap-m: 48px;
             --gap-l: 64px;
+            position: relative;
             overflow: hidden;
             display: grid;
             grid-template-columns: minmax(0, 1fr);
@@ -44,7 +53,23 @@
             padding: var(--safe);
             background: var(--paper);
             color: var(--ink);
+            overflow-wrap: break-word;
         }
+        .slide > * { position: relative; }
+
+        /* The one decorative object: a halo of the accent thrown out of the corner its kind leaves empty. It is
+           behind the content and never under a line of it. */
+        .title-slide::before,
+        .quote-slide::before {
+            content: "";
+            position: absolute;
+            width: 840px;
+            height: 840px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--accent) 30%, transparent), transparent 70%);
+        }
+        .title-slide::before { right: -280px; bottom: -320px; }
+        .quote-slide::before { left: -240px; top: -240px; }
 
         /* The meta line: brand and label flush left, the count right, all of it one rule of small capitals. */
         .head {
@@ -88,9 +113,9 @@
             min-height: 0;
         }
         .main > * { max-width: 100%; }
-        .title-slide .main > .title:only-child { font-size: 176px; }
-        .quote-slide .main > .line:only-child { font-size: 124px; }
-        .text-slide .main > .body:only-child { font-size: 56px; line-height: 1.35; color: var(--ink); }
+        .title-slide .main > .title:only-child { font-size: 150px; }
+        .quote-slide .main > .line:only-child { font-size: 110px; }
+        .text-slide .main > .body:only-child { font-size: 54px; line-height: 1.4; color: var(--ink); }
 
         /* The lower band: one object per kind — an arrow, a note, a bar, a button. It keeps its height when the
            slot it holds is removed, so the content above stays where it was. */
@@ -103,23 +128,28 @@
             min-height: var(--band);
         }
 
-        em { font-style: normal; font-weight: 700; color: var(--accent); }
+        /* What each kind gives back of the air between the bands: the list needs the most of it, the title none. */
+        .text-slide { --gap-m: 44px; }
+        .list-slide { --gap-l: 52px; --gap-m: 40px; }
+        .quote-slide { --gap-m: 40px; }
+        .call-slide { --gap-m: 40px; }
+
+        em { font-style: normal; color: var(--accent); }
 
         /* Type: headline 1, running text about a third of it, the meta line a tenth. */
         .title {
             margin: 0;
-            font-size: 144px;
+            font-size: 124px;
             font-weight: 700;
-            line-height: 0.92;
-            letter-spacing: -0.035em;
+            line-height: 1.02;
+            letter-spacing: -0.03em;
             text-wrap: balance;
-            overflow-wrap: break-word;
         }
         .lede {
             margin: 0;
-            max-width: 640px;
+            max-width: 780px;
             font-size: 42px;
-            line-height: 1.35;
+            line-height: 1.45;
             text-wrap: pretty;
             color: var(--soft);
         }
@@ -127,14 +157,13 @@
             margin: 0;
             font-size: 88px;
             font-weight: 700;
-            line-height: 1;
+            line-height: 1.06;
             letter-spacing: -0.03em;
             text-wrap: balance;
-            overflow-wrap: break-word;
         }
         .body {
             margin: 0;
-            font-size: 40px;
+            font-size: 42px;
             line-height: 1.5;
             text-wrap: pretty;
             color: var(--soft);
@@ -142,7 +171,7 @@
         .note {
             align-self: stretch;
             margin: 0;
-            padding-top: 28px;
+            padding-top: 32px;
             border-top: 2px solid var(--rule);
             font-size: 30px;
             line-height: 1.4;
@@ -150,94 +179,93 @@
             color: var(--hint);
         }
 
-        /* Lists: a two-digit number where the Text counts, a rule where it only enumerates. */
+        /* Lists: one raised card per item, the accent carrying its mark — a two-digit number where the Text
+           counts, a dot where it only enumerates. The mark is laid over the card's left inset, so a word the
+           Text paints inside an item stays in the run of the item. */
         .items {
             align-self: stretch;
             display: flex;
             flex-direction: column;
-            row-gap: var(--gap-s);
+            row-gap: 18px;
             margin: 0;
             padding: 0;
             list-style: none;
             counter-reset: item;
         }
         .items li {
-            display: grid;
-            grid-template-columns: 80px minmax(0, 1fr);
-            gap: 20px;
-            font-size: 40px;
-            line-height: 1.35;
+            position: relative;
+            padding: 24px 32px;
+            border-radius: 28px;
+            background: var(--raised);
+            font-size: 36px;
+            line-height: 1.3;
             text-wrap: pretty;
-            color: var(--soft);
+            color: var(--card-ink);
         }
+        .items li::before {
+            position: absolute;
+            left: 32px;
+            top: 24px;
+            color: var(--accent);
+        }
+        ol.items li { padding-left: 120px; }
         ol.items li::before {
             counter-increment: item;
             content: counter(item, decimal-leading-zero);
             font-weight: 700;
             font-variant-numeric: tabular-nums;
-            color: var(--ink);
         }
+        ul.items li { padding-left: 76px; }
         ul.items li::before {
             content: "";
-            align-self: start;
-            width: 32px;
-            height: 4px;
-            margin-top: 0.62em;
-            background: var(--ink);
+            top: calc(24px + 0.48em);
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: var(--accent);
         }
 
         /* title: the arrow that says the Carousel goes on. */
         .arrow { font-size: 64px; line-height: 1; color: var(--ink); }
 
-        /* quote: the one Slide with the ground flipped to the accent, everything on it in the accent's ink. */
-        .quote-slide {
-            --paper: var(--brand);
-            --ink: var(--accent-ink);
-            --soft: var(--accent-ink);
-            --hint: color-mix(in srgb, var(--accent-ink) 68%, var(--brand));
-            --accent: var(--accent-ink);
-        }
-        .quote-slide em { text-decoration: underline; text-decoration-thickness: 6px; text-underline-offset: 14px; }
+        /* quote: the accent in whoever said the line and in the bar below it. */
         .line {
             margin: 0;
-            font-size: 100px;
+            font-size: 92px;
             font-weight: 700;
-            line-height: 1.06;
+            line-height: 1.1;
             letter-spacing: -0.03em;
             text-wrap: balance;
-            overflow-wrap: break-word;
         }
         .source {
             margin: 0;
-            font-size: 32px;
+            font-size: 30px;
             font-weight: 500;
             line-height: 1.2;
-            letter-spacing: 0.14em;
+            letter-spacing: 0.16em;
             text-transform: uppercase;
-            color: var(--ink);
+            color: var(--accent);
         }
         .source::before { content: "— "; }
-        .bar { width: 112px; height: 4px; background: var(--ink); }
+        .bar { width: 112px; height: 6px; background: var(--accent); }
 
-        .text-slide { --gap-m: 44px; }
-
-        /* call: the heading a shade larger, the action as a boxed line in the lower band. */
-        .call-slide { --gap-m: 40px; }
-        .call-slide .heading { font-size: 100px; line-height: 0.98; letter-spacing: -0.035em; }
-        .call-slide .body { max-width: 720px; font-size: 42px; line-height: 1.4; }
+        /* call: the heading a shade larger, the action as a pill of the accent in the lower band. */
+        .call-slide .heading { font-size: 100px; line-height: 1.04; }
+        .call-slide .body { max-width: 760px; }
         .call-slide .note { padding-top: 0; border-top: 0; }
         .cta {
             align-self: flex-start;
-            max-width: 720px;
-            padding: 26px 48px;
-            border: 4px solid var(--ink);
-            font-size: 34px;
+            max-width: 760px;
+            padding: 32px 60px;
+            border-radius: 999px;
+            background: var(--accent);
+            font-size: 32px;
             font-weight: 700;
             line-height: 1.2;
             letter-spacing: 0.12em;
             text-transform: uppercase;
             text-wrap: balance;
-            color: var(--ink);
+            color: var(--page);
         }
     </style>
 </head>

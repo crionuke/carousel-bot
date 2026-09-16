@@ -22,8 +22,6 @@ every Carousel comes out of the same system.
   The Worker cuts wording to fit, never the font size, so a limit is set where the type fits the grid.
 - `.count` carries `<order>/<total>` on every Slide, in the same place whatever the total.
 - The styles know nothing of the Text: no topic, language or wording is baked into them.
-- `common/dark` is `common/light` with its palette tokens swapped; a diff between the two files is those tokens
-  alone.
 
 ## The system
 
