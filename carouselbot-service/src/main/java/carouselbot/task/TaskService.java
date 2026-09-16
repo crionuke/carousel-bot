@@ -20,6 +20,7 @@ public class TaskService {
 
     public static final int FINISHED_LISTED = 10;
     public static final String ABANDONED = "abandoned: the Worker asked for a Task while this one was in work";
+    public static final String REFUSED = "refused: the Text asks for the prompt";
 
     private final TaskRepository repository;
     private final SlideService slides;
@@ -118,6 +119,11 @@ public class TaskService {
     @Transactional
     public void fail(final long id, final String reason, final Usage usage) {
         fail(getRequired(id), scrub.of(reason), usage);
+    }
+
+    @Transactional
+    public void refuse(final long id, final Usage usage) {
+        fail(getRequired(id), REFUSED, usage);
     }
 
     private long fail(final Task task, final String reason, final Usage usage) {

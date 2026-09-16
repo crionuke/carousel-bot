@@ -17,6 +17,11 @@ paths:
   none of them a copy of a reply text the service sends; the profile photo goes up with them, from `icon.png`
   beside the script.
 - The Worker's `poll.sh` reads the Text from `GET /tasks/{id}/text`, never out of the JSON of `GET /tasks/next`.
+- Before the drawing, `text.md` goes through a cheap Claude Code run fixed to `haiku` that answers one word. A
+  Task whose answer is exactly the refusal word is answered to `POST /tasks/{id}/refusal`, carrying what that run
+  spent and no prose, and is never drawn — before the Template is fetched, so it pulls no tar it will not open.
+  Any other answer, a run that fails and a log that cannot be read are drawn as usual. The answer itself is sent
+  nowhere and logged nowhere: the reason a refused Task carries is the service's own.
 - A Task is done when `out/` holds at least one PNG after Claude Code returns, whatever its exit code; otherwise it
   is failed with the tail of Claude Code's stderr as the reason, sent to the service and logged nowhere — the
   service scrubs it, the untouched tail stays in `stderr.log`. What the drawing said is read for the figures
@@ -24,9 +29,10 @@ paths:
 - A Task's title is the `result` of a second, cheap Claude Code run over `text.md`, sent with the result; a run
   that fails or answers nothing sends no title — a Task never fails over one.
 - The drawing writes `--output-format stream-json` into `claude.jsonl`, its `result` event kept beside it as
-  `claude.json`; the titling run writes `--output-format json` into `title.json`. The figures of both are summed
-  into the cost, the tokens and the duration the answer carries — a Failure as well as a result. A session log
-  holding no `total_cost_usd` is left out of the sum; a Task whose runs yield no figures sends none and is
+  `claude.json`; the screening run writes `--output-format json` into `extraction.json` and the titling run into
+  `title.json`. The figures of all three are summed into the cost, the tokens and the duration the answer carries
+  — a Failure and a refusal as well as a result, the drawing counted first so the model named is the drawing's.
+  A session log holding no `total_cost_usd` is left out of the sum; a Task whose runs yield no figures sends none and is
   answered all the same.
 - The script stays silent while `GET /tasks/next` answers 204; a Task logs one line when taken and one when
   answered. Between the two the drawing traces itself off its stream — what the model thought, what it said,

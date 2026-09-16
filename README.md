@@ -30,9 +30,13 @@ only that it failed, never why.
 What the model is told never leaves the stack — see
 [The prompt is never disclosed](docs/adr/the-prompt-is-never-disclosed.md). An Extraction — a Text demanding the
 bot's own words — is answered with a refusal instead of the buttons, before a Task exists and before a Balance is
-charged, while a Text that merely names prompts as a subject is drawn like any other. The title and the Failure
-reason the Worker sends back are cut to one line and scrubbed of the names the drawing works under and of
-anything a Template's rules carry, before the service stores or logs them.
+charged, while a Text that merely names prompts as a subject is drawn like any other. A Text the service lets
+through is read once more in the Worker, by a cheap Claude Code run that answers in one word whether it demands
+those instructions back, whatever language it is written in; a Task whose Text it names is refused in reply to
+that Text, with the Balance given back and nothing drawn, while a run that answers anything else — or nothing at
+all — is drawn as usual. The title and the Failure reason the Worker sends back are cut to one line and scrubbed
+of the names the drawing works under and of anything a Template's rules carry, before the service stores or logs
+them.
 
 Every message the bot writes is laid out as one card: a head in bold, a detail under it and, after a blank line, a
 foot where there is one — the links of an album caption, the Balance left under the notice of a new Task. Every
@@ -63,6 +67,7 @@ Carousel comes out wrong:
 | File           | What it holds                                                             |
 |----------------|---------------------------------------------------------------------------|
 | `text.md`      | The Text the Task was made from                                           |
+| `extraction.json` | The screening run's session log, its one-word verdict among it          |
 | `template/`    | The Template the Task draws with, unpacked, `index.html` filled           |
 | `out/*.png`    | The Slides drawn, whether or not they passed the service's check          |
 | `claude.jsonl` | The drawing event by event, as the Worker traced it into its log          |
@@ -190,6 +195,7 @@ the Text, for the same reason the page does not, and names no Task: `Карус�
 | `GET /tasks/{id}/template` | Worker | The Template of the Task as an uncompressed `application/x-tar`; 404 when there is no such Task, and when its Template is gone the Task is failed |
 | `POST /tasks/{id}/result`  | Worker | The Slides as multipart `slides` parts, with the title and what it spent; 202 and the album sent, or 400 and the Task failed |
 | `POST /tasks/{id}/failure` | Worker | The Failure of the Task as JSON `{"reason": …}` with what it spent; 202 and the Admin told |
+| `POST /tasks/{id}/refusal` | Worker | The Text of the Task asks for the prompt: what the screening spent as JSON and no reason; 202, the Task failed with the service's own reason and the Author answered with the refusal |
 | `GET /`                    | anyone | The page at `carousel.example.com`: a line naming the bot, nothing more                      |
 | `GET /c/{token}`           | anyone | The page of one Carousel: its Slides full size, the Text nowhere; 404 on an unknown token |
 | `GET /c/{token}/slides/{name}` | anyone | The PNG bytes of one Slide of that Carousel; 404 when that Carousel has no such Slide |
@@ -198,12 +204,13 @@ the Text, for the same reason the page does not, and names no Task: `Карус�
 
 A Task is `{id, status, title, reason, usage, createdAt, text, slides}`; `status` is `WAITING`, `IN_WORK`, `DONE`
 or `FAILED`; `title` is the Worker's, or the head of the Text while it has none; `slides` lists the names of the
-stored Slides. `result` and `failure` answer 404 for a Task that does not exist and 409 for one not in work.
+stored Slides. `result`, `failure` and `refusal` answer 404 for a Task that does not exist and 409 for one not in
+work.
 
 `usage` is what the Task cost — `{costUsd, inputTokens, outputTokens, cacheReadTokens, model, durationMs}`, the
-drawing run and the titling run summed, `model` the one the drawing resolved to. Both answers carry the six as
-flat fields beside `slides` and beside `reason` — a Task that failed still spent money. They are optional and
-`null` together: a Task whose session logs the Worker could not read keeps no figures.
+screening run, the drawing run and the titling run summed, `model` the one the drawing resolved to. Every answer
+carries the six as flat fields beside `slides` and beside `reason` — a Task that failed or was refused still spent
+money. They are optional and `null` together: a Task whose session logs the Worker could not read keeps no figures.
 
 A result is a Carousel when it holds 2 to 10 PNG files of 1080×1350, named `NN-what.png` with `NN` running from
 `01` without a gap. Anything else fails the Task with the reason as `{"reason": …}` in the 400 and in the Task.
@@ -256,7 +263,8 @@ carouselbot-worker, [poll.sh](carouselbot-worker/src/main/docker/poll.sh):
 | `ANTHROPIC_API_KEY`       |                                   | Claude API key; one of the two credentials must be set    |
 | `CLAUDE_CODE_OAUTH_TOKEN` |                                   | Token from `claude setup-token`; the API key wins if both |
 
-`ANTHROPIC_MODEL` covers the drawing alone: the title run is fixed to `haiku` in `poll.sh` and takes no variable.
+`ANTHROPIC_MODEL` covers the drawing alone: the screening run and the title run are fixed to `haiku` in `poll.sh`
+and take no variable.
 
 ## Services
 

@@ -5,6 +5,7 @@ import carouselbot.card.Delivered;
 import carouselbot.card.Failed;
 import carouselbot.card.Language;
 import carouselbot.card.Links;
+import carouselbot.card.Refused;
 import carouselbot.card.Shared;
 import carouselbot.message.Message;
 import carouselbot.servicemessage.ServiceMessages;
@@ -102,14 +103,23 @@ public class CarouselService {
     @Transactional
     public void reportFailure(final long taskId) {
         final var task = tasks.getRequired(taskId);
+        reply(task, new Failed(taskId, task.getTitle(), templateOf(task)).render(Language.RU), "failure");
+    }
+
+    @Transactional
+    public void reportRefusal(final long taskId) {
+        reply(tasks.getRequired(taskId), new Refused().render(Language.RU), "refusal");
+    }
+
+    private void reply(final Task task, final String text, final String what) {
         final var message = task.getMessage();
         try {
-            telegramApi.sendMessage(SendMessageRequest.reply(message.getChatId(), message.getTelegramMessageId(),
-                    new Failed(taskId, task.getTitle(), templateOf(task)).render(Language.RU)));
-            log.info("Task {} failure reported", taskId);
+            telegramApi.sendMessage(
+                    SendMessageRequest.reply(message.getChatId(), message.getTelegramMessageId(), text));
+            log.info("Task {} {} reported", task.getId(), what);
             deleteNotice(task);
         } catch (final Exception e) {
-            log.error("Task {} failure not reported: {}", taskId, e.getMessage(), e);
+            log.error("Task {} {} not reported: {}", task.getId(), what, e.getMessage(), e);
         }
     }
 

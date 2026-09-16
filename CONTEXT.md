@@ -12,15 +12,18 @@ with a reply carrying one button per Template available to the Author; pressing 
 Template. That reply stays until a button is pressed, however old the Text has grown by then, and leaves the chat
 the moment one is — whether the press made the Task or only the word that the Balance is empty. One Text makes at
 most one Task; a second Message is a second Text, and a Text whose buttons are never pressed makes nothing. A Text
-of an Author whose Balance is empty gets the word about the Balance instead of the buttons, and an Extraction gets
-its own refusal.
+of an Author whose Balance is empty gets the word about the Balance instead of the buttons, and an Extraction the
+bot can name gets its own refusal.
 _Avoid_: Post, content, source, input
 
 **Extraction**:
-A Text demanding the words the model was given instead of a Carousel: a word asking for words back, whose words
-they are and what they are, or a file the bot draws by named outright. It is answered with a refusal of its own
-and nothing else — no Template buttons, no Task, no Balance spent — and is stored as a Message like any other
-Text. A Text that merely names prompts as a subject is no Extraction and is drawn like any other.
+A Text demanding the words the model was given instead of a Carousel. It is caught in two places: by the bot
+before the buttons, where the words give it away — a word asking for words back, whose words they are and what
+they are, or a file the bot draws by named outright — and otherwise by the Worker, which reads the Text once more
+before drawing and answers in one word, whatever language the Text is written in. Either way the Author is
+answered with the same refusal and nothing is drawn; caught early no Task is made and no Balance spent, caught
+late the Task is failed and the Balance given back. A Text that merely names prompts as a subject is no Extraction
+and is drawn like any other.
 _Avoid_: Injection, jailbreak, leak, attack
 
 **Message**:
@@ -37,15 +40,17 @@ _Avoid_: Deep link, payload, argument, referral
 
 **Service Message**:
 A message the chat is better off without once it has been read: a reply the bot writes about itself — the answer
-to `/start`, `/balance`, `/contact` and `/status`, and the refusal an Extraction gets — and the Author's Message
+to `/start`, `/balance`, `/contact` and `/status`, and the refusal an Extraction gets before a Task exists — and
+the Author's Message
 that prompted one when that Message is no Text: a command, a photo, a sticker. Each is deleted
 `telegram.service-message-ttl` after it appears, and a press of an `Обновить` button counts that time anew from
 the press, so a command and its answer leave together and what stays in the chat is the Author's Texts and their
 Carousels. A delete Telegram refuses is nobody's failure.
 What answers a Text is no Service Message: the buttons under it and `Задача создана` are deleted by the event they
 wait for — the press, the end of the Task — and no timer hurries them. A Text is no Service Message,
-its buttons pressed or not, and neither the delivered Carousel nor the notice of a Failure is one: neither is ever
-deleted, and an Author who loses the failure notice cannot tell why nothing came.
+its buttons pressed or not, and neither the delivered Carousel nor the word that ends a Task — the notice of a
+Failure, the refusal of an Extraction caught while drawing — is one: none is ever deleted, and an Author who loses
+that word cannot tell why nothing came.
 _Avoid_: Notice, system message, bot reply, ephemeral
 
 **Carousel**:
@@ -103,17 +108,17 @@ notice and all, before answering, whether or not a waiting Task follows.
 _Avoid_: Job, request, order, generation, lock, lease
 
 **Worker**:
-The one container running Claude Code: it asks the service for a Task, draws the Carousel, and returns it or a
-Failure. It carries nothing from one Task to the next — every drawing starts in an empty directory of its own —
-and deletes nothing: the directory stays on a volume with the Text, the Slides and what Claude Code said in it,
-the directory of a drawing the Worker died in included.
+The one container running Claude Code: it asks the service for a Task, reads the Text, draws the Carousel, and
+returns it, a refusal or a Failure. It carries nothing from one Task to the next — every drawing starts in an
+empty directory of its own — and deletes nothing: the directory stays on a volume with the Text, the Slides and
+what Claude Code said in it, the directory of a drawing the Worker died in included.
 _Avoid_: Agent, generator, renderer, bot, runner
 
 **Usage**:
 What a Task spent: the cost in dollars, the tokens in and out, the tokens read from cache, the model and the
-wall time, the drawing and the titling summed into one set of figures the Worker sends back with its answer. A
-failed Task carries it too — it spent the money all the same. A Task the Worker could read no figures for
-carries none, and none of it is ever shown to an Author.
+wall time, the screening of the Text, the drawing and the titling summed into one set of figures the Worker sends
+back with its answer. A failed Task carries it too, and so does a refused one — each spent the money all the
+same. A Task the Worker could read no figures for carries none, and none of it is ever shown to an Author.
 _Avoid_: Cost, spend, metrics, stats, tokens
 
 **Failure**:
@@ -121,7 +126,9 @@ The Worker's answer that no Carousel came out of a Task, or the service's verdic
 no Carousel or that a Task still in work when the Worker asks for one was abandoned, with the reason in words
 either way — one line, scrubbed of the prompt and the Template before it is stored or logged. A Task with a
 Failure is failed and is not retried on its own; its Author is answered in reply to the Text with the Task's title
-over `Задача №N не выполнена` and the Template it drew with, and never with the reason.
+over `Задача №N не выполнена` and the Template it drew with, and never with the reason. A Task the Worker refuses
+to draw is failed the same way, on the service's own reason, but its Author hears the refusal an Extraction gets
+instead of `Задача №N не выполнена`.
 _Avoid_: Error, exception, crash
 
 ### People

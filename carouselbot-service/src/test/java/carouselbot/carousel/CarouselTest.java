@@ -7,6 +7,7 @@ import carouselbot.card.Delivered;
 import carouselbot.card.Failed;
 import carouselbot.card.Language;
 import carouselbot.card.Links;
+import carouselbot.card.Refused;
 import carouselbot.message.Message;
 import carouselbot.message.MessageRepository;
 import carouselbot.servicemessage.ServiceMessageRepository;
@@ -225,6 +226,20 @@ class CarouselTest {
     }
 
     @Test
+    void refusalIsReportedInReplyToTheTextWithTheRefusalCard() {
+        final var id = createTask(CHAT_ID);
+        given().get("/tasks/next").then().statusCode(200);
+        final var scheduled = scheduled();
+
+        given().contentType("application/json").body("{}").post("/tasks/" + id + "/refusal")
+                .then().statusCode(202);
+
+        BotApiMock.server.verify(1, refusalNotice());
+        BotApiMock.server.verify(0, failureNotice(id));
+        assertEquals(scheduled, scheduled());
+    }
+
+    @Test
     void rejectedResultIsReportedAsAFailure() {
         final var id = createTask(CHAT_ID);
         given().get("/tasks/next").then().statusCode(200);
@@ -291,6 +306,14 @@ class CarouselTest {
     private RequestPatternBuilder album(final long chatId) {
         return postRequestedFor(urlPathEqualTo("/sendMediaGroup"))
                 .withRequestBodyPart(aMultipart().withName("chat_id").withBody(equalTo(String.valueOf(chatId))).build());
+    }
+
+    private RequestPatternBuilder refusalNotice() {
+        return postRequestedFor(urlPathEqualTo("/sendMessage"))
+                .withRequestBody(matchingJsonPath("$.chat_id", equalTo(String.valueOf(CHAT_ID))))
+                .withRequestBody(matchingJsonPath("$.text", equalTo(new Refused().render(Language.RU))))
+                .withRequestBody(matchingJsonPath("$.reply_parameters.message_id",
+                        equalTo(String.valueOf(TEXT_MESSAGE_ID))));
     }
 
     private RequestPatternBuilder failureNotice(final long id) {

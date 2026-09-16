@@ -394,6 +394,50 @@ class TaskApiTest {
     }
 
     @Test
+    void refusalMakesTheTaskInWorkFailedAndRefundsTheBalance() {
+        final var id = createTask("a text");
+        given().get("/tasks/next").then().statusCode(200);
+        final var balance = balanceOfAuthor();
+
+        given().contentType("application/json").body("{}")
+                .post("/tasks/" + id + "/refusal")
+                .then().statusCode(202);
+
+        given().get("/tasks").then().body("[0].status", is("FAILED"))
+                .body("[0].reason", is(TaskService.REFUSED)).body("[0].usage", nullValue())
+                .body("[0].slides", empty());
+        assertEquals(balance + 1, balanceOfAuthor());
+        given().get("/tasks/next").then().statusCode(204);
+    }
+
+    @Test
+    void refusalKeepsWhatTheScreeningSpent() {
+        final var id = createTask("a text");
+        given().get("/tasks/next").then().statusCode(200);
+
+        given().contentType("application/json")
+                .body("{\"costUsd\":0.0004,\"inputTokens\":11,\"outputTokens\":3,\"cacheReadTokens\":0,"
+                        + "\"model\":\"claude-haiku-4-5-20251001\",\"durationMs\":902}")
+                .post("/tasks/" + id + "/refusal")
+                .then().statusCode(202);
+
+        given().get("/tasks").then().body("[0].status", is("FAILED"))
+                .body("[0].usage.costUsd", is(0.0004f)).body("[0].usage.inputTokens", is(11))
+                .body("[0].usage.outputTokens", is(3)).body("[0].usage.cacheReadTokens", is(0))
+                .body("[0].usage.model", is("claude-haiku-4-5-20251001")).body("[0].usage.durationMs", is(902));
+    }
+
+    @Test
+    void rejectsARefusalOfATaskThatIsNotInWork() {
+        final var id = createTask("a text");
+
+        given().contentType("application/json").body("{}").post("/tasks/" + id + "/refusal")
+                .then().statusCode(409);
+
+        given().get("/tasks").then().body("[0].status", is("WAITING")).body("[0].reason", nullValue());
+    }
+
+    @Test
     void rejectsAnAnswerToAWaitingTask() {
         final var id = createTask("a text");
 
@@ -413,6 +457,8 @@ class TaskApiTest {
                 .then().statusCode(404);
         given().contentType("application/json").body("{\"reason\":\"no slides drawn\"}")
                 .post("/tasks/999999/failure")
+                .then().statusCode(404);
+        given().contentType("application/json").body("{}").post("/tasks/999999/refusal")
                 .then().statusCode(404);
     }
 

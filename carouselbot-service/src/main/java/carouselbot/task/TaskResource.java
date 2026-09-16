@@ -88,6 +88,15 @@ public class TaskResource {
         return Response.accepted().build();
     }
 
+    @POST
+    @Path("/{id}/refusal")
+    @Consumes(MediaType.APPLICATION_JSON)
+    public Response refusal(@PathParam("id") final long id, final RefusalRequest request) {
+        tasks.refuse(id, request.usage());
+        carousels.reportRefusal(id);
+        return Response.accepted().build();
+    }
+
     @ServerExceptionMapper
     Response notFound(final NoSuchElementException e) {
         log.warn("Request rejected: {}", e.getMessage());
