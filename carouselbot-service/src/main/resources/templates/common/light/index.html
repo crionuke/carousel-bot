@@ -51,10 +51,10 @@
             display: flex;
             align-items: center;
             gap: var(--gap-s);
-            font-size: 24px;
+            font-size: 26px;
             font-weight: 500;
             line-height: 1;
-            letter-spacing: 0.16em;
+            letter-spacing: 0.18em;
             text-transform: uppercase;
             color: var(--hint);
         }
@@ -187,27 +187,7 @@
         }
 
         /* title: the arrow that says the Carousel goes on. */
-        .arrow { position: relative; width: 76px; height: 34px; }
-        .arrow::before {
-            content: "";
-            position: absolute;
-            left: 0;
-            top: 15px;
-            width: 76px;
-            height: 4px;
-            background: var(--ink);
-        }
-        .arrow::after {
-            content: "";
-            position: absolute;
-            left: 47px;
-            top: 5px;
-            width: 24px;
-            height: 24px;
-            border: 4px solid var(--ink);
-            border-width: 4px 4px 0 0;
-            transform: rotate(45deg);
-        }
+        .arrow { font-size: 64px; line-height: 1; color: var(--ink); }
 
         /* quote: the one Slide with the ground flipped to the accent, everything on it in the accent's ink. */
         .quote-slide {
@@ -277,7 +257,7 @@
             <h1 class="title" data-slot="heading">Заголовок, который читают первым</h1>
             <p class="lede" data-slot="lede">Подзаголовок в&nbsp;одну-две строки: что внутри и&nbsp;зачем это листать.</p>
         </div>
-        <footer class="foot"><span class="arrow"></span></footer>
+        <footer class="foot"><span class="arrow">&rarr;</span></footer>
     </section>
 </template>
 
