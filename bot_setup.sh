@@ -55,6 +55,6 @@ setup setMyDescription '' "\"description\":\"${DESCRIPTION_EN}\""
 setup setMyDescription ru "\"description\":\"${DESCRIPTION_RU}\""
 setup setMyShortDescription '' "\"short_description\":\"${SHORT_DESCRIPTION_EN}\""
 setup setMyShortDescription ru "\"short_description\":\"${SHORT_DESCRIPTION_RU}\""
-set_profile_photo
 set_name '' "${NAME_EN}"
 set_name ru "${NAME_RU}"
+set_profile_photo
