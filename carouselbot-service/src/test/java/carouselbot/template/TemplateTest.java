@@ -30,18 +30,18 @@ class TemplateTest {
 
         assertEquals(Set.of("simple", "poster", "photo", "playful", "hand-drawn", "dark", "cover", "illustration",
                 "acid", "book", "enbot", "editorial"), templates.keySet());
-        assertEquals("Простой", templates.get("simple").title());
-        assertEquals("Постер", templates.get("poster").title());
-        assertEquals("Фото", templates.get("photo").title());
-        assertEquals("Игривый", templates.get("playful").title());
-        assertEquals("От руки", templates.get("hand-drawn").title());
-        assertEquals("Тёмный", templates.get("dark").title());
-        assertEquals("Обложка", templates.get("cover").title());
-        assertEquals("Иллюстрация", templates.get("illustration").title());
-        assertEquals("Кислый", templates.get("acid").title());
+        assertEquals("Лист", templates.get("simple").title());
+        assertEquals("Плакат", templates.get("poster").title());
+        assertEquals("Пейзаж", templates.get("photo").title());
+        assertEquals("Лаванда", templates.get("playful").title());
+        assertEquals("Тетрадь", templates.get("hand-drawn").title());
+        assertEquals("Ночь", templates.get("dark").title());
+        assertEquals("Переплёт", templates.get("cover").title());
+        assertEquals("Рисунок", templates.get("illustration").title());
+        assertEquals("Стикер", templates.get("acid").title());
         assertEquals("Книга", templates.get("book").title());
-        assertEquals("Enbot", templates.get("enbot").title());
-        assertEquals("Editorial", templates.get("editorial").title());
+        assertEquals("Разбор", templates.get("enbot").title());
+        assertEquals("Журнал", templates.get("editorial").title());
         assertEquals(List.of("simple", "poster", "photo", "playful", "hand-drawn", "dark", "cover", "illustration",
                 "acid", "book"), TemplateService.offered(templates.values(), 900).stream().map(Template::key)
                 .toList());

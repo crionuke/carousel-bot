@@ -1,5 +1,5 @@
 ---
-title: Editorial
+title: Журнал
 order: 2
 ---
 
