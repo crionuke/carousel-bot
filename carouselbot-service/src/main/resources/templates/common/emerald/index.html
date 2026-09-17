@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <title>Carousel</title>
+    <style>
+        @font-face {
+            font-family: "Playfair Display";
+            src: url("playfair-latin.woff2") format("woff2");
+            font-weight: 400 900;
+            font-style: normal;
+            unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+        }
+        @font-face {
+            font-family: "Playfair Display";
+            src: url("playfair-cyrillic.woff2") format("woff2");
+            font-weight: 400 900;
+            font-style: normal;
+            unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+        }
+        @font-face {
+            font-family: "Playfair Display";
+            src: url("playfair-italic-latin.woff2") format("woff2");
+            font-weight: 400 900;
+            font-style: italic;
+            unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+        }
+        @font-face {
+            font-family: "Playfair Display";
+            src: url("playfair-italic-cyrillic.woff2") format("woff2");
+            font-weight: 400 900;
+            font-style: italic;
+            unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+        }
+        :root {
+            --cloth: #1e3a2c;
+            --board: #14261e;
+            --cream: #e8e1d0;
+            --bone: #f2ece0;
+            --gold: #c9a75e;
+        }
+        * { box-sizing: border-box; }
+        body { margin: 0; background: var(--board); font-family: "Playfair Display", Georgia, serif; -webkit-font-smoothing: antialiased; }
+
+        /* The grid: a safe area of 104px inside a gold hairline, a band above and one below, the content between. */
+        .slide {
+            --paper: var(--cloth);
+            --ink: var(--bone);
+            --accent: var(--gold);
+            --text: color-mix(in srgb, var(--ink) 88%, var(--paper));
+            --hint: color-mix(in srgb, var(--ink) 62%, var(--paper));
+            --rule: color-mix(in srgb, var(--accent) 55%, var(--paper));
+            --rule-soft: color-mix(in srgb, var(--accent) 30%, var(--paper));
+            --band: 52px;
+            --gap-s: 24px;
+            --gap-m: 36px;
+            --gap-l: 56px;
+            --measure: 90%;
+            position: relative;
+            overflow: hidden;
+            display: grid;
+            grid-template-rows: auto minmax(0, 1fr) var(--band);
+            row-gap: var(--gap-l);
+            width: 1080px;
+            height: 1350px;
+            margin: 24px auto;
+            padding: 96px 104px;
+            background: var(--paper);
+            color: var(--ink);
+            font-size: 26px;
+        }
+        /* The chrome of every Slide: one gold hairline, the ruled edge of a book board. */
+        .slide::before {
+            content: "";
+            position: absolute;
+            inset: 36px;
+            border: 1px solid var(--rule);
+            z-index: 0;
+        }
+        .slide > * { position: relative; z-index: 1; }
+
+        /* The bands: the brand and the count in gold small capitals above, the label behind a rule below. */
+        .head, .foot {
+            display: flex;
+            align-items: center;
+            gap: var(--gap-s);
+            font-weight: 500;
+            font-size: 26px;
+            letter-spacing: 0.24em;
+            text-transform: uppercase;
+            color: var(--accent);
+        }
+        .brand, .label { margin: 0; min-width: 0; white-space: nowrap; overflow: hidden; }
+        .count { margin-left: auto; font-variant-numeric: tabular-nums; }
+        /* The rule runs from the label to the edge, and on the title Slide ends in the arrow. */
+        .foot::after {
+            content: "";
+            order: 1;
+            flex: 1;
+            height: 1px;
+            background: var(--rule);
+        }
+        .arrow {
+            order: 2;
+            flex: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 104px;
+            height: 104px;
+            border: 1px solid var(--accent);
+            border-radius: 50%;
+            font-size: 44px;
+            letter-spacing: 0;
+        }
+
+        /* The content: flush left, optically centred between the bands. */
+        .main {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            justify-content: safe center;
+            min-height: 0;
+        }
+        .block { display: flex; flex-direction: column; align-items: flex-start; max-width: 100%; min-width: 0; }
+        .block:empty { display: none; }
+        .block > * { max-width: 100%; hyphens: auto; hyphenate-limit-chars: 10 4 4; overflow-wrap: break-word; }
+        .lede, .body, .note, .items, .source { max-width: var(--measure); }
+
+        em { font-style: italic; font-weight: inherit; color: var(--accent); }
+
+        /* Metadata as a line of gold italic. */
+        .tag {
+            margin: 0 0 var(--gap-s);
+            font-size: 42px;
+            font-style: italic;
+            line-height: 1.15;
+            color: var(--accent);
+        }
+        /* Type: headline 1, running text under a half, metadata under a third. */
+        .title {
+            margin: 0;
+            font-size: 88px;
+            font-weight: 800;
+            line-height: 0.95;
+            letter-spacing: -0.01em;
+            text-wrap: balance;
+        }
+        .heading {
+            margin: 0 0 var(--gap-m);
+            font-size: 88px;
+            font-weight: 700;
+            line-height: 1.02;
+            text-wrap: balance;
+        }
+        .lede {
+            margin: var(--gap-m) 0 0;
+            font-size: 40px;
+            font-style: italic;
+            line-height: 1.3;
+            text-wrap: pretty;
+            color: var(--text);
+        }
+        .body {
+            margin: 0;
+            font-size: 42px;
+            line-height: 1.5;
+            text-wrap: pretty;
+            color: var(--text);
+        }
+        .body:only-child { font-size: 50px; line-height: 1.45; }
+        .note {
+            margin: var(--gap-l) 0 0;
+            padding-top: var(--gap-s);
+            border-top: 1px solid var(--rule);
+            font-size: 32px;
+            font-style: italic;
+            line-height: 1.45;
+            text-wrap: pretty;
+            color: var(--hint);
+        }
+        /* The short gold rule that closes the upper group: under the kicker on the title, under the heading on the text. */
+        .title-slide .tag::after, .text-slide .heading::after {
+            content: "";
+            display: block;
+            width: 260px;
+            height: 1px;
+            margin-top: var(--gap-s);
+            background: var(--rule);
+        }
+
+        /* title: the photograph as a medallion above, the type hung from the foot of the frame. */
+        .title-slide .main { justify-content: space-between; }
+        .medallion {
+            flex: none;
+            align-self: flex-end;
+            width: 440px;
+            height: 440px;
+            margin: 0;
+            border: 1px solid var(--rule);
+            border-radius: 50%;
+            overflow: hidden;
+        }
+        .medallion img { display: block; width: 100%; height: 100%; object-fit: cover; }
+        .title-slide .block { max-width: 840px; }
+        .title-slide .title:only-child { font-size: 108px; }
+
+        /* list: the items counted in gold italic, each behind a hairline of its own. */
+        .items {
+            margin: 0;
+            padding: 0;
+            list-style: none;
+            counter-reset: item;
+        }
+        .items li {
+            display: grid;
+            grid-template-columns: 104px minmax(0, 1fr);
+            gap: var(--gap-s);
+            align-items: baseline;
+            padding-bottom: 28px;
+            margin-bottom: 28px;
+            border-bottom: 1px solid var(--rule-soft);
+            font-size: 42px;
+            line-height: 1.35;
+            text-wrap: pretty;
+            color: var(--text);
+        }
+        .items li:last-child { padding-bottom: 0; margin-bottom: 0; border-bottom: 0; }
+        .items li::before {
+            font-size: 40px;
+            font-style: italic;
+            color: var(--accent);
+        }
+        ol.items li::before { counter-increment: item; content: counter(item, decimal-leading-zero); }
+        ul.items li::before {
+            content: "";
+            justify-self: start;
+            align-self: start;
+            width: 64px;
+            height: 1px;
+            margin-top: 0.62em;
+            background: var(--accent);
+        }
+
+        /* quote: the one Slide flipped to the cream, everything on it in the cloth's own green. */
+        .quote-slide {
+            --paper: var(--cream);
+            --ink: var(--cloth);
+            --accent: var(--cloth);
+        }
+        .quote { margin: 0; }
+        .quote::before {
+            content: "\00ab";
+            display: block;
+            margin-bottom: var(--gap-l);
+            font-size: 192px;
+            line-height: 0.5;
+        }
+        .line {
+            margin: 0;
+            font-size: 88px;
+            font-weight: 500;
+            font-style: italic;
+            line-height: 1.12;
+            text-wrap: balance;
+        }
+        .line:only-child { font-size: 100px; }
+        .source {
+            margin: var(--gap-l) 0 0;
+            font-size: 28px;
+            font-weight: 500;
+            letter-spacing: 0.22em;
+            text-transform: uppercase;
+        }
+
+        /* call: the darkest ground, one ring of gold falling out of the corner the type leaves free. */
+        .call-slide { --paper: var(--board); }
+        .call-slide::after {
+            content: "";
+            position: absolute;
+            left: -180px;
+            bottom: -180px;
+            width: 520px;
+            height: 520px;
+            border: 1px solid var(--rule-soft);
+            border-radius: 50%;
+            z-index: 0;
+        }
+        /* The call stands on two groups; with nothing left at the foot it sits in the middle like the rest. */
+        .call-slide:has(.cta, .note) .main { justify-content: space-between; }
+        .call-slide .block { max-width: 760px; }
+        .call-slide .heading { font-size: 108px; font-weight: 800; line-height: 0.98; margin-bottom: 0; }
+        .call-slide .note { margin-top: var(--gap-m); }
+        /* The action as a bordered line of gold capitals. */
+        .cta {
+            margin: var(--gap-l) 0 0;
+            padding: 28px 56px;
+            border: 1px solid var(--accent);
+            font-size: 30px;
+            letter-spacing: 0.2em;
+            line-height: 1.2;
+            text-transform: uppercase;
+            color: var(--accent);
+        }
+    </style>
+</head>
+<body>
+
+<!-- One sample per kind of Slide. Copy a sample into the body per Slide, in order, and leave the samples here.
+     Elements with data-slot take the Text; everything else is the Template's. -->
+
+<template data-kind="title">
+    <section class="slide title-slide" data-name="01-title">
+        <header class="head"><p class="brand" data-slot="brand">Чей это канал</p><span class="count">1/5</span></header>
+        <div class="main">
+            <figure class="medallion"><img src="photo.webp" alt=""></figure>
+            <div class="block">
+                <span class="tag" data-slot="kicker">О чём эта карусель</span>
+                <h1 class="title" data-slot="heading">Заголовок, который читают первым</h1>
+                <p class="lede" data-slot="lede">Подзаголовок в&nbsp;одну-две строки: что внутри и&nbsp;зачем это листать.</p>
+            </div>
+        </div>
+        <footer class="foot"><p class="label" data-slot="label">Рубрика или подпись</p><span class="arrow">&rarr;</span></footer>
+    </section>
+</template>
+
+<template data-kind="text">
+    <section class="slide text-slide" data-name="02-text">
+        <header class="head"><p class="brand" data-slot="brand">Чей это канал</p><span class="count">2/5</span></header>
+        <div class="main">
+            <div class="block">
+                <span class="tag" data-slot="kicker">Мысль первая</span>
+                <h2 class="heading" data-slot="heading">Абзац, который делает мысль ясной</h2>
+                <p class="body" data-slot="body">Один слайд&nbsp;— одна идея: сформулируйте её в&nbsp;первых двух строках, а&nbsp;остальное оставьте на&nbsp;объяснение — <em>пример, деталь, вывод</em>.</p>
+                <p class="note" data-slot="note">Поясняющая строка: уточнение, пример или оговорка.</p>
+            </div>
+        </div>
+        <footer class="foot"><p class="label" data-slot="label">Рубрика или подпись</p></footer>
+    </section>
+</template>
+
+<template data-kind="list">
+    <section class="slide list-slide" data-name="03-list">
+        <header class="head"><p class="brand" data-slot="brand">Чей это канал</p><span class="count">3/5</span></header>
+        <div class="main">
+            <div class="block">
+                <h2 class="heading" data-slot="heading">Четыре правила</h2>
+                <ol class="items" data-slot="items">
+                    <li>Одно время, одно место, каждый день.</li>
+                    <li>Не&nbsp;пропускать два раза подряд.</li>
+                    <li>Отмечать там, где это видно.</li>
+                    <li>Прибавлять только после месяца.</li>
+                </ol>
+                <p class="note" data-slot="note">Поясняющая строка: откуда список или что в&nbsp;нём главное.</p>
+            </div>
+        </div>
+        <footer class="foot"><p class="label" data-slot="label">Рубрика или подпись</p></footer>
+    </section>
+</template>
+
+<template data-kind="quote">
+    <section class="slide quote-slide" data-name="04-quote">
+        <header class="head"><p class="brand" data-slot="brand">Чей это канал</p><span class="count">4/5</span></header>
+        <div class="main">
+            <blockquote class="block quote">
+                <p class="line" data-slot="line">Мы не&nbsp;поднимаемся до&nbsp;своих целей — мы опускаемся до&nbsp;своих привычек.</p>
+                <p class="source" data-slot="source">Кому она принадлежит</p>
+            </blockquote>
+        </div>
+        <footer class="foot"><p class="label" data-slot="label">Рубрика или подпись</p></footer>
+    </section>
+</template>
+
+<template data-kind="call">
+    <section class="slide call-slide" data-name="05-call">
+        <header class="head"><p class="brand" data-slot="brand">Чей это канал</p><span class="count">5/5</span></header>
+        <div class="main">
+            <div class="block">
+                <h2 class="heading" data-slot="heading">Начните с двух минут</h2>
+                <p class="lede" data-slot="line">Выберите одну привычку, урежьте её до&nbsp;минимума и&nbsp;продержитесь семь дней.</p>
+            </div>
+            <div class="block">
+                <span class="cta" data-slot="cta">Сохранить пост</span>
+                <p class="note" data-slot="note">Поясняющая строка: что это даст.</p>
+            </div>
+        </div>
+        <footer class="foot"><p class="label" data-slot="label">Рубрика или подпись</p></footer>
+    </section>
+</template>
+
+</body>
+</html>

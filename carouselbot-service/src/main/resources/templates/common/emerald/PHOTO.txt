@@ -1,0 +1,6 @@
+The photograph in the medallion of the `title` Slide. It is from Unsplash, cropped square and encoded as WebP;
+the photographer is named below and the licence is Unsplash's own — free to use, no permission needed.
+
+https://unsplash.com/license
+
+photo.webp  Grace Anne Bobadilla  https://unsplash.com/@graceannefully
