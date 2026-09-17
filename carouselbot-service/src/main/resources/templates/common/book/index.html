@@ -100,18 +100,36 @@
             height: 1px;
             background: var(--rule);
         }
+        /* The arrow is drawn, not set: a shaft and a chevron centred in the circle. */
         .arrow {
+            --stroke: 2px;
             order: 2;
             flex: none;
-            display: flex;
-            align-items: center;
-            justify-content: center;
+            position: relative;
             width: 104px;
             height: 104px;
             border: 1px solid var(--accent);
             border-radius: 50%;
-            font-size: 44px;
-            letter-spacing: 0;
+        }
+        .arrow::before, .arrow::after {
+            content: "";
+            position: absolute;
+        }
+        .arrow::before {
+            left: 29px;
+            top: 50px;
+            width: 44px;
+            height: var(--stroke);
+            background: currentColor;
+        }
+        .arrow::after {
+            left: 46px;
+            top: 40px;
+            width: 22px;
+            height: 22px;
+            border: var(--stroke) solid currentColor;
+            border-width: var(--stroke) var(--stroke) 0 0;
+            transform: rotate(45deg);
         }
 
         /* The content: flush left, optically centred between the bands. */
@@ -320,7 +338,7 @@
                 <p class="lede" data-slot="lede">Подзаголовок в&nbsp;одну-две строки: что внутри и&nbsp;зачем это листать.</p>
             </div>
         </div>
-        <footer class="foot"><p class="label" data-slot="label">Рубрика или подпись</p><span class="arrow">&rarr;</span></footer>
+        <footer class="foot"><p class="label" data-slot="label">Рубрика или подпись</p><span class="arrow"></span></footer>
     </section>
 </template>
 

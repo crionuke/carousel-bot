@@ -103,7 +103,7 @@ A Carousel is drawn with a Template: a directory of files in the service's image
 | `cover`        | Обложка     | A book cover: bone serif flush left on green cloth inside a gold hairline                    |
 | `illustration` | Иллюстрация | A drawn kit: Caveat over Nunito on warm paper, a line drawing per kind, four accents in turn |
 | `acid`         | Кислый      | A sticker poster: black Unbounded on acid yellow, the quote on pink, a torn burst            |
-| `emerald`      | Книга       | A book on a shelf: bone Playfair on emerald cloth in gold rules, a photograph as a medallion |
+| `book`         | Книга       | A book on a shelf: bone Playfair on emerald cloth in gold rules, a photograph as a medallion |
 | `enbot`        | Enbot       | An English line taken apart, for one Author                                                  |
 | `editorial`    | Editorial   | A magazine page: black grotesk on ivory, brown line art, hand-drawn marks, for one Author    |
 

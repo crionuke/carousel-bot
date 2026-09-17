@@ -29,7 +29,7 @@ class TemplateTest {
         final var templates = TemplateReader.readClasspath("templates");
 
         assertEquals(Set.of("simple", "poster", "photo", "playful", "hand-drawn", "dark", "cover", "illustration",
-                "acid", "emerald", "enbot", "editorial"), templates.keySet());
+                "acid", "book", "enbot", "editorial"), templates.keySet());
         assertEquals("Простой", templates.get("simple").title());
         assertEquals("Постер", templates.get("poster").title());
         assertEquals("Фото", templates.get("photo").title());
@@ -39,17 +39,17 @@ class TemplateTest {
         assertEquals("Обложка", templates.get("cover").title());
         assertEquals("Иллюстрация", templates.get("illustration").title());
         assertEquals("Кислый", templates.get("acid").title());
-        assertEquals("Книга", templates.get("emerald").title());
+        assertEquals("Книга", templates.get("book").title());
         assertEquals("Enbot", templates.get("enbot").title());
         assertEquals("Editorial", templates.get("editorial").title());
         assertEquals(List.of("simple", "poster", "photo", "playful", "hand-drawn", "dark", "cover", "illustration",
-                "acid", "emerald"), TemplateService.offered(templates.values(), 900).stream().map(Template::key)
+                "acid", "book"), TemplateService.offered(templates.values(), 900).stream().map(Template::key)
                 .toList());
         assertTrue(templates.get("simple").common());
         assertEquals(100000001L, templates.get("enbot").owner());
         assertEquals(100000001L, templates.get("editorial").owner());
         assertEquals(List.of("enbot", "editorial", "simple", "poster", "photo", "playful", "hand-drawn", "dark",
-                "cover", "illustration", "acid", "emerald"), TemplateService.offered(templates.values(), 100000001)
+                "cover", "illustration", "acid", "book"), TemplateService.offered(templates.values(), 100000001)
                 .stream().map(Template::key).toList());
         assertTrue(new String(templates.get("dark").archive(), StandardCharsets.ISO_8859_1)
                 .contains("rubik-cyrillic.woff2"));
@@ -67,7 +67,7 @@ class TemplateTest {
                 .contains("caveat-cyrillic.woff2"));
         assertTrue(new String(templates.get("acid").archive(), StandardCharsets.ISO_8859_1)
                 .contains("unbounded-cyrillic.woff2"));
-        assertTrue(new String(templates.get("emerald").archive(), StandardCharsets.ISO_8859_1)
+        assertTrue(new String(templates.get("book").archive(), StandardCharsets.ISO_8859_1)
                 .contains("photo.webp"));
     }
 

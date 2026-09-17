@@ -3,7 +3,7 @@ title: Книга
 order: 10
 ---
 
-# Emerald
+# Book
 
 A book on a shelf: bone Playfair Display on emerald cloth, one hairline of gold ruling every Slide like the edge
 of a board. The brand and the count stand in gold capitals above, the label lies behind a gold rule below, and on
