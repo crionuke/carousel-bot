@@ -5,12 +5,12 @@ order: 9
 
 # Acid
 
-Two loud colours and the paper between them: black Unbounded on acid yellow-green, the quote flipped to hot pink,
-the running text in Golos Text on bone. The title and the call are posters, the text and the list are pages, and a
-torn burst of the other colour hangs off the corner the type leaves free. Every small object of the Template is the
-same pill — the kicker, the count, the action — black with acid type, white with pink type on the quote. Unbounded
-is wide: a line of a title holds about eleven characters, and a word longer than that is hyphenated, so a title is
-short words.
+A risograph print in two loud colours: black Oswald on acid yellow-green, the quote flipped to hot pink, the running
+text in Golos Text on bone, and a dot screen laid over every ground so the colour reads as ink on paper. The title
+and the call are posters, the text and the list are pages, and a torn burst of the other colour hangs off the corner
+the type leaves free. Every small object of the Template is the same ink — the kicker pill, the swipe arrow, the
+action — black with acid type, white with pink type on the quote. Oswald is condensed: a line of a title holds about
+thirteen characters, and a longer word is hyphenated, so a title reads best in short words.
 
 ## Kinds
 
@@ -30,23 +30,23 @@ removed with its element.
 
 Every kind
 
-| Slot    | Required | Limit  | What goes here                                                            |
-|---------|----------|--------|---------------------------------------------------------------------------|
-| `brand` | no       | 1 line | Whose Carousel it is: the channel, the project or the name the Text signs |
-| `label` | no       | 1 line | The rubric, the series or a caption, in the footer                        |
+| Slot    | Required | Limit  | What goes here                                                                     |
+|---------|----------|--------|-------------------------------------------------------------------------------------|
+| `brand` | no       | 1 line | Whose Carousel it is: the channel, the project or the name the Text signs          |
+| `label` | no       | 1 line | The rubric, the series or a caption, in the footer; every kind but `quote`, where the burst takes the corner |
 
 `title`
 
 | Slot      | Required | Limit   | What goes here                                                                                          |
 |-----------|----------|---------|----------------------------------------------------------------------------------------------------------|
-| `kicker`  | no       | 1 line  | The topic or the rubric, a few words in the pill over the title                                          |
+| `kicker`  | no       | 1 line  | The topic or the rubric, a few words in the pill over the title                                         |
 | `heading` | yes      | 3 lines | The title of the Carousel; alone on the Slide it is set a fifth larger, so a title alone is a few words  |
 | `lede`    | no       | 2 lines | What is inside and why it is worth the swipe                                                            |
 
 `text`
 
 | Slot      | Required | Limit   | What goes here                                                          |
-|-----------|----------|---------|--------------------------------------------------------------------------|
+|-----------|----------|---------|---------------------------------------------------------------------------|
 | `heading` | no       | 2 lines | The thought of the Slide                                                |
 | `body`    | yes      | 8 lines | The paragraph that unfolds it; alone on the Slide it is set larger, at the optical centre |
 | `note`    | no       | 2 lines | An aside at the foot, under a rule in the accent: an example, a caveat, a source |
@@ -73,7 +73,7 @@ Every kind
 | `heading` | yes      | 2 lines | The one action the Carousel calls to                            |
 | `line`    | no       | 3 lines | What that action gives                                          |
 | `note`    | no       | 2 lines | An aside under a rule in the accent: a condition, a date, a price |
-| `cta`     | no       | 1 line  | The action as one pill with an arrow, at the foot of the Slide, in the Text's words |
+| `cta`     | no       | 1 line  | The action as one block of ink with an arrow, closing the Slide, in the Text's words |
 
 ## Rules
 

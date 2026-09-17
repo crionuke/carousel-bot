@@ -66,7 +66,7 @@ class TemplateTest {
         assertTrue(new String(templates.get("illustration").archive(), StandardCharsets.ISO_8859_1)
                 .contains("caveat-cyrillic.woff2"));
         assertTrue(new String(templates.get("acid").archive(), StandardCharsets.ISO_8859_1)
-                .contains("unbounded-cyrillic.woff2"));
+                .contains("oswald-cyrillic.woff2"));
         assertTrue(new String(templates.get("book").archive(), StandardCharsets.ISO_8859_1)
                 .contains("photo.webp"));
     }
