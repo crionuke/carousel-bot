@@ -1,0 +1,11 @@
+update task set template_key = 'sheet' where template_key = 'simple';
+update task set template_key = 'landscape' where template_key = 'photo';
+update task set template_key = 'lavender' where template_key = 'playful';
+update task set template_key = 'notebook' where template_key = 'hand-drawn';
+update task set template_key = 'night' where template_key = 'dark';
+update task set template_key = 'binding' where template_key = 'cover';
+update task set template_key = 'drawing' where template_key = 'illustration';
+update task set template_key = 'sticker' where template_key = 'acid';
+update task set template_key = 'breakdown' where template_key = 'enbot';
+update task set template_key = 'journal' where template_key = 'editorial';
+update task set template_key = 'book' where template_key = 'emerald';

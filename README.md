@@ -92,20 +92,20 @@ A Carousel is drawn with a Template: a directory of files in the service's image
 `<template data-kind="…">` sample per kind of Slide it offers, the pictures and fonts those samples use, and
 `TEMPLATE.md` — the title and the order in front matter, the rules the model follows below it.
 
-| Key            | Title       | What it draws                                                                                |
-|----------------|-------------|----------------------------------------------------------------------------------------------|
-| `simple`       | Лист        | The artboard kit: near-black Golos Text on bone paper, an inverted quote                     |
-| `poster`       | Плакат      | A street poster: black condensed capitals on vermilion and bone, Alumni Sans                 |
-| `photo`        | Пейзаж      | A photograph under every Slide, eight taken in turn: white serif on a scrim, sand accent     |
-| `playful`      | Лаванда     | A lavender kit: ink on white, round bubbles and counters, one pastel accent, Nunito          |
-| `hand-drawn`   | Тетрадь     | A sheet of paper: ink on bone in a drawn border, Caveat, a yellow marker                     |
-| `dark`         | Ночь        | A dark room: bone Rubik on near-black, a periwinkle accent and its halo                      |
-| `cover`        | Переплёт    | A book cover: bone serif flush left on green cloth inside a gold hairline                    |
-| `illustration` | Рисунок     | A drawn kit: Caveat over Nunito on warm paper, a line drawing per kind, four accents in turn |
-| `acid`         | Стикер      | A risograph print: black Oswald on acid yellow under a dot screen, the quote on pink         |
-| `book`         | Книга       | A book on a shelf: bone Playfair on emerald cloth in gold rules, a photograph as a medallion |
-| `enbot`        | Разбор      | An English line taken apart, for one Author                                                  |
-| `editorial`    | Журнал      | A magazine page: black grotesk on ivory, brown line art, hand-drawn marks, for one Author    |
+| Key         | Title    | What it draws                                                                                |
+|-------------|----------|----------------------------------------------------------------------------------------------|
+| `sheet`     | Лист     | The artboard kit: near-black Golos Text on bone paper, an inverted quote                     |
+| `poster`    | Плакат   | A street poster: black condensed capitals on vermilion and bone, Alumni Sans                 |
+| `landscape` | Пейзаж   | A photograph under every Slide, eight taken in turn: white serif on a scrim, sand accent     |
+| `lavender`  | Лаванда  | A lavender kit: ink on white, round bubbles and counters, one pastel accent, Nunito          |
+| `notebook`  | Тетрадь  | A sheet of paper: ink on bone in a drawn border, Caveat, a yellow marker                     |
+| `night`     | Ночь     | A dark room: bone Rubik on near-black, a periwinkle accent and its halo                      |
+| `binding`   | Переплёт | A book cover: bone serif flush left on green cloth inside a gold hairline                    |
+| `drawing`   | Рисунок  | A drawn kit: Caveat over Nunito on warm paper, a line drawing per kind, four accents in turn |
+| `sticker`   | Стикер   | A risograph print: black Oswald on acid yellow under a dot screen, the quote on pink         |
+| `book`      | Книга    | A book on a shelf: bone Playfair on emerald cloth in gold rules, a photograph as a medallion |
+| `breakdown` | Разбор   | An English line taken apart, for one Author                                                  |
+| `journal`   | Журнал   | A magazine page: black grotesk on ivory, brown line art, hand-drawn marks, for one Author    |
 
 `common/<key>/` is offered to every Author, `authors/<telegram id>/<key>/` to that Author alone. A key is
 lowercase ASCII words joined with hyphens, at most 32 characters, and no two Templates share one. The service

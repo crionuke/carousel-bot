@@ -28,44 +28,44 @@ class TemplateTest {
     void readsTheTemplatesTheServiceShips() {
         final var templates = TemplateReader.readClasspath("templates");
 
-        assertEquals(Set.of("simple", "poster", "photo", "playful", "hand-drawn", "dark", "cover", "illustration",
-                "acid", "book", "enbot", "editorial"), templates.keySet());
-        assertEquals("Лист", templates.get("simple").title());
+        assertEquals(Set.of("sheet", "poster", "landscape", "lavender", "notebook", "night", "binding", "drawing",
+                "sticker", "book", "breakdown", "journal"), templates.keySet());
+        assertEquals("Лист", templates.get("sheet").title());
         assertEquals("Плакат", templates.get("poster").title());
-        assertEquals("Пейзаж", templates.get("photo").title());
-        assertEquals("Лаванда", templates.get("playful").title());
-        assertEquals("Тетрадь", templates.get("hand-drawn").title());
-        assertEquals("Ночь", templates.get("dark").title());
-        assertEquals("Переплёт", templates.get("cover").title());
-        assertEquals("Рисунок", templates.get("illustration").title());
-        assertEquals("Стикер", templates.get("acid").title());
+        assertEquals("Пейзаж", templates.get("landscape").title());
+        assertEquals("Лаванда", templates.get("lavender").title());
+        assertEquals("Тетрадь", templates.get("notebook").title());
+        assertEquals("Ночь", templates.get("night").title());
+        assertEquals("Переплёт", templates.get("binding").title());
+        assertEquals("Рисунок", templates.get("drawing").title());
+        assertEquals("Стикер", templates.get("sticker").title());
         assertEquals("Книга", templates.get("book").title());
-        assertEquals("Разбор", templates.get("enbot").title());
-        assertEquals("Журнал", templates.get("editorial").title());
-        assertEquals(List.of("simple", "poster", "photo", "playful", "hand-drawn", "dark", "cover", "illustration",
-                "acid", "book"), TemplateService.offered(templates.values(), 900).stream().map(Template::key)
+        assertEquals("Разбор", templates.get("breakdown").title());
+        assertEquals("Журнал", templates.get("journal").title());
+        assertEquals(List.of("sheet", "poster", "landscape", "lavender", "notebook", "night", "binding", "drawing",
+                "sticker", "book"), TemplateService.offered(templates.values(), 900).stream().map(Template::key)
                 .toList());
-        assertTrue(templates.get("simple").common());
-        assertEquals(100000001L, templates.get("enbot").owner());
-        assertEquals(100000001L, templates.get("editorial").owner());
-        assertEquals(List.of("enbot", "editorial", "simple", "poster", "photo", "playful", "hand-drawn", "dark",
-                "cover", "illustration", "acid", "book"), TemplateService.offered(templates.values(), 100000001)
+        assertTrue(templates.get("sheet").common());
+        assertEquals(100000001L, templates.get("breakdown").owner());
+        assertEquals(100000001L, templates.get("journal").owner());
+        assertEquals(List.of("breakdown", "journal", "sheet", "poster", "landscape", "lavender", "notebook", "night",
+                "binding", "drawing", "sticker", "book"), TemplateService.offered(templates.values(), 100000001)
                 .stream().map(Template::key).toList());
-        assertTrue(new String(templates.get("dark").archive(), StandardCharsets.ISO_8859_1)
+        assertTrue(new String(templates.get("night").archive(), StandardCharsets.ISO_8859_1)
                 .contains("rubik-cyrillic.woff2"));
-        assertTrue(new String(templates.get("hand-drawn").archive(), StandardCharsets.ISO_8859_1)
+        assertTrue(new String(templates.get("notebook").archive(), StandardCharsets.ISO_8859_1)
                 .contains("caveat-cyrillic.woff2"));
-        assertTrue(new String(templates.get("playful").archive(), StandardCharsets.ISO_8859_1)
+        assertTrue(new String(templates.get("lavender").archive(), StandardCharsets.ISO_8859_1)
                 .contains("nunito-cyrillic.woff2"));
-        assertTrue(new String(templates.get("photo").archive(), StandardCharsets.ISO_8859_1)
+        assertTrue(new String(templates.get("landscape").archive(), StandardCharsets.ISO_8859_1)
                 .contains("photo-1.webp"));
         assertTrue(new String(templates.get("poster").archive(), StandardCharsets.ISO_8859_1)
                 .contains("alumnisans-cyrillic.woff2"));
-        assertTrue(new String(templates.get("simple").archive(), StandardCharsets.ISO_8859_1)
+        assertTrue(new String(templates.get("sheet").archive(), StandardCharsets.ISO_8859_1)
                 .contains("golostext-cyrillic.woff2"));
-        assertTrue(new String(templates.get("illustration").archive(), StandardCharsets.ISO_8859_1)
+        assertTrue(new String(templates.get("drawing").archive(), StandardCharsets.ISO_8859_1)
                 .contains("caveat-cyrillic.woff2"));
-        assertTrue(new String(templates.get("acid").archive(), StandardCharsets.ISO_8859_1)
+        assertTrue(new String(templates.get("sticker").archive(), StandardCharsets.ISO_8859_1)
                 .contains("oswald-cyrillic.woff2"));
         assertTrue(new String(templates.get("book").archive(), StandardCharsets.ISO_8859_1)
                 .contains("photo.webp"));

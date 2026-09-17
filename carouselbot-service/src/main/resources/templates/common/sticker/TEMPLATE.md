@@ -3,7 +3,7 @@ title: Стикер
 order: 9
 ---
 
-# Acid
+# Sticker
 
 A risograph print in two loud colours: black Oswald on acid yellow-green, the quote flipped to hot pink, the running
 text in Golos Text on bone, and a dot screen laid over every ground so the colour reads as ink on paper. The title
