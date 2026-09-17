@@ -1,6 +1,6 @@
 ---
 title: Стикер
-order: 9
+order: 8
 ---
 
 # Sticker

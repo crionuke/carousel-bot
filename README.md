@@ -100,7 +100,6 @@ A Carousel is drawn with a Template: a directory of files in the service's image
 | `lavender`  | Лаванда  | A lavender kit: ink on white, round bubbles and counters, one pastel accent, Nunito          |
 | `notebook`  | Тетрадь  | A sheet of paper: ink on bone in a drawn border, Caveat, a yellow marker                     |
 | `night`     | Ночь     | A dark room: bone Rubik on near-black, a periwinkle accent and its halo                      |
-| `binding`   | Переплёт | A book cover: bone serif flush left on green cloth inside a gold hairline                    |
 | `drawing`   | Рисунок  | A drawn kit: Caveat over Nunito on warm paper, a line drawing per kind, four accents in turn |
 | `sticker`   | Стикер   | A risograph print: black Oswald on acid yellow under a dot screen, the quote on pink         |
 | `book`      | Книга    | A book on a shelf: bone Playfair on emerald cloth in gold rules, a photograph as a medallion |

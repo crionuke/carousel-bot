@@ -28,28 +28,26 @@ class TemplateTest {
     void readsTheTemplatesTheServiceShips() {
         final var templates = TemplateReader.readClasspath("templates");
 
-        assertEquals(Set.of("sheet", "poster", "landscape", "lavender", "notebook", "night", "binding", "drawing",
-                "sticker", "book", "breakdown", "journal"), templates.keySet());
+        assertEquals(Set.of("sheet", "poster", "landscape", "lavender", "notebook", "night", "drawing", "sticker",
+                "book", "breakdown", "journal"), templates.keySet());
         assertEquals("Лист", templates.get("sheet").title());
         assertEquals("Плакат", templates.get("poster").title());
         assertEquals("Пейзаж", templates.get("landscape").title());
         assertEquals("Лаванда", templates.get("lavender").title());
         assertEquals("Тетрадь", templates.get("notebook").title());
         assertEquals("Ночь", templates.get("night").title());
-        assertEquals("Переплёт", templates.get("binding").title());
         assertEquals("Рисунок", templates.get("drawing").title());
         assertEquals("Стикер", templates.get("sticker").title());
         assertEquals("Книга", templates.get("book").title());
         assertEquals("Разбор", templates.get("breakdown").title());
         assertEquals("Журнал", templates.get("journal").title());
-        assertEquals(List.of("sheet", "poster", "landscape", "lavender", "notebook", "night", "binding", "drawing",
-                "sticker", "book"), TemplateService.offered(templates.values(), 900).stream().map(Template::key)
-                .toList());
+        assertEquals(List.of("sheet", "poster", "landscape", "lavender", "notebook", "night", "drawing", "sticker",
+                "book"), TemplateService.offered(templates.values(), 900).stream().map(Template::key).toList());
         assertTrue(templates.get("sheet").common());
         assertEquals(100000001L, templates.get("breakdown").owner());
         assertEquals(100000001L, templates.get("journal").owner());
         assertEquals(List.of("breakdown", "journal", "sheet", "poster", "landscape", "lavender", "notebook", "night",
-                "binding", "drawing", "sticker", "book"), TemplateService.offered(templates.values(), 100000001)
+                "drawing", "sticker", "book"), TemplateService.offered(templates.values(), 100000001)
                 .stream().map(Template::key).toList());
         assertTrue(new String(templates.get("night").archive(), StandardCharsets.ISO_8859_1)
                 .contains("rubik-cyrillic.woff2"));
