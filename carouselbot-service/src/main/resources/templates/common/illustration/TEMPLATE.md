@@ -1,6 +1,6 @@
 ---
 title: Иллюстрация
-order: 12
+order: 8
 ---
 
 # Illustration
