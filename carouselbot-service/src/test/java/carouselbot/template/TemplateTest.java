@@ -29,7 +29,7 @@ class TemplateTest {
         final var templates = TemplateReader.readClasspath("templates");
 
         assertEquals(Set.of("simple", "poster", "photo", "playful", "hand-drawn", "light", "dark", "bright",
-                "cover", "color", "magazine", "illustration", "enbot", "editorial"), templates.keySet());
+                "cover", "color", "magazine", "illustration", "acid", "enbot", "editorial"), templates.keySet());
         assertEquals("Простой", templates.get("simple").title());
         assertEquals("Постер", templates.get("poster").title());
         assertEquals("Фото", templates.get("photo").title());
@@ -42,11 +42,12 @@ class TemplateTest {
         assertEquals("Цветной", templates.get("color").title());
         assertEquals("Журнальный", templates.get("magazine").title());
         assertEquals("Иллюстрация", templates.get("illustration").title());
+        assertEquals("Кислый", templates.get("acid").title());
         assertEquals("Enbot", templates.get("enbot").title());
         assertEquals("Editorial", templates.get("editorial").title());
         assertEquals(List.of("simple", "poster", "photo", "playful", "hand-drawn", "light", "dark", "bright",
-                "cover", "color", "magazine", "illustration"), TemplateService.offered(templates.values(), 900).stream()
-                .map(Template::key).toList());
+                "cover", "color", "magazine", "illustration", "acid"), TemplateService
+                .offered(templates.values(), 900).stream().map(Template::key).toList());
         assertTrue(templates.get("light").common());
         assertEquals(100000001L, templates.get("enbot").owner());
         assertEquals(100000001L, templates.get("editorial").owner());
@@ -69,6 +70,8 @@ class TemplateTest {
                 .contains("golostext-cyrillic.woff2"));
         assertTrue(new String(templates.get("illustration").archive(), StandardCharsets.ISO_8859_1)
                 .contains("caveat-cyrillic.woff2"));
+        assertTrue(new String(templates.get("acid").archive(), StandardCharsets.ISO_8859_1)
+                .contains("unbounded-cyrillic.woff2"));
     }
 
     @Test
