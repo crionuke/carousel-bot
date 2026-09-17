@@ -94,7 +94,7 @@ A Carousel is drawn with a Template: a directory of files in the service's image
 
 | Key            | Title       | What it draws                                                                                |
 |----------------|-------------|----------------------------------------------------------------------------------------------|
-| `simple`       | Простой     | A plain sheet: near-black Golos Text on warm grey card, an earth-red accent                  |
+| `simple`       | Простой     | The artboard kit: near-black Golos Text on bone paper, an inverted quote                     |
 | `poster`       | Постер      | A street poster: black condensed capitals on vermilion and bone, Alumni Sans                 |
 | `photo`        | Фото        | A photograph under every Slide, eight taken in turn: white serif on a scrim, sand accent     |
 | `playful`      | Игривый     | A lavender kit: ink on white, round bubbles and counters, one pastel accent, Nunito          |

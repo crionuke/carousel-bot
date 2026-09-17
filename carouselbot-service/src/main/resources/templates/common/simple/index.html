@@ -20,26 +20,28 @@
         }
         /* The palette, and the only thing a theme changes. */
         :root {
-            --paper: #e7e4da;
+            --paper: #f2f1ec;
             --ink: #16150f;
             --soft: #3a382f;
             --hint: #6b675c;
-            --brand: #7a3b25;
-            --page: #ccc9c0;
+            --brand: #16150f;
+            --accent-ink: #f2f1ec;
+            --page: #d9d7d0;
         }
         * { box-sizing: border-box; }
         body { margin: 0; background: var(--page); font-family: "Golos Text", "Helvetica Neue", sans-serif; -webkit-font-smoothing: antialiased; }
 
-        /* The grid: a safe area of 88px, the meta line and its hairline above, the band of the kind's object
-           below, the content between them. One column, never wider than the safe area, whatever the Text brings. */
+        /* The grid: a safe area of 88px, the meta line above, the band of the kind's object below, the content
+           centred between them. One column, never wider than the safe area, whatever the Text brings. */
         .slide {
             --accent: var(--brand);
-            --rule: color-mix(in srgb, var(--ink) 22%, transparent);
+            --rule: color-mix(in srgb, var(--ink) 20%, transparent);
+            --arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 32'%3E%3Cpath d='M2 16h56M44 4l14 12-14 12' fill='none' stroke='%23fff' stroke-width='4'/%3E%3C/svg%3E");
             --safe: 88px;
             --band: 64px;
-            --gap-s: 28px;
-            --gap-m: 40px;
-            --gap-l: 56px;
+            --gap-s: 32px;
+            --gap-m: 52px;
+            --gap-l: 64px;
             overflow: hidden;
             display: grid;
             grid-template-columns: minmax(0, 1fr);
@@ -53,41 +55,36 @@
             color: var(--ink);
         }
 
-        /* The meta line: brand and label flush left, the count right, a hairline under all of it — the one rule
-           every Slide of the Template carries. */
+        /* The meta line: brand and label flush left in the ink, the count right in the grey, all of it one rule
+           of small capitals. */
         .head {
             display: flex;
             align-items: baseline;
             gap: var(--gap-s);
-            padding-bottom: var(--gap-s);
-            border-bottom: 2px solid var(--rule);
             font-size: 26px;
             font-weight: 500;
             line-height: 1.2;
             letter-spacing: 0.18em;
             text-transform: uppercase;
-            color: var(--hint);
+            color: var(--ink);
         }
-        .brand { flex: none; margin: 0; font-weight: 700; white-space: nowrap; color: var(--ink); }
+        .brand { flex: none; margin: 0; white-space: nowrap; }
         .label { min-width: 0; margin: 0; overflow: hidden; white-space: nowrap; }
-        .count { flex: none; margin-left: auto; font-variant-numeric: tabular-nums; }
+        .count { flex: none; margin-left: auto; font-variant-numeric: tabular-nums; color: var(--hint); }
 
-        /* The content: flush left and flush to the top, so the air of the Slide falls under it; a word too long
-           for the measure breaks. */
+        /* The content: flush left, centred between the bands; a word too long for the measure breaks. */
         .main {
             display: flex;
             flex-direction: column;
             align-items: flex-start;
-            justify-content: flex-start;
+            justify-content: center;
             row-gap: var(--gap-m);
             min-height: 0;
         }
         .main > * { max-width: 100%; }
-        .main > .body:only-child { font-size: 52px; color: var(--ink); }
-        .quote-slide .main { justify-content: center; }
 
-        /* The lower band: one object per kind — the mark, a note, a button. It keeps its height when the slot it
-           holds is removed, so the content above stays where it was. */
+        /* The lower band: one object per kind — an arrow, a note, a bar, a button. It keeps its height when the
+           slot it holds is removed, so the content above stays where it was. */
         .foot {
             display: flex;
             flex-direction: column;
@@ -99,39 +96,38 @@
 
         em { font-style: normal; font-weight: 700; color: var(--accent); }
 
-        /* Type: one scale for every Slide, quiet for a headline — the running text is over half its size, so a
-           Slide reads as a written note and not as a poster, and no headline ever grows into the measure. */
+        /* Type: the headline of the kind, the running text about half of it, the meta line a tenth. */
         .title {
             margin: 0;
-            font-size: 112px;
+            font-size: 144px;
             font-weight: 700;
-            line-height: 1;
-            letter-spacing: -0.03em;
+            line-height: 0.92;
+            letter-spacing: -0.035em;
             text-wrap: balance;
             overflow-wrap: break-word;
         }
         .lede {
             margin: 0;
-            max-width: 760px;
-            font-size: 40px;
-            line-height: 1.4;
+            max-width: 640px;
+            font-size: 42px;
+            line-height: 1.35;
             text-wrap: pretty;
             overflow-wrap: break-word;
             color: var(--soft);
         }
         .heading {
             margin: 0;
-            font-size: 68px;
+            font-size: 88px;
             font-weight: 700;
-            line-height: 1.1;
-            letter-spacing: -0.02em;
+            line-height: 1;
+            letter-spacing: -0.03em;
             text-wrap: balance;
             overflow-wrap: break-word;
         }
         .body {
             margin: 0;
             font-size: 40px;
-            line-height: 1.55;
+            line-height: 1.5;
             text-wrap: pretty;
             overflow-wrap: break-word;
             color: var(--soft);
@@ -139,16 +135,16 @@
         .note {
             align-self: stretch;
             margin: 0;
-            padding-top: var(--gap-s);
+            padding-top: 28px;
             border-top: 2px solid var(--rule);
             font-size: 30px;
-            line-height: 1.45;
+            line-height: 1.4;
             text-wrap: pretty;
             overflow-wrap: break-word;
             color: var(--hint);
         }
 
-        /* Lists: a two-digit number where the Text counts, a square where it only enumerates. */
+        /* Lists: a two-digit number where the Text counts, a rule where it only enumerates. */
         .items {
             align-self: stretch;
             display: flex;
@@ -161,7 +157,7 @@
         }
         .items li {
             position: relative;
-            padding-left: 96px;
+            padding-left: 100px;
             font-size: 40px;
             line-height: 1.35;
             text-wrap: pretty;
@@ -180,38 +176,45 @@
         }
         ul.items li::before {
             content: "";
-            top: 0.42em;
-            width: 28px;
-            height: 28px;
-            background: var(--accent);
+            top: 0.62em;
+            width: 40px;
+            height: 4px;
+            background: var(--ink);
         }
 
-        /* The mark: the Template's one decoration, a filled square in the accent, in the band of a title and
-           of a quote. */
-        .mark { width: 28px; height: 28px; background: var(--accent); }
+        /* title: the arrow that says the Carousel goes on. It is drawn, not set: no subset of the font carries
+           U+2192. */
+        .arrow {
+            width: 64px;
+            height: 32px;
+            background: var(--ink);
+            -webkit-mask: var(--arrow) no-repeat center / contain;
+            mask: var(--arrow) no-repeat center / contain;
+        }
 
-        /* quote: the one Slide flooded with the accent, everything on it in the paper. */
+        .text-slide { --gap-m: 44px; }
+
+        /* quote: the one Slide with the ground flipped to the accent, everything on it in the accent's ink. */
         .quote-slide {
             --paper: var(--brand);
-            --ink: #f2f1ec;
-            --soft: var(--ink);
-            --hint: color-mix(in srgb, var(--ink) 70%, var(--brand));
-            --accent: var(--ink);
-            --rule: color-mix(in srgb, var(--ink) 40%, transparent);
+            --ink: var(--accent-ink);
+            --soft: var(--accent-ink);
+            --hint: color-mix(in srgb, var(--accent-ink) 70%, var(--brand));
+            --accent: var(--accent-ink);
         }
-        .quote-slide em { text-decoration: underline; text-decoration-thickness: 5px; text-underline-offset: 12px; }
+        .quote-slide em { text-decoration: underline; text-decoration-thickness: 6px; text-underline-offset: 14px; }
         .line {
             margin: 0;
-            font-size: 84px;
+            font-size: 100px;
             font-weight: 700;
-            line-height: 1.15;
-            letter-spacing: -0.02em;
+            line-height: 1.06;
+            letter-spacing: -0.03em;
             text-wrap: balance;
             overflow-wrap: break-word;
         }
         .source {
             margin: 0;
-            font-size: 30px;
+            font-size: 32px;
             font-weight: 500;
             line-height: 1.2;
             letter-spacing: 0.14em;
@@ -220,21 +223,26 @@
             color: var(--ink);
         }
         .source::before { content: "— "; }
+        .bar { width: 112px; height: 4px; background: var(--ink); }
 
-        /* call: the action as a filled block, the accent's second home after the mark. */
+        /* call: the heading a shade larger, the action as a boxed line in the lower band. */
+        .call-slide { --gap-m: 40px; }
+        .call-slide .heading { font-size: 100px; line-height: 0.98; letter-spacing: -0.035em; }
+        .call-slide .body { max-width: 720px; font-size: 42px; line-height: 1.4; }
+        .call-slide .note { padding-top: 0; border-top: 0; }
         .cta {
             align-self: flex-start;
-            max-width: 760px;
-            padding: 26px 44px;
-            background: var(--accent);
+            max-width: 720px;
+            padding: 26px 48px;
+            border: 4px solid var(--ink);
             font-size: 34px;
             font-weight: 700;
-            line-height: 1.25;
-            letter-spacing: 0.1em;
+            line-height: 1.2;
+            letter-spacing: 0.12em;
             text-transform: uppercase;
             text-wrap: balance;
             overflow-wrap: break-word;
-            color: var(--paper);
+            color: var(--ink);
         }
     </style>
 </head>
@@ -254,7 +262,7 @@
             <h1 class="title" data-slot="heading">Заголовок, который читают первым</h1>
             <p class="lede" data-slot="lede">Подзаголовок в&nbsp;одну-две строки: что внутри и&nbsp;зачем это листать.</p>
         </div>
-        <footer class="foot"><span class="mark"></span></footer>
+        <footer class="foot"><span class="arrow"></span></footer>
     </section>
 </template>
 
@@ -303,7 +311,7 @@
             <p class="line" data-slot="line">Одна фраза, ради которой сделан весь слайд.</p>
             <p class="source" data-slot="source">Кому она принадлежит</p>
         </div>
-        <footer class="foot"><span class="mark"></span></footer>
+        <footer class="foot"><span class="bar"></span></footer>
     </section>
 </template>
 
