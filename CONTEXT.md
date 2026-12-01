@@ -89,7 +89,7 @@ Author picks one by its title under the bot's reply, at most fourteen offered â€
 each group by its order. A Task keeps the key it was launched with, and the Worker fills a copy, never the Template
 itself. Every message that names a Task names that Template too, by its title, after the rest of the line; a key
 whose Template is gone by then is named by nothing. Nothing in the bot makes or edits one â€” a Template arrives with
-a redeploy.
+a new service image.
 _Avoid_: Theme, layout, design, preset, style
 
 ### Work

@@ -16,8 +16,8 @@ Two Maven modules, each an image:
   and the renderer baked into the image under `/home/worker/workspace`, and with the Template the service hands
   out with the Task.
 
-Postgres and the edge proxy are not this repo's: on the server they come from the `dev-server` repo (see
-[Deploy](#deploy)). The internal API has no route there, so only the Worker and the deploy user reach it.
+Postgres and the edge proxy are not this repo's. The edge proxy routes only `/` and the `/c/` prefix to the service: the
+internal API has no route, so only the Worker and an Admin inside the network of the service reach it.
 
 An Author's Text is answered with a reply carrying one button per Template offered to the Author; pressing one
 picks the Template, creates the Task and the Author hears back `Задача создана` over the line `/status` would give
@@ -75,15 +75,10 @@ Carousel comes out wrong:
 | `title.json`   | The titling run's session log, the title itself among it                  |
 | `stderr.log`   | What the drawing wrote to stderr, untouched; a Failure reason is its tail |
 
-The directory sits on the `carouselbot_worker_tasks` volume, so a restart or a new image keeps the whole history:
-
-```bash
-docker exec carouselbot_worker ls -R /home/worker/tasks
-docker cp carouselbot_worker:/home/worker/tasks/42 .
-```
+Mount a volume on `/home/worker/tasks`, so that a restart or a new image keeps the whole history.
 
 A drawing leaves about 2 MB behind, nearly all of it Slides, and the volume only grows. Pruning is nobody's job in
-the Worker: an Admin deletes directories by hand, or a cron on the server does it for them.
+the Worker: an Admin deletes directories by hand, or a scheduled job does it for them.
 
 ## Templates
 
@@ -118,18 +113,13 @@ callback data is `<message id>:<template key>`, which a key of at most 32 charac
 Telegram allows. A press with a key that is unknown or not the Author's to draw with creates no Task and spends
 no Balance, whatever the callback data says.
 
-A Template is added by putting a directory in the repository and redeploying — nothing in the bot makes or edits
-one, and there is no upload path. A Template of an Author's own sits under a directory named by their telegram
-id, which the bot keeps out of its log lines — take it from the database:
-
-```bash
-docker exec carouselbot_postgres psql -U carouselbot -c \
-  "select telegram_id from author where username = 'crionuke'"
-```
+A Template is added by putting a directory in the repository and shipping a new service image — nothing in the
+bot makes or edits one, and there is no upload path. A Template of an Author's own sits under a directory named by
+their telegram id, which the bot keeps out of its log lines — take it from the `author` table.
 
 Fill `carouselbot-service/src/main/resources/templates/authors/<telegram id>/<key>/` with `index.html`,
-`TEMPLATE.md` and the pictures and fonts the samples use, then merge: the `build` workflow redeploys the service
-and the button shows up under that Author's next Text and under nobody else's.
+`TEMPLATE.md` and the pictures and fonts the samples use, then merge: the `build` workflow builds a new service
+image, and once it runs, the button shows up under that Author's next Text and under nobody else's.
 
 A Task keeps the key it was launched with, and a Task whose Template is gone by the time the Worker asks for it
 ends as a Failure with the Balance given back. Every message that names a Task — the notice it was created, its
@@ -154,9 +144,8 @@ grants nothing else.
 Every command takes the `@botname` suffix; the command list Telegram shows comes from
 [`bot_setup.sh`](#bot-setup). Nothing in the bot refills a Balance — an Admin does it in the database:
 
-```bash
-docker exec carouselbot_postgres psql -U carouselbot -c \
-  "update author set balance = balance + 5 where telegram_id = 123456789"
+```sql
+update author set balance = balance + 5 where telegram_id = 123456789;
 ```
 
 ## Carousel page
@@ -193,14 +182,14 @@ the Text, for the same reason the page does not, and names no Task: `Карус�
 
 | Endpoint                   | Caller | Purpose                                                                                 |
 |----------------------------|--------|-----------------------------------------------------------------------------------------|
-| `GET /tasks`               | Admin  | All Tasks, oldest first; on the server via `docker exec carouselbot_service`            |
+| `GET /tasks`               | Admin  | All Tasks, oldest first; only from inside the network of the service                    |
 | `GET /tasks/next`          | Worker | Every Task in work is failed as abandoned and its Failure reported; then the oldest waiting Task taken into work, as `{id, status}`; 204 when none waits |
 | `GET /tasks/{id}/text`     | Worker | The Text of the Task as `text/plain`; 404 when there is no such Task                    |
 | `GET /tasks/{id}/template` | Worker | The Template of the Task as an uncompressed `application/x-tar`; 404 when there is no such Task, and when its Template is gone the Task is failed |
 | `POST /tasks/{id}/result`  | Worker | The Slides as multipart `slides` parts, with the title and what it spent; 202 and the album sent, or 400 and the Task failed |
 | `POST /tasks/{id}/failure` | Worker | The Failure of the Task as JSON `{"reason": …}` with what it spent; 202 and the Admin told |
 | `POST /tasks/{id}/refusal` | Worker | The Text of the Task asks for the prompt: what the screening spent as JSON and no reason; 202, the Task failed with the service's own reason and the Author answered with the refusal |
-| `GET /`                    | anyone | The page at `carousel.example.com`: a line naming the bot, nothing more                      |
+| `GET /`                    | anyone | The root page: a line naming the bot, nothing more                                           |
 | `GET /c/{token}`           | anyone | The page of one Carousel: its Slides full size, the Text nowhere; 404 on an unknown token |
 | `GET /c/{token}/slides/{name}` | anyone | The PNG bytes of one Slide of that Carousel; 404 when that Carousel has no such Slide |
 | `GET /c/{token}/download`      | anyone | Every Slide of that Carousel as `carousel-N.zip`, one entry per Slide and nothing else; 404 on an unknown token |
@@ -223,11 +212,11 @@ A result is a Carousel when it holds 2 to 10 PNG files of 1080×1350, named `NN-
 200 characters, with the names the drawing works under and any run of five words a Template's rules carry replaced
 by `…`. The Worker keeps the untouched stderr tail in `stderr.log` and logs none of it.
 
-Nothing in the repository calls the internal API. It is reached with `curl` by hand: locally on
-`http://localhost:8080`, and on the server through the service container alone:
+Nothing in the repository calls the internal API. It is reached with `curl` by hand from inside the network of the
+service, for example locally:
 
 ```bash
-docker exec carouselbot_service curl --fail-with-body --silent http://localhost:8080/tasks
+curl --fail-with-body --silent http://localhost:8080/tasks
 ```
 
 ## Configuration
@@ -347,104 +336,6 @@ docker run --rm --network host --env-file .env ghcr.io/crionuke/carouselbot-work
 Another model is one flag on that run: `-e ANTHROPIC_MODEL=opus`. It stays out of `.env` — `run_claude.sh` sources
 `.env` into the developer's own Claude Code.
 
-## Deploy
+## Images
 
-The `build` workflow, after a merge to `main`, pushes both images to ghcr as `latest` and `main-SNAPSHOT`, then
-dispatches the `Deploy` workflow of the `dev-server` repo once for `carouselbot_service` and once for
-`carouselbot_worker`, because its input holds one service. The stack runs on `k@example.com` out of that repo,
-which pulls `main-snapshot` — ghcr matches the tag case-insensitively.
-
-The dispatch needs `DEV_SERVER_DISPATCH_TOKEN`, a fine-grained PAT scoped to `crionuke/dev-server` with
-`Actions: read and write`, in this repository's secrets. The `deploy` job waits for each run it started and goes
-red when that run does — a failed deploy is not silent here.
-
-What dev-server carries for it — `bundle/compose.yaml`:
-
-```yaml
-  carouselbot_postgres:
-    image: postgres:18.1
-    container_name: carouselbot_postgres
-    restart: unless-stopped
-    mem_limit: 128m
-    networks:
-      - network
-    volumes:
-      - carouselbot_postgres:/var/lib/postgresql
-    environment:
-      POSTGRES_DB: carouselbot
-      POSTGRES_USER: carouselbot
-      POSTGRES_PASSWORD: "${CAROUSELBOT_DB_PASSWORD}"
-      PAGER: "cat"
-
-  carouselbot_service:
-    image: ghcr.io/crionuke/carouselbot-service:main-snapshot
-    container_name: carouselbot_service
-    restart: unless-stopped
-    mem_limit: 512m
-    depends_on:
-      - carouselbot_postgres
-    networks:
-      - network
-    environment:
-      DATASOURCE_JDBC_URL: jdbc:postgresql://carouselbot_postgres:5432/carouselbot
-      DATASOURCE_USERNAME: carouselbot
-      DATASOURCE_PASSWORD: "${CAROUSELBOT_DB_PASSWORD}"
-      TELEGRAM_BOT_TOKEN: "${CAROUSELBOT_TELEGRAM_BOT_TOKEN}"
-      TELEGRAM_BOT_USERNAME: "${CAROUSELBOT_TELEGRAM_BOT_USERNAME}"
-      ADMIN_TELEGRAM_IDS: "${CAROUSELBOT_ADMIN_TELEGRAM_IDS}"
-      CONTACT_TEXT: "${CAROUSELBOT_CONTACT_TEXT}"
-      SITE_BASE_URL: https://carousel.example.com
-
-  carouselbot_worker:
-    image: ghcr.io/crionuke/carouselbot-worker:main-snapshot
-    container_name: carouselbot_worker
-    restart: unless-stopped
-    mem_limit: 2g
-    depends_on:
-      - carouselbot_service
-    networks:
-      - network
-    volumes:
-      - carouselbot_worker_tasks:/home/worker/tasks
-    environment:
-      SERVICE_URL: http://carouselbot_service:8080
-      POLL_INTERVAL: 30
-      ANTHROPIC_MODEL: "${CAROUSELBOT_ANTHROPIC_MODEL:-sonnet}"
-      ANTHROPIC_API_KEY: "${CAROUSELBOT_ANTHROPIC_API_KEY}"
-      CLAUDE_CODE_OAUTH_TOKEN: "${CAROUSELBOT_CLAUDE_CODE_OAUTH_TOKEN}"
-```
-
-plus `carouselbot_postgres:` and `carouselbot_worker_tasks:` under `volumes:`, the eight `CAROUSELBOT_*` variables
-in its `.env`, and in `envoy.yaml` a virtual host and a cluster:
-
-```yaml
-                    - name: carousel_example_com
-                      domains:
-                        - "carousel.example.com"
-                      routes:
-                        - match:
-                            path: "/"
-                          route:
-                            cluster: carouselbot_service
-                        - match:
-                            prefix: "/c/"
-                          route:
-                            cluster: carouselbot_service
-```
-
-```yaml
-    - name: carouselbot_service
-      type: STRICT_DNS
-      lb_policy: ROUND_ROBIN
-      load_assignment:
-        cluster_name: carouselbot_service
-        endpoints:
-          - lb_endpoints:
-              - endpoint:
-                  address:
-                    socket_address:
-                      address: carouselbot_service
-                      port_value: 8080
-```
-
-The routes are the exact path `/` and the `/c/` prefix alone: `/tasks` stays inside the compose network.
+The `build` workflow, after a merge to `main`, pushes both images to ghcr as `latest` and `main-SNAPSHOT`.

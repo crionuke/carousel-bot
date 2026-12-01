@@ -44,17 +44,9 @@ Issues live in GitHub Issues for this repo. No milestones, no due dates.
 - Before opening a PR run `./mvnw verify -Dquarkus.container-image.build=false` — what the `verify` workflow runs
   on the PR. Without the flag the run also builds both images, which no check looks at.
 
-## Deploy
+## Images
 
 - The `build` workflow, after a merge to `main`, pushes `ghcr.io/crionuke/carouselbot-service` and
-  `ghcr.io/crionuke/carouselbot-worker`, each tagged `latest` and `main-SNAPSHOT` — ghcr answers the
-  `main-snapshot` dev-server pulls as well. Prose alone builds nothing: a `.md` file triggers both workflows
-  only where it is shipped — a Template's `TEMPLATE.md`, the Worker's workspace — and nowhere else.
-- The stack runs on `k@example.com` out of the `dev-server` repo: its `compose.yaml` holds the three services
-  (`carouselbot_service`, `carouselbot_postgres`, `carouselbot_worker`) and its shared Envoy routes
-  `carousel.example.com` to the service. `docs/spec.md` carries the block dev-server needs.
-- The `deploy` job then dispatches dev-server's `Deploy` workflow once per service, `carouselbot_service` and
-  `carouselbot_worker`, each run syncing the bundle and recreating that one container. Postgres is left alone;
-  a migration rides in the service image. The job dispatches one service at a time and watches that run to its
-  end, so a deploy that fails on the server fails the `build` workflow here — a green run means the new images
-  are live.
+  `ghcr.io/crionuke/carouselbot-worker`, each tagged `latest` and `main-SNAPSHOT`. Prose alone builds nothing: a
+  `.md` file triggers both workflows only where it is shipped — a Template's `TEMPLATE.md`, the Worker's
+  workspace — and nowhere else.

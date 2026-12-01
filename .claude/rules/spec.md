@@ -18,5 +18,4 @@ paths:
   `carouselbot-service/src/main/resources/application.yaml`: same properties, same defaults.
 - The Worker variables table in `docs/spec.md` carries every variable `poll.sh` reads and every `ENV` of the Worker's
   `Dockerfile`, with the same defaults.
-- The dev-server block in `docs/spec.md` names every variable of both tables that the server must set.
 - `README.md` is a one-page overview. Its endpoint names and run commands match `docs/spec.md`.

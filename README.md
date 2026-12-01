@@ -45,7 +45,7 @@ multipart PNG files. The service checks them, stores them in PostgreSQL and send
 | Storage  | PostgreSQL: all state, the PNG slides included                                                       |
 | Worker   | Playwright Docker image, Claude Code CLI, Node.js renderer, bash, `jq`                               |
 | Tests    | JUnit with `@QuarkusTest`, REST Assured, Awaitility, WireMock for the Telegram Bot API               |
-| Delivery | Maven multi-module, Docker images on ghcr.io, GitHub Actions for verify, build and deploy            |
+| Delivery | Maven multi-module, Docker images on ghcr.io, GitHub Actions for verify and build                   |
 
 ## Run and test
 
@@ -63,7 +63,7 @@ docker run --rm --network host --env-file .env ghcr.io/crionuke/carouselbot-work
 
 ## Docs
 
-- [Specification](docs/spec.md): commands, Templates, Balance, Carousel page, API, configuration, deploy.
+- [Specification](docs/spec.md): commands, Templates, Balance, Carousel page, API, configuration.
 - [CONTEXT.md](CONTEXT.md): the domain language.
 - [Architecture decision records](docs/adr/): why the design is as it is.
 - [CLAUDE.md](CLAUDE.md) and `.claude/rules/`: the rules for coding agents in this repo.

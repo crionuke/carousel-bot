@@ -9,5 +9,5 @@ Postgres keeps the key the Task was launched with and no more. The Worker carrie
 the service for the one its Task names, unpacks it into the drawing directory and fills the copy.
 
 Files, not rows: a Template is written, reviewed and rolled back like the rest of the code, and adding one needs
-no access to the database. The price is that no Template appears or changes without a redeploy — worth paying
+no access to the database. The price is that no Template appears or changes without a new service image — worth paying
 while every Template is written by hand and by one person.
