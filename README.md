@@ -21,7 +21,8 @@ one Telegram album and also publishes them on a web page with a download and a s
 
 The service polls the Telegram Bot API on a virtual thread, charges the Balance and queues a Task. The Worker takes
 the Task over an internal API, with the Text and the Template as a tar archive, and posts the slides back as
-multipart PNG files. The service checks them, stores them in PostgreSQL and sends the album.
+multipart PNG files. Each call to the internal API carries a shared token, `Authorization: Bearer $WORKER_TOKEN`. The
+service checks the slides, stores them in PostgreSQL and sends the album.
 
 ## Engineering highlights
 

@@ -3,3 +3,6 @@ telegram:
 
 template:
   root: test-templates
+
+worker:
+  token: test-worker-token

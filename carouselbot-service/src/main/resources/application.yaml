@@ -75,3 +75,10 @@ telegram:
   bot-username: ${TELEGRAM_BOT_USERNAME:}
   service-message-ttl: 5m
   service-message-delete-pause: 100ms
+
+worker:
+  token: ${WORKER_TOKEN}
+
+"%dev":
+  worker:
+    token: dev-worker-token

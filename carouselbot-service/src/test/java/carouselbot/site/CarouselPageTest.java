@@ -21,6 +21,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.zip.ZipInputStream;
 
+import static carouselbot.WorkerApi.worker;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
@@ -239,8 +240,8 @@ class CarouselPageTest {
 
     private long publish(final String cover, final String second, final String title) {
         final var id = createTask();
-        given().get("/tasks/next").then().statusCode(200);
-        final var result = given().multiPart("slides", cover, PNG, "image/png")
+        worker().get("/tasks/next").then().statusCode(200);
+        final var result = worker().multiPart("slides", cover, PNG, "image/png")
                 .multiPart("slides", second, PNG, "image/png");
         if (title != null) {
             // curl in the Worker posts raw UTF-8; say so here or RestAssured encodes Cyrillic away.

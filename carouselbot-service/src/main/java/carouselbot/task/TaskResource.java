@@ -2,6 +2,7 @@ package carouselbot.task;
 
 import carouselbot.carousel.CarouselService;
 import carouselbot.template.TemplateService;
+import carouselbot.worker.WorkerOnly;
 import jakarta.validation.Valid;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
@@ -19,6 +20,7 @@ import java.util.List;
 import java.util.NoSuchElementException;
 
 @Path("/tasks")
+@WorkerOnly
 @Produces(MediaType.APPLICATION_JSON)
 @AllArgsConstructor
 @Slf4j
