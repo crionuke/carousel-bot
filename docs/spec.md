@@ -274,35 +274,6 @@ and take no variable.
 ./mvnw verify -Dquarkus.container-image.build=false
 ```
 
-## Outreach
-
-A Carousel drawn for somebody who never asked for one: the `/threads-outreach` skill, at
-`.claude/skills/threads-outreach/`, takes the permalink of a Threads Thread, reads it through `scrapeatlas`, draws
-it with the Template its tone calls for and leaves a Dossier under `outreach/`.
-
-```bash
-./run_claude.sh
-/threads-outreach https://www.threads.com/@someone/post/XXXXXXXXXXX
-```
-
-The skill runs in the developer's own Claude Code, not in the Worker. The `scrapeatlas` MCP server it reads through
-comes from outside this repository: `install_plugins.sh` of `capabilities` adds it once, and it reads
-`SCRAPEATLAS_API_KEY` from the environment. A Dossier is `outreach/<segment>/<account>/`: `carousel/` with the
-Slides, `outreach.md` with the links and the Outreach Message to send, and `log.md` with the run — the raw answer
-of the MCP server, the assembled Text, the Template chosen and the three Outreach Messages written for the Thread,
-one of which reached the Dossier. No two Accounts in a Segment read the same words. Nothing sends them: they go out
-by hand.
-
-Where the Threads come from: the `/threads-scout` skill, at `.claude/skills/threads-scout/`, takes a topic,
-searches Threads through `scrapeatlas` a word at a time, sieves the posts and checks their authors, and leaves
-the Candidates graded in `outreach/<segment>/candidates.md` with the log of the run under
-`outreach/<segment>/scout/`. A run spends the credits it is given, twenty by default: one per search, one per
-Account checked and one more for the profile of an Account a post turned up.
-
-```bash
-/threads-scout маркетинг 20
-```
-
 ## Bot setup
 
 What Telegram shows about the bot — the command list, the description, the short description, the name and the

@@ -16,19 +16,13 @@ takes the path from here.
 | Template, in a Task | `/home/worker/tasks/<task id>/<drawing>/template/` in the Worker                         |
 | Slide, in a Task    | `/home/worker/tasks/<task id>/<drawing>/out/<order>-<what>.png` in the Worker            |
 | SQL migration       | `carouselbot-service/src/main/resources/db/migration/V<n>__<what>.sql`                   |
-| Dossier             | `outreach/<segment>/<account>/`                                                          |
-| Slide, in a Dossier | `outreach/<segment>/<account>/carousel/<order>-<what>.png`                               |
-| Candidates          | `outreach/<segment>/candidates.md`                                                       |
-| Scouting log        | `outreach/<segment>/scout/<run>.md`                                                      |
 | Promo text          | `promo/<promo>/text.md`                                                                  |
 | Slide, in a Promo   | `promo/<promo>/carousel/<order>-<what>.png`                                              |
 
 - `<order>` is two digits from `01`; `<what>` is lowercase ASCII words and digits joined with hyphens.
-- `<drawing>` is the UTC time the drawing started, `YYYYmmdd-HHMMSS`; a Task holds one per drawing. `<run>` is
-  the same shape: the UTC time a scouting run started.
+- `<drawing>` is the UTC time the drawing started, `YYYYmmdd-HHMMSS`; a Task holds one per drawing.
 - `<key>` is a Template's directory name: lowercase ASCII words joined with hyphens, at most 32 characters.
-- `<segment>` and `<promo>` are shaped like a `<key>`; `<account>` is a Threads username in lower case,
-  without the `@`.
+- `<promo>` is shaped like a `<key>`.
 
 ## Issues
 
