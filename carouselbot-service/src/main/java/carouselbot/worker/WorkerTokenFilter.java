@@ -32,9 +32,14 @@ public class WorkerTokenFilter implements ContainerRequestFilter {
         final var header = request.getHeaderString(HttpHeaders.AUTHORIZATION);
         if (header == null) {
             reject(request, "no worker token");
-        } else if (!MessageDigest.isEqual(bytes(header), bytes(SCHEME + " " + config.token()))) {
+        } else if (!MessageDigest.isEqual(bytes(bearerToken(header)), bytes(config.token()))) {
             reject(request, "wrong worker token");
         }
+    }
+
+    private static String bearerToken(final String header) {
+        final var parts = header.strip().split("\\s+", 2);
+        return parts.length == 2 && parts[0].equalsIgnoreCase(SCHEME) ? parts[1] : "";
     }
 
     private static void reject(final ContainerRequestContext request, final String why) {

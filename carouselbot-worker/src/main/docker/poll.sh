@@ -9,6 +9,9 @@ if [[ -z "${ANTHROPIC_API_KEY:-}" && -z "${CLAUDE_CODE_OAUTH_TOKEN:-}" ]]; then
     echo "Neither ANTHROPIC_API_KEY nor CLAUDE_CODE_OAUTH_TOKEN is set" >&2
     exit 1
 fi
+WORKER_AUTH_HEADER="Authorization: Bearer ${WORKER_TOKEN}"
+export -n WORKER_TOKEN
+unset WORKER_TOKEN
 
 WORKSPACE=/home/worker/workspace
 TASKS=/home/worker/tasks
@@ -36,7 +39,7 @@ DRAW_TRACE='
     else empty end'
 
 call_service() {
-    curl --silent --show-error --fail-with-body --header "Authorization: Bearer ${WORKER_TOKEN}" "$@"
+    curl --silent --show-error --fail-with-body --header @<(printf '%s' "${WORKER_AUTH_HEADER}") "$@"
 }
 
 next_task() {

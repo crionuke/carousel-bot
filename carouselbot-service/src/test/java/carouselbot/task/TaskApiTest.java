@@ -113,6 +113,14 @@ class TaskApiTest {
     }
 
     @Test
+    void acceptsTheBearerSchemeInAnyCase() {
+        final var id = createTask("a text");
+
+        given().header(HttpHeaders.AUTHORIZATION, "bearer  " + WorkerApi.token())
+                .get("/tasks/next").then().statusCode(200).body("id", is((int) id));
+    }
+
+    @Test
     void leavesThePublicPagesOpen() {
         given().get("/").then().statusCode(200);
         given().get("/c/deadbeef").then().statusCode(404);
