@@ -7,6 +7,7 @@ takes the path from here.
 
 | Kind                | Path                                                                                     |
 |---------------------|------------------------------------------------------------------------------------------|
+| Specification       | `docs/spec.md` (`README.md` is a one-page overview)                                      |
 | Worker workspace    | `carouselbot-worker/src/main/docker/workspace/`                                          |
 | Worker skill        | `carouselbot-worker/src/main/docker/workspace/.claude/skills/<name>/`                    |
 | Developer skill     | `.claude/skills/<name>/`                                                                 |
@@ -51,7 +52,7 @@ Issues live in GitHub Issues for this repo. No milestones, no due dates.
   only where it is shipped — a Template's `TEMPLATE.md`, the Worker's workspace — and nowhere else.
 - The stack runs on `k@example.com` out of the `dev-server` repo: its `compose.yaml` holds the three services
   (`carouselbot_service`, `carouselbot_postgres`, `carouselbot_worker`) and its shared Envoy routes
-  `carousel.example.com` to the service. `README.md` carries the block dev-server needs.
+  `carousel.example.com` to the service. `docs/spec.md` carries the block dev-server needs.
 - The `deploy` job then dispatches dev-server's `Deploy` workflow once per service, `carouselbot_service` and
   `carouselbot_worker`, each run syncing the bundle and recreating that one container. Postgres is left alone;
   a migration rides in the service image. The job dispatches one service at a time and watches that run to its
