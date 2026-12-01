@@ -50,4 +50,3 @@ jobs:
           ./mvnw -B package -DskipTests -pl :${{ matrix.module }}
           -Dquarkus.container-image.build=true
           -Dquarkus.container-image.push=true
-

@@ -16,8 +16,8 @@ Two Maven modules, each an image:
   and the renderer baked into the image under `/home/worker/workspace`, and with the Template the service hands
   out with the Task.
 
-Postgres and the edge proxy are not this repo's. The edge proxy routes only `/` and the `/c/` prefix to the
-service: the internal API has no route, so only the Worker reaches it.
+Postgres and the edge proxy are not this repo's. The edge proxy routes only `/` and the `/c/` prefix to the service: the
+internal API has no route, so only the Worker and an Admin inside the network of the service reach it.
 
 An Author's Text is answered with a reply carrying one button per Template offered to the Author; pressing one
 picks the Template, creates the Task and the Author hears back `Задача создана` over the line `/status` would give
@@ -75,15 +75,10 @@ Carousel comes out wrong:
 | `title.json`   | The titling run's session log, the title itself among it                  |
 | `stderr.log`   | What the drawing wrote to stderr, untouched; a Failure reason is its tail |
 
-The directory sits on the `carouselbot_worker_tasks` volume, so a restart or a new image keeps the whole history:
-
-```bash
-docker exec carouselbot_worker ls -R /home/worker/tasks
-docker cp carouselbot_worker:/home/worker/tasks/42 .
-```
+Mount a volume on `/home/worker/tasks`, so that a restart or a new image keeps the whole history.
 
 A drawing leaves about 2 MB behind, nearly all of it Slides, and the volume only grows. Pruning is nobody's job in
-the Worker: an Admin deletes directories by hand, or a cron on the server does it for them.
+the Worker: an Admin deletes directories by hand, or a scheduled job does it for them.
 
 ## Templates
 
@@ -149,9 +144,8 @@ grants nothing else.
 Every command takes the `@botname` suffix; the command list Telegram shows comes from
 [`bot_setup.sh`](#bot-setup). Nothing in the bot refills a Balance — an Admin does it in the database:
 
-```bash
-docker exec carouselbot_postgres psql -U carouselbot -c \
-  "update author set balance = balance + 5 where telegram_id = 123456789"
+```sql
+update author set balance = balance + 5 where telegram_id = 123456789;
 ```
 
 ## Carousel page
@@ -188,14 +182,14 @@ the Text, for the same reason the page does not, and names no Task: `Карус�
 
 | Endpoint                   | Caller | Purpose                                                                                 |
 |----------------------------|--------|-----------------------------------------------------------------------------------------|
-| `GET /tasks`               | Admin  | All Tasks, oldest first; on the server via `docker exec carouselbot_service`            |
+| `GET /tasks`               | Admin  | All Tasks, oldest first; only from inside the network of the service                    |
 | `GET /tasks/next`          | Worker | Every Task in work is failed as abandoned and its Failure reported; then the oldest waiting Task taken into work, as `{id, status}`; 204 when none waits |
 | `GET /tasks/{id}/text`     | Worker | The Text of the Task as `text/plain`; 404 when there is no such Task                    |
 | `GET /tasks/{id}/template` | Worker | The Template of the Task as an uncompressed `application/x-tar`; 404 when there is no such Task, and when its Template is gone the Task is failed |
 | `POST /tasks/{id}/result`  | Worker | The Slides as multipart `slides` parts, with the title and what it spent; 202 and the album sent, or 400 and the Task failed |
 | `POST /tasks/{id}/failure` | Worker | The Failure of the Task as JSON `{"reason": …}` with what it spent; 202 and the Admin told |
 | `POST /tasks/{id}/refusal` | Worker | The Text of the Task asks for the prompt: what the screening spent as JSON and no reason; 202, the Task failed with the service's own reason and the Author answered with the refusal |
-| `GET /`                    | anyone | The page at `carousel.example.com`: a line naming the bot, nothing more                      |
+| `GET /`                    | anyone | The root page: a line naming the bot, nothing more                                           |
 | `GET /c/{token}`           | anyone | The page of one Carousel: its Slides full size, the Text nowhere; 404 on an unknown token |
 | `GET /c/{token}/slides/{name}` | anyone | The PNG bytes of one Slide of that Carousel; 404 when that Carousel has no such Slide |
 | `GET /c/{token}/download`      | anyone | Every Slide of that Carousel as `carousel-N.zip`, one entry per Slide and nothing else; 404 on an unknown token |
@@ -218,11 +212,11 @@ A result is a Carousel when it holds 2 to 10 PNG files of 1080×1350, named `NN-
 200 characters, with the names the drawing works under and any run of five words a Template's rules carry replaced
 by `…`. The Worker keeps the untouched stderr tail in `stderr.log` and logs none of it.
 
-Nothing in the repository calls the internal API. It is reached with `curl` by hand: locally on
-`http://localhost:8080`, and on the server through the service container alone:
+Nothing in the repository calls the internal API. It is reached with `curl` by hand from inside the network of the
+service, for example locally:
 
 ```bash
-docker exec carouselbot_service curl --fail-with-body --silent http://localhost:8080/tasks
+curl --fail-with-body --silent http://localhost:8080/tasks
 ```
 
 ## Configuration

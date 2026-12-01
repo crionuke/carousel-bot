@@ -45,7 +45,7 @@ quarkus:
     limits:
       max-body-size: 20M
 
-# Dev and test leave the datasource to Dev Services; on the server it comes from the environment.
+# Dev and test leave the datasource to Dev Services; in production it comes from the environment.
 "%prod":
   quarkus:
     datasource:
