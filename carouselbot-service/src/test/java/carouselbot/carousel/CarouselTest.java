@@ -30,6 +30,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Optional;
 
+import static carouselbot.WorkerApi.worker;
 import static com.github.tomakehurst.wiremock.client.WireMock.aMultipart;
 import static com.github.tomakehurst.wiremock.client.WireMock.binaryEqualTo;
 import static com.github.tomakehurst.wiremock.client.WireMock.containing;
@@ -40,7 +41,6 @@ import static com.github.tomakehurst.wiremock.client.WireMock.post;
 import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.serverError;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
-import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -81,11 +81,11 @@ class CarouselTest {
     @Test
     void carouselIsSentAsAnAlbumInReplyToTheText() {
         final var id = createTask(CHAT_ID);
-        given().get("/tasks/next").then().statusCode(200);
+        worker().get("/tasks/next").then().statusCode(200);
         final var notices = notices();
         final var scheduled = scheduled();
 
-        given().multiPart("title", TITLE)
+        worker().multiPart("title", TITLE)
                 .multiPart("slides", "01-title.png", PNG, "image/png")
                 .multiPart("slides", "02-text.png", png(1080, 1350), "image/png")
                 .post("/tasks/" + id + "/result")
@@ -107,9 +107,9 @@ class CarouselTest {
     @Test
     void aBlankTitleLeavesTheHeadOfTheTextInTheCaption() {
         final var id = createTask(CHAT_ID);
-        given().get("/tasks/next").then().statusCode(200);
+        worker().get("/tasks/next").then().statusCode(200);
 
-        given().multiPart("title", " ")
+        worker().multiPart("title", " ")
                 .multiPart("slides", "01-title.png", PNG, "image/png")
                 .multiPart("slides", "02-text.png", PNG, "image/png")
                 .post("/tasks/" + id + "/result")
@@ -122,10 +122,10 @@ class CarouselTest {
     @Test
     void theCaptionCarriesTheLinkAndNoMessageFollows() {
         final var id = createTask(CHAT_ID);
-        given().get("/tasks/next").then().statusCode(200);
+        worker().get("/tasks/next").then().statusCode(200);
         final var notices = notices();
 
-        given().multiPart("slides", "01-title.png", PNG, "image/png")
+        worker().multiPart("slides", "01-title.png", PNG, "image/png")
                 .multiPart("slides", "02-text.png", PNG, "image/png")
                 .post("/tasks/" + id + "/result")
                 .then().statusCode(202);
@@ -138,9 +138,9 @@ class CarouselTest {
     @Test
     void aTitleWithMarkupIsEscapedInTheCaption() {
         final var id = createTask(CHAT_ID, "a <b> & c");
-        given().get("/tasks/next").then().statusCode(200);
+        worker().get("/tasks/next").then().statusCode(200);
 
-        given().multiPart("slides", "01-title.png", PNG, "image/png")
+        worker().multiPart("slides", "01-title.png", PNG, "image/png")
                 .multiPart("slides", "02-text.png", PNG, "image/png")
                 .post("/tasks/" + id + "/result")
                 .then().statusCode(202);
@@ -152,9 +152,9 @@ class CarouselTest {
     @Test
     void aFailedTaskCarriesNoToken() {
         final var id = createTask(CHAT_ID);
-        given().get("/tasks/next").then().statusCode(200);
+        worker().get("/tasks/next").then().statusCode(200);
 
-        given().contentType("application/json").body("{\"reason\":\"no slides drawn\"}")
+        worker().contentType("application/json").body("{\"reason\":\"no slides drawn\"}")
                 .post("/tasks/" + id + "/failure")
                 .then().statusCode(202);
 
@@ -165,9 +165,9 @@ class CarouselTest {
     void theAlbumDeletesTheNoticeOfTheTask() {
         final var id = createTask(CHAT_ID);
         attachNotice(id, CHAT_ID, ALBUM_NOTICE_ID);
-        given().get("/tasks/next").then().statusCode(200);
+        worker().get("/tasks/next").then().statusCode(200);
 
-        given().multiPart("slides", "01-title.png", PNG, "image/png")
+        worker().multiPart("slides", "01-title.png", PNG, "image/png")
                 .multiPart("slides", "02-text.png", PNG, "image/png")
                 .post("/tasks/" + id + "/result")
                 .then().statusCode(202);
@@ -180,9 +180,9 @@ class CarouselTest {
     void theFailureNoticeDeletesTheNoticeOfTheTask() {
         final var id = createTask(CHAT_ID);
         attachNotice(id, CHAT_ID, FAILURE_NOTICE_ID);
-        given().get("/tasks/next").then().statusCode(200);
+        worker().get("/tasks/next").then().statusCode(200);
 
-        given().contentType("application/json").body("{\"reason\":\"no slides drawn\"}")
+        worker().contentType("application/json").body("{\"reason\":\"no slides drawn\"}")
                 .post("/tasks/" + id + "/failure")
                 .then().statusCode(202);
 
@@ -198,15 +198,15 @@ class CarouselTest {
                 .willReturn(serverError()));
         final var id = createTask(UNREACHABLE_CHAT_ID);
         attachNotice(id, UNREACHABLE_CHAT_ID, REFUSED_NOTICE_ID);
-        given().get("/tasks/next").then().statusCode(200);
+        worker().get("/tasks/next").then().statusCode(200);
 
-        given().multiPart("slides", "01-title.png", PNG, "image/png")
+        worker().multiPart("slides", "01-title.png", PNG, "image/png")
                 .multiPart("slides", "02-text.png", PNG, "image/png")
                 .post("/tasks/" + id + "/result")
                 .then().statusCode(202);
 
         BotApiMock.server.verify(1, album(UNREACHABLE_CHAT_ID));
-        given().get("/tasks").then().body("find { it.id == %d }.status".formatted(id), is("DONE"));
+        worker().get("/tasks").then().body("find { it.id == %d }.status".formatted(id), is("DONE"));
         BotApiMock.server.verify(0, deletion(UNREACHABLE_CHAT_ID, REFUSED_NOTICE_ID));
         assertEquals(1, scheduled(UNREACHABLE_CHAT_ID, REFUSED_NOTICE_ID));
     }
@@ -214,10 +214,10 @@ class CarouselTest {
     @Test
     void failureIsReportedInReplyToTheTextWithoutTheReason() {
         final var id = createTask(CHAT_ID);
-        given().get("/tasks/next").then().statusCode(200);
+        worker().get("/tasks/next").then().statusCode(200);
         final var scheduled = scheduled();
 
-        given().contentType("application/json").body("{\"reason\":\"no slides drawn\"}")
+        worker().contentType("application/json").body("{\"reason\":\"no slides drawn\"}")
                 .post("/tasks/" + id + "/failure")
                 .then().statusCode(202);
 
@@ -228,10 +228,10 @@ class CarouselTest {
     @Test
     void refusalIsReportedInReplyToTheTextWithTheRefusalCard() {
         final var id = createTask(CHAT_ID);
-        given().get("/tasks/next").then().statusCode(200);
+        worker().get("/tasks/next").then().statusCode(200);
         final var scheduled = scheduled();
 
-        given().contentType("application/json").body("{}").post("/tasks/" + id + "/refusal")
+        worker().contentType("application/json").body("{}").post("/tasks/" + id + "/refusal")
                 .then().statusCode(202);
 
         BotApiMock.server.verify(1, refusalNotice());
@@ -242,9 +242,9 @@ class CarouselTest {
     @Test
     void rejectedResultIsReportedAsAFailure() {
         final var id = createTask(CHAT_ID);
-        given().get("/tasks/next").then().statusCode(200);
+        worker().get("/tasks/next").then().statusCode(200);
 
-        given().multiPart("slides", "01-title.png", PNG, "image/png")
+        worker().multiPart("slides", "01-title.png", PNG, "image/png")
                 .post("/tasks/" + id + "/result")
                 .then().statusCode(400);
 

@@ -17,7 +17,9 @@ Two Maven modules, each an image:
   out with the Task.
 
 Postgres and the edge proxy are not this repo's. The edge proxy routes only `/` and the `/c/` prefix to the service: the
-internal API has no route, so only the Worker and an Admin inside the network of the service reach it.
+internal API has no route, so only the Worker and an Admin inside the network of the service reach it. Each request to
+the internal API also carries the Worker token, `worker.token`, as `Authorization: Bearer <token>`; a request without
+it or with another token gets 401.
 
 An Author's Text is answered with a reply carrying one button per Template offered to the Author; pressing one
 picks the Template, creates the Task and the Author hears back `Задача создана` over the line `/status` would give
@@ -195,6 +197,10 @@ the Text, for the same reason the page does not, and names no Task: `Карус�
 | `GET /c/{token}/download`      | anyone | Every Slide of that Carousel as `carousel-N.zip`, one entry per Slide and nothing else; 404 on an unknown token |
 | `GET /c/{token}/download/{name}` | anyone | One Slide as a file named `carousel-N-NN-what.png`; 404 when that Carousel has no such Slide |
 
+Every `/tasks` endpoint requires the header `Authorization: Bearer <token>` with the value of `worker.token`. A
+request without the header or with another token gets 401 with `WWW-Authenticate: Bearer`, changes nothing and logs a
+`warn` line without the token. `/` and `/c/` stay open.
+
 A Task is `{id, status, title, reason, usage, createdAt, text, slides}`; `status` is `WAITING`, `IN_WORK`, `DONE`
 or `FAILED`; `title` is the Worker's, or the head of the Text while it has none; `slides` lists the names of the
 stored Slides. `result`, `failure` and `refusal` answer 404 for a Task that does not exist and 409 for one not in
@@ -212,11 +218,11 @@ A result is a Carousel when it holds 2 to 10 PNG files of 1080×1350, named `NN-
 200 characters, with the names the drawing works under and any run of five words a Template's rules carry replaced
 by `…`. The Worker keeps the untouched stderr tail in `stderr.log` and logs none of it.
 
-Nothing in the repository calls the internal API. It is reached with `curl` by hand from inside the network of the
-service, for example locally:
+Only the Worker's `poll.sh` calls the internal API. An Admin reaches it with `curl` by hand from inside the network
+of the service, with the same token, for example locally:
 
 ```bash
-curl --fail-with-body --silent http://localhost:8080/tasks
+curl --fail-with-body --silent -H "Authorization: Bearer ${WORKER_TOKEN}" http://localhost:8080/tasks
 ```
 
 ## Configuration
@@ -235,6 +241,7 @@ carouselbot-service, [application.yaml](../carouselbot-service/src/main/resource
 | `telegram.poll-timeout`                 | `30`                        | `getUpdates` long-poll timeout, seconds                                      |
 | `telegram.service-message-ttl`          | `5m`                        | How long a Service Message stays in the chat                                 |
 | `telegram.service-message-delete-pause` | `100ms`                     | Pause between two Service Message deletes of one sweep                       |
+| `worker.token`                          | `${WORKER_TOKEN}`           | Token of the internal API; fixed in the dev and test profiles                |
 
 The datasource is filled by `DATASOURCE_JDBC_URL`, `DATASOURCE_USERNAME` and `DATASOURCE_PASSWORD`; a local run
 leaves them unset and gets a Dev Services Postgres.
@@ -245,6 +252,7 @@ carouselbot-worker, [poll.sh](../carouselbot-worker/src/main/docker/poll.sh):
 |---------------------------|-----------------------------------|-----------------------------------------------------------|
 | `SERVICE_URL`             | `http://carouselbot_service:8080` | Where the service answers                                 |
 | `POLL_INTERVAL`           | `30`                              | Seconds between asks for a Task                           |
+| `WORKER_TOKEN`            |                                   | Token sent to the internal API; same as `worker.token`    |
 | `ANTHROPIC_MODEL`         | `sonnet`                          | Model Claude Code draws with; an alias or a full id       |
 | `ANTHROPIC_API_KEY`       |                                   | Claude API key; one of the two credentials must be set    |
 | `CLAUDE_CODE_OAUTH_TOKEN` |                                   | Token from `claude setup-token`; the API key wins if both |
@@ -257,6 +265,7 @@ and take no variable.
 | Service          | Credential                                       | Used for                              |
 |------------------|--------------------------------------------------|---------------------------------------|
 | Telegram Bot API | `TELEGRAM_BOT_TOKEN` from @BotFather             | Messages, Carousels, the bot profile  |
+| Internal API     | `WORKER_TOKEN`, a random secret of your own      | The Worker and an Admin on `/tasks`   |
 | Claude           | `ANTHROPIC_API_KEY` or `CLAUDE_CODE_OAUTH_TOKEN` | Claude Code in the Worker             |
 
 ## Development
@@ -315,7 +324,7 @@ set.
 ## Local run
 
 Runs `carouselbot-service` alone; Dev Services start a throwaway Postgres in Docker. The service answers on
-`http://localhost:8080`, the internal API included.
+`http://localhost:8080`, the internal API included, with the Worker token fixed to `dev-worker-token`.
 
 1. Create a dev bot via [@BotFather](https://t.me/BotFather). Never point a local run at the production bot token:
    long polling would steal its updates.

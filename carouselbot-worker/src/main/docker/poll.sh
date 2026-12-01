@@ -3,6 +3,7 @@ set -euo pipefail
 
 : "${SERVICE_URL:?}"
 : "${POLL_INTERVAL:?}"
+: "${WORKER_TOKEN:?}"
 : "${ANTHROPIC_MODEL:?}"
 if [[ -z "${ANTHROPIC_API_KEY:-}" && -z "${CLAUDE_CODE_OAUTH_TOKEN:-}" ]]; then
     echo "Neither ANTHROPIC_API_KEY nor CLAUDE_CODE_OAUTH_TOKEN is set" >&2
@@ -34,8 +35,12 @@ DRAW_TRACE='
     elif .type == "system" and .description then "\(.last_tool_name): \(.description)"
     else empty end'
 
+call_service() {
+    curl --silent --show-error --fail-with-body --header "Authorization: Bearer ${WORKER_TOKEN}" "$@"
+}
+
 next_task() {
-    curl --silent --show-error --fail-with-body "${SERVICE_URL}/tasks/next"
+    call_service "${SERVICE_URL}/tasks/next"
 }
 
 task_field() {
@@ -43,12 +48,12 @@ task_field() {
 }
 
 task_text() {
-    curl --silent --show-error --fail-with-body "${SERVICE_URL}/tasks/${1}/text"
+    call_service "${SERVICE_URL}/tasks/${1}/text"
 }
 
 unpack_template() {
     local TASK_ID="${1}" DRAWING_DIR="${2}" ARCHIVE="${2}/template.tar" TAKEN=0
-    curl --silent --show-error --fail-with-body --output "${ARCHIVE}" \
+    call_service --output "${ARCHIVE}" \
         "${SERVICE_URL}/tasks/${TASK_ID}/template" \
         && tar -x -f "${ARCHIVE}" -C "${DRAWING_DIR}/template" \
         || TAKEN=1
@@ -145,7 +150,7 @@ report() {
             PARTS+=(-F "slides=@${SLIDE};type=image/png")
         done
         local REPLY
-        if REPLY=$(curl --silent --show-error --fail-with-body "${PARTS[@]}" \
+        if REPLY=$(call_service "${PARTS[@]}" \
             "${SERVICE_URL}/tasks/${TASK_ID}/result"); then
             echo "Task ${TASK_ID} done: ${#SLIDES[@]} slides${COST_USD:+, \$${COST_USD}}"
         else
@@ -154,7 +159,7 @@ report() {
     else
         local REASON REPLY
         REASON=$(tail -n 20 "${DRAWING_DIR}/stderr.log" | tr '\n' ' ')
-        if REPLY=$(curl --silent --show-error --fail-with-body -H 'content-type: application/json' \
+        if REPLY=$(call_service -H 'content-type: application/json' \
             --data "$(failure_body "${REASON:-no slides drawn}")" \
             "${SERVICE_URL}/tasks/${TASK_ID}/failure"); then
             echo "Task ${TASK_ID} failed${COST_USD:+ after \$${COST_USD}}, the reason is with the service" >&2
@@ -168,7 +173,7 @@ refuse() {
     local TASK_ID="${1}" DRAWING_DIR="${2}" REPLY
     reset_usage
     count_run "${DRAWING_DIR}/extraction.json"
-    if REPLY=$(curl --silent --show-error --fail-with-body -H 'content-type: application/json' \
+    if REPLY=$(call_service -H 'content-type: application/json' \
         --data "$(usage_body)" "${SERVICE_URL}/tasks/${TASK_ID}/refusal"); then
         echo "Task ${TASK_ID} refused${COST_USD:+ after \$${COST_USD}}: the Text asks for the prompt" >&2
     else

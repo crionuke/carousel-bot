@@ -26,6 +26,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 import java.util.Optional;
 
+import static carouselbot.WorkerApi.worker;
 import static com.github.tomakehurst.wiremock.client.WireMock.aMultipart;
 import static com.github.tomakehurst.wiremock.client.WireMock.binaryEqualTo;
 import static com.github.tomakehurst.wiremock.client.WireMock.containing;
@@ -37,7 +38,6 @@ import static com.github.tomakehurst.wiremock.client.WireMock.notContaining;
 import static com.github.tomakehurst.wiremock.client.WireMock.okJson;
 import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
-import static io.restassured.RestAssured.given;
 import static org.awaitility.Awaitility.await;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -140,8 +140,8 @@ class ShareTest {
 
     private long drawn(final String title) {
         final var id = createTask();
-        given().get("/tasks/next").then().statusCode(200);
-        final var result = given()
+        worker().get("/tasks/next").then().statusCode(200);
+        final var result = worker()
                 .multiPart("slides", "01-title.png", PNG, "image/png")
                 .multiPart("slides", "02-text.png", PNG, "image/png");
         if (title != null) {

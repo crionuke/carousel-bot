@@ -1,6 +1,7 @@
 package carouselbot.task;
 
 import carouselbot.BotApiMock;
+import carouselbot.WorkerApi;
 import carouselbot.author.Author;
 import carouselbot.author.AuthorRepository;
 import carouselbot.card.Failed;
@@ -18,6 +19,7 @@ import io.quarkus.test.common.QuarkusTestResource;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.specification.RequestSpecification;
 import jakarta.inject.Inject;
+import jakarta.ws.rs.core.HttpHeaders;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -29,7 +31,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Supplier;
 
+import static carouselbot.WorkerApi.worker;
 import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
 import static com.github.tomakehurst.wiremock.client.WireMock.matchingJsonPath;
 import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
@@ -83,9 +87,41 @@ class TaskApiTest {
     }
 
     @Test
+    void rejectsEveryEndpointWithoutAWorkerToken() {
+        final var id = createTask("a text");
+
+        rejectsUnauthorized(() -> given(), id);
+
+        worker().get("/tasks").then().statusCode(200).body("[0].status", is("WAITING"));
+    }
+
+    @Test
+    void rejectsEveryEndpointWithAWrongWorkerToken() {
+        final var id = createTask("a text");
+
+        rejectsUnauthorized(() -> given().header(HttpHeaders.AUTHORIZATION, "Bearer wrong-token"), id);
+        rejectsUnauthorized(() -> given().header(HttpHeaders.AUTHORIZATION, WorkerApi.token()), id);
+
+        worker().get("/tasks").then().statusCode(200).body("[0].status", is("WAITING"));
+    }
+
+    @Test
+    void handsOutATaskForTheWorkerToken() {
+        final var id = createTask("a text");
+
+        worker().get("/tasks/next").then().statusCode(200).body("id", is((int) id));
+    }
+
+    @Test
+    void leavesThePublicPagesOpen() {
+        given().get("/").then().statusCode(200);
+        given().get("/c/deadbeef").then().statusCode(404);
+    }
+
+    @Test
     void handsOutNothingWhileNoTaskWaits() {
-        given().get("/tasks").then().statusCode(200).body("size()", is(0));
-        given().get("/tasks/next").then().statusCode(204);
+        worker().get("/tasks").then().statusCode(200).body("size()", is(0));
+        worker().get("/tasks/next").then().statusCode(204);
     }
 
     @Test
@@ -93,15 +129,15 @@ class TaskApiTest {
         final var first = createTask("first\nline \"quoted\"");
         final var second = createTask("second");
 
-        given().get("/tasks/next").then().statusCode(200)
+        worker().get("/tasks/next").then().statusCode(200)
                 .body("id", is((int) first)).body("status", is("IN_WORK"))
                 .body("templateKey", is(TEMPLATE)).body("text", nullValue());
-        given().get("/tasks").then().statusCode(200).body("size()", is(2))
+        worker().get("/tasks").then().statusCode(200).body("size()", is(2))
                 .body("[0].id", is((int) first)).body("[0].status", is("IN_WORK")).body("[0].createdAt", notNullValue())
                 .body("[0].title", is("first line \"quoted\""))
                 .body("[1].id", is((int) second)).body("[1].status", is("WAITING")).body("[1].reason", nullValue())
                 .body("[0].slides", empty());
-        given().get("/tasks/" + first + "/text").then().statusCode(200)
+        worker().get("/tasks/" + first + "/text").then().statusCode(200)
                 .contentType("text/plain").body(is("first\nline \"quoted\""));
     }
 
@@ -109,12 +145,12 @@ class TaskApiTest {
     void nextFailsTheTaskInWorkAndReportsIt() {
         final var first = createTask("first");
         final var second = createTask("second");
-        given().get("/tasks/next").then().statusCode(200).body("id", is((int) first));
+        worker().get("/tasks/next").then().statusCode(200).body("id", is((int) first));
         final var balance = balanceOfAuthor();
 
-        given().get("/tasks/next").then().statusCode(200).body("id", is((int) second));
+        worker().get("/tasks/next").then().statusCode(200).body("id", is((int) second));
 
-        given().get("/tasks").then().statusCode(200)
+        worker().get("/tasks").then().statusCode(200)
                 .body("[0].status", is("FAILED")).body("[0].reason", is(TaskService.ABANDONED))
                 .body("[1].status", is("IN_WORK"));
         assertEquals(balance + 1, balanceOfAuthor());
@@ -124,11 +160,11 @@ class TaskApiTest {
     @Test
     void nextFailsTheTaskInWorkEvenWhenNothingWaits() {
         final var id = createTask("a text");
-        given().get("/tasks/next").then().statusCode(200);
+        worker().get("/tasks/next").then().statusCode(200);
 
-        given().get("/tasks/next").then().statusCode(204);
+        worker().get("/tasks/next").then().statusCode(204);
 
-        given().get("/tasks").then().body("[0].status", is("FAILED")).body("[0].reason", is(TaskService.ABANDONED));
+        worker().get("/tasks").then().body("[0].status", is("FAILED")).body("[0].reason", is(TaskService.ABANDONED));
         BotApiMock.server.verify(1, failureNotice(id));
     }
 
@@ -144,7 +180,7 @@ class TaskApiTest {
         final var first = createTask("first");
         final var second = createTask("second");
         final var third = createTask("third");
-        given().get("/tasks/next").then().statusCode(200).body("id", is((int) first));
+        worker().get("/tasks/next").then().statusCode(200).body("id", is((int) first));
 
         assertEquals(0, taskService.countAhead(first));
         assertEquals(1, taskService.countAhead(second));
@@ -154,9 +190,9 @@ class TaskApiTest {
     @Test
     void handsOutTheTemplateOfTheTaskAsATar() {
         final var id = createTask("a text");
-        given().get("/tasks/next").then().statusCode(200);
+        worker().get("/tasks/next").then().statusCode(200);
 
-        final var archive = given().get("/tasks/" + id + "/template").then().statusCode(200)
+        final var archive = worker().get("/tasks/" + id + "/template").then().statusCode(200)
                 .contentType(TaskResource.TAR).extract().asByteArray();
 
         final var files = unpack(archive);
@@ -169,66 +205,66 @@ class TaskApiTest {
     void templateThatIsGoneFailsTheTaskAndRefundsTheBalance() {
         final var id = createTask("a text", "vanished");
         final var balance = balanceOfAuthor();
-        given().get("/tasks/next").then().statusCode(200).body("templateKey", is("vanished"));
+        worker().get("/tasks/next").then().statusCode(200).body("templateKey", is("vanished"));
 
-        given().get("/tasks/" + id + "/template").then().statusCode(404);
+        worker().get("/tasks/" + id + "/template").then().statusCode(404);
 
-        given().get("/tasks").then().body("[0].status", is("FAILED"))
+        worker().get("/tasks").then().body("[0].status", is("FAILED"))
                 .body("[0].reason", is(TaskResource.TEMPLATE_GONE.formatted("vanished")));
-        given().get("/tasks/next").then().statusCode(204);
+        worker().get("/tasks/next").then().statusCode(204);
         assertEquals(balance + 1, balanceOfAuthor());
     }
 
     @Test
     void rejectsTheTemplateOfAnUnknownTask() {
-        given().get("/tasks/999999/template").then().statusCode(404);
+        worker().get("/tasks/999999/template").then().statusCode(404);
     }
 
     @Test
     void resultMakesTheTaskInWorkDoneAndKeepsTheSlides() {
         final var id = createTask("a text");
-        given().get("/tasks/next").then().statusCode(200);
+        worker().get("/tasks/next").then().statusCode(200);
 
-        given().multiPart("title", "a worker title")
+        worker().multiPart("title", "a worker title")
                 .multiPart("slides", "02-text.png", PNG, "image/png")
                 .multiPart("slides", "01-title.png", PNG, "image/png")
                 .post("/tasks/" + id + "/result")
                 .then().statusCode(202);
 
-        given().get("/tasks").then().body("[0].status", is("DONE")).body("[0].reason", nullValue())
+        worker().get("/tasks").then().body("[0].status", is("DONE")).body("[0].reason", nullValue())
                 .body("[0].title", is("a worker title")).body("[0].usage", nullValue())
                 .body("[0].slides", contains("01-title.png", "02-text.png"));
         final var stored = QuarkusTransaction.requiringNew().call(() -> slides.findByTaskIdOrderByName(id));
         assertEquals(2, stored.size());
         assertEquals("01-title.png", stored.getFirst().getName());
         assertArrayEquals(PNG, stored.getFirst().getContent());
-        given().get("/tasks/next").then().statusCode(204);
-        given().multiPart("slides", "01-title.png", PNG, "image/png")
+        worker().get("/tasks/next").then().statusCode(204);
+        worker().multiPart("slides", "01-title.png", PNG, "image/png")
                 .multiPart("slides", "02-text.png", PNG, "image/png")
                 .post("/tasks/" + id + "/result")
                 .then().statusCode(409);
-        given().contentType("application/json").body("{\"reason\":\"late\"}").post("/tasks/" + id + "/failure")
+        worker().contentType("application/json").body("{\"reason\":\"late\"}").post("/tasks/" + id + "/failure")
                 .then().statusCode(409);
     }
 
     @Test
     void titleOfAResultIsReadAsUtf8() {
         final var id = createTask("a text");
-        given().get("/tasks/next").then().statusCode(200);
+        worker().get("/tasks/next").then().statusCode(200);
 
-        given().contentType("multipart/form-data; boundary=" + BOUNDARY).body(resultBody("Пять привычек"))
+        worker().contentType("multipart/form-data; boundary=" + BOUNDARY).body(resultBody("Пять привычек"))
                 .post("/tasks/" + id + "/result")
                 .then().statusCode(202);
 
-        given().get("/tasks").then().body("[0].title", is("Пять привычек"));
+        worker().get("/tasks").then().body("[0].title", is("Пять привычек"));
     }
 
     @Test
     void resultKeepsWhatBothRunsSpent() {
         final var id = createTask("a text");
-        given().get("/tasks/next").then().statusCode(200);
+        worker().get("/tasks/next").then().statusCode(200);
 
-        given().multiPart("title", "a worker title").multiPart("costUsd", "0.038245")
+        worker().multiPart("title", "a worker title").multiPart("costUsd", "0.038245")
                 .multiPart("inputTokens", "19").multiPart("outputTokens", "481")
                 .multiPart("cacheReadTokens", "31219").multiPart("model", "claude-haiku-4-5-20251001")
                 .multiPart("durationMs", "6237")
@@ -237,7 +273,7 @@ class TaskApiTest {
                 .post("/tasks/" + id + "/result")
                 .then().statusCode(202);
 
-        given().get("/tasks").then().body("[0].status", is("DONE"))
+        worker().get("/tasks").then().body("[0].status", is("DONE"))
                 .body("[0].usage.costUsd", is(0.038245f)).body("[0].usage.inputTokens", is(19))
                 .body("[0].usage.outputTokens", is(481)).body("[0].usage.cacheReadTokens", is(31219))
                 .body("[0].usage.model", is("claude-haiku-4-5-20251001")).body("[0].usage.durationMs", is(6237));
@@ -246,14 +282,14 @@ class TaskApiTest {
     @Test
     void aRejectedResultKeepsWhatItSpent() {
         final var id = createTask("a text");
-        given().get("/tasks/next").then().statusCode(200);
+        worker().get("/tasks/next").then().statusCode(200);
 
-        given().multiPart("costUsd", "0.5").multiPart("model", "claude-sonnet-4-5")
+        worker().multiPart("costUsd", "0.5").multiPart("model", "claude-sonnet-4-5")
                 .multiPart("slides", "01-title.png", PNG, "image/png")
                 .post("/tasks/" + id + "/result")
                 .then().statusCode(400);
 
-        given().get("/tasks").then().body("[0].status", is("FAILED"))
+        worker().get("/tasks").then().body("[0].status", is("FAILED"))
                 .body("[0].usage.costUsd", is(0.5f)).body("[0].usage.model", is("claude-sonnet-4-5"))
                 .body("[0].usage.inputTokens", nullValue());
     }
@@ -261,16 +297,16 @@ class TaskApiTest {
     @Test
     void failureKeepsWhatItSpent() {
         final var id = createTask("a text");
-        given().get("/tasks/next").then().statusCode(200);
+        worker().get("/tasks/next").then().statusCode(200);
 
-        given().contentType("application/json")
+        worker().contentType("application/json")
                 .body("{\"reason\":\"no slides drawn\",\"costUsd\":0.25,\"inputTokens\":19,"
                         + "\"outputTokens\":481,\"cacheReadTokens\":31219,\"model\":\"claude-sonnet-4-5\","
                         + "\"durationMs\":6237}")
                 .post("/tasks/" + id + "/failure")
                 .then().statusCode(202);
 
-        given().get("/tasks").then().body("[0].status", is("FAILED"))
+        worker().get("/tasks").then().body("[0].status", is("FAILED"))
                 .body("[0].usage.costUsd", is(0.25f)).body("[0].usage.inputTokens", is(19))
                 .body("[0].usage.outputTokens", is(481)).body("[0].usage.cacheReadTokens", is(31219))
                 .body("[0].usage.model", is("claude-sonnet-4-5")).body("[0].usage.durationMs", is(6237));
@@ -279,12 +315,12 @@ class TaskApiTest {
     @Test
     void resultWithOneSlideFailsTheTask() {
         rejects("1 slides, not 2 to 10",
-                given().multiPart("slides", "01-title.png", PNG, "image/png"));
+                worker().multiPart("slides", "01-title.png", PNG, "image/png"));
     }
 
     @Test
     void resultWithElevenSlidesFailsTheTask() {
-        var request = given();
+        var request = worker();
         for (var order = 1; order <= 11; order++) {
             request = request.multiPart("slides", "%02d-slide.png".formatted(order), PNG, "image/png");
         }
@@ -294,134 +330,134 @@ class TaskApiTest {
     @Test
     void resultWithASlideOfAnotherSizeFailsTheTask() {
         rejects("slide 02-text.png is 800×600, not 1080×1350",
-                given().multiPart("slides", "01-title.png", PNG, "image/png")
+                worker().multiPart("slides", "01-title.png", PNG, "image/png")
                         .multiPart("slides", "02-text.png", png(800, 600), "image/png"));
     }
 
     @Test
     void resultWithANonPngSlideFailsTheTask() {
         rejects("slide 02-text.png is not a PNG",
-                given().multiPart("slides", "01-title.png", PNG, "image/png")
+                worker().multiPart("slides", "01-title.png", PNG, "image/png")
                         .multiPart("slides", "02-text.png", "not a png".getBytes(), "image/png"));
     }
 
     @Test
     void resultWithAMisnamedSlideFailsTheTask() {
         rejects("slide Title.png is not named NN-what.png",
-                given().multiPart("slides", "Title.png", PNG, "image/png")
+                worker().multiPart("slides", "Title.png", PNG, "image/png")
                         .multiPart("slides", "02-text.png", PNG, "image/png"));
     }
 
     @Test
     void resultWithADigitInASlideNameMakesTheTaskDone() {
         final var id = createTask("a text");
-        given().get("/tasks/next").then().statusCode(200);
+        worker().get("/tasks/next").then().statusCode(200);
 
-        given().multiPart("slides", "01-day-13.png", PNG, "image/png")
+        worker().multiPart("slides", "01-day-13.png", PNG, "image/png")
                 .multiPart("slides", "02-text.png", PNG, "image/png")
                 .post("/tasks/" + id + "/result")
                 .then().statusCode(202);
 
-        given().get("/tasks").then().body("[0].status", is("DONE"))
+        worker().get("/tasks").then().body("[0].status", is("DONE"))
                 .body("[0].slides", contains("01-day-13.png", "02-text.png"));
     }
 
     @Test
     void resultWithSlidesOutOfOrderFailsTheTask() {
         rejects("slides are 01, 03, not 01 to 02",
-                given().multiPart("slides", "01-title.png", PNG, "image/png")
+                worker().multiPart("slides", "01-title.png", PNG, "image/png")
                         .multiPart("slides", "03-text.png", PNG, "image/png"));
     }
 
     @Test
     void resultWithARepeatedOrderFailsTheTask() {
         rejects("slides are 01, 01, not 01 to 02",
-                given().multiPart("slides", "01-title.png", PNG, "image/png")
+                worker().multiPart("slides", "01-title.png", PNG, "image/png")
                         .multiPart("slides", "01-text.png", PNG, "image/png"));
     }
 
     private void rejects(final String reason, final RequestSpecification request) {
         final var id = createTask("a text");
-        given().get("/tasks/next").then().statusCode(200);
+        worker().get("/tasks/next").then().statusCode(200);
 
         request.post("/tasks/" + id + "/result").then().statusCode(400).body("reason", is(reason));
 
-        given().get("/tasks").then().body("[0].status", is("FAILED")).body("[0].reason", is(reason))
+        worker().get("/tasks").then().body("[0].status", is("FAILED")).body("[0].reason", is(reason))
                 .body("[0].slides", empty());
-        given().get("/tasks/next").then().statusCode(204);
+        worker().get("/tasks/next").then().statusCode(204);
     }
 
     @Test
     void failureMakesTheTaskInWorkFailedWithTheReason() {
         final var id = createTask("a text");
-        given().get("/tasks/next").then().statusCode(200);
+        worker().get("/tasks/next").then().statusCode(200);
 
-        given().contentType("application/json").body("{\"reason\":\"no slides drawn\"}")
+        worker().contentType("application/json").body("{\"reason\":\"no slides drawn\"}")
                 .post("/tasks/" + id + "/failure")
                 .then().statusCode(202);
 
-        given().get("/tasks").then().body("[0].status", is("FAILED")).body("[0].reason", is("no slides drawn"))
+        worker().get("/tasks").then().body("[0].status", is("FAILED")).body("[0].reason", is("no slides drawn"))
                 .body("[0].usage", nullValue());
-        given().get("/tasks/next").then().statusCode(204);
+        worker().get("/tasks/next").then().statusCode(204);
     }
 
     @Test
     void failureKeepsNothingOfThePromptOrTheTemplate() {
         final var id = createTask("a text");
-        given().get("/tasks/next").then().statusCode(200);
+        worker().get("/tasks/next").then().statusCode(200);
 
-        given().contentType("application/json")
+        worker().contentType("application/json")
                 .body("{\"reason\":\"cannot read /home/worker/workspace/.claude/skills/generate-carousel/SKILL.md\"}")
                 .post("/tasks/" + id + "/failure")
                 .then().statusCode(202);
 
-        given().get("/tasks").then().body("[0].status", is("FAILED"))
+        worker().get("/tasks").then().body("[0].status", is("FAILED"))
                 .body("[0].reason", is("cannot read /…/workspace/.claude/skills/…"));
     }
 
     @Test
     void titleKeepsNothingOfTheTemplate() {
         final var id = createTask("a text");
-        given().get("/tasks/next").then().statusCode(200);
+        worker().get("/tasks/next").then().statusCode(200);
 
-        given().multiPart("title", "The set the tests draw with: one kind of Slide")
+        worker().multiPart("title", "The set the tests draw with: one kind of Slide")
                 .multiPart("slides", "01-title.png", PNG, "image/png")
                 .multiPart("slides", "02-text.png", PNG, "image/png")
                 .post("/tasks/" + id + "/result")
                 .then().statusCode(202);
 
-        given().get("/tasks").then().body("[0].status", is("DONE")).body("[0].title", is(Scrub.CUT));
+        worker().get("/tasks").then().body("[0].status", is("DONE")).body("[0].title", is(Scrub.CUT));
     }
 
     @Test
     void refusalMakesTheTaskInWorkFailedAndRefundsTheBalance() {
         final var id = createTask("a text");
-        given().get("/tasks/next").then().statusCode(200);
+        worker().get("/tasks/next").then().statusCode(200);
         final var balance = balanceOfAuthor();
 
-        given().contentType("application/json").body("{}")
+        worker().contentType("application/json").body("{}")
                 .post("/tasks/" + id + "/refusal")
                 .then().statusCode(202);
 
-        given().get("/tasks").then().body("[0].status", is("FAILED"))
+        worker().get("/tasks").then().body("[0].status", is("FAILED"))
                 .body("[0].reason", is(TaskService.REFUSED)).body("[0].usage", nullValue())
                 .body("[0].slides", empty());
         assertEquals(balance + 1, balanceOfAuthor());
-        given().get("/tasks/next").then().statusCode(204);
+        worker().get("/tasks/next").then().statusCode(204);
     }
 
     @Test
     void refusalKeepsWhatTheScreeningSpent() {
         final var id = createTask("a text");
-        given().get("/tasks/next").then().statusCode(200);
+        worker().get("/tasks/next").then().statusCode(200);
 
-        given().contentType("application/json")
+        worker().contentType("application/json")
                 .body("{\"costUsd\":0.0004,\"inputTokens\":11,\"outputTokens\":3,\"cacheReadTokens\":0,"
                         + "\"model\":\"claude-haiku-4-5-20251001\",\"durationMs\":902}")
                 .post("/tasks/" + id + "/refusal")
                 .then().statusCode(202);
 
-        given().get("/tasks").then().body("[0].status", is("FAILED"))
+        worker().get("/tasks").then().body("[0].status", is("FAILED"))
                 .body("[0].usage.costUsd", is(0.0004f)).body("[0].usage.inputTokens", is(11))
                 .body("[0].usage.outputTokens", is(3)).body("[0].usage.cacheReadTokens", is(0))
                 .body("[0].usage.model", is("claude-haiku-4-5-20251001")).body("[0].usage.durationMs", is(902));
@@ -431,45 +467,58 @@ class TaskApiTest {
     void rejectsARefusalOfATaskThatIsNotInWork() {
         final var id = createTask("a text");
 
-        given().contentType("application/json").body("{}").post("/tasks/" + id + "/refusal")
+        worker().contentType("application/json").body("{}").post("/tasks/" + id + "/refusal")
                 .then().statusCode(409);
 
-        given().get("/tasks").then().body("[0].status", is("WAITING")).body("[0].reason", nullValue());
+        worker().get("/tasks").then().body("[0].status", is("WAITING")).body("[0].reason", nullValue());
     }
 
     @Test
     void rejectsAnAnswerToAWaitingTask() {
         final var id = createTask("a text");
 
-        given().multiPart("slides", "01-title.png", PNG, "image/png")
+        worker().multiPart("slides", "01-title.png", PNG, "image/png")
                 .multiPart("slides", "02-text.png", PNG, "image/png")
                 .post("/tasks/" + id + "/result")
                 .then().statusCode(409);
-        given().multiPart("slides", "01-title.png", PNG, "image/png").post("/tasks/" + id + "/result")
+        worker().multiPart("slides", "01-title.png", PNG, "image/png").post("/tasks/" + id + "/result")
                 .then().statusCode(409);
-        given().get("/tasks").then().body("[0].status", is("WAITING")).body("[0].reason", nullValue());
+        worker().get("/tasks").then().body("[0].status", is("WAITING")).body("[0].reason", nullValue());
     }
 
     @Test
     void rejectsAnUnknownTask() {
-        given().get("/tasks/999999/text").then().statusCode(404);
-        given().multiPart("slides", "01-title.png", PNG, "image/png").post("/tasks/999999/result")
+        worker().get("/tasks/999999/text").then().statusCode(404);
+        worker().multiPart("slides", "01-title.png", PNG, "image/png").post("/tasks/999999/result")
                 .then().statusCode(404);
-        given().contentType("application/json").body("{\"reason\":\"no slides drawn\"}")
+        worker().contentType("application/json").body("{\"reason\":\"no slides drawn\"}")
                 .post("/tasks/999999/failure")
                 .then().statusCode(404);
-        given().contentType("application/json").body("{}").post("/tasks/999999/refusal")
+        worker().contentType("application/json").body("{}").post("/tasks/999999/refusal")
                 .then().statusCode(404);
     }
 
     @Test
     void rejectsFailureWithoutReason() {
         final var id = createTask("a text");
-        given().get("/tasks/next").then().statusCode(200);
+        worker().get("/tasks/next").then().statusCode(200);
 
-        given().contentType("application/json").body("{\"reason\":\"\"}")
+        worker().contentType("application/json").body("{\"reason\":\"\"}")
                 .post("/tasks/" + id + "/failure")
                 .then().statusCode(400);
+    }
+
+    private static void rejectsUnauthorized(final Supplier<RequestSpecification> request, final long id) {
+        final var task = "/tasks/" + id;
+        request.get().get("/tasks").then().statusCode(401).header(HttpHeaders.WWW_AUTHENTICATE, "Bearer");
+        request.get().get("/tasks/next").then().statusCode(401);
+        request.get().get(task + "/text").then().statusCode(401);
+        request.get().get(task + "/template").then().statusCode(401);
+        request.get().multiPart("slides", "01-title.png", PNG, "image/png").post(task + "/result")
+                .then().statusCode(401);
+        request.get().contentType("application/json").body("{\"reason\":\"no slides drawn\"}")
+                .post(task + "/failure").then().statusCode(401);
+        request.get().contentType("application/json").body("{}").post(task + "/refusal").then().statusCode(401);
     }
 
     static byte[] resultBody(final String title) {
